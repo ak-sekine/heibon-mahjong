@@ -1,6 +1,25 @@
 # itch.io 公開準備・更新手順（Issue #46）
 
-確認日 2026-11-28。対象製品ツリーは `c2ffd745a53eb5273155c8f71761a7eefd877381`。この文書は準備資料であり、管理画面の設定済みや公開許可を意味しない。最新の[環境運用](environments.md)と[v1通信互換性](online-compatibility.md)を優先する。
+更新日 2026-11-28 UTC。現行候補と残作業は直下の「現行候補・確認」を参照。以下の旧候補・ライセンス不足の記述は当時の履歴であり、現行候補の状態ではない。この文書は準備資料であり、管理画面の設定済みや公開許可を意味しない。最新の[環境運用](environments.md)と[v1通信互換性](online-compatibility.md)を優先する。
+
+## 現行候補・確認（2026-11-28 UTC）
+
+- 基準main `24c9fbd05a78510d028c7f04747a285c21734def` と配布元 `32c3dd7a48369e4dbf155550d35575d69a0646e2` の差分は検証・運用文書3件のみ。新ZIP生成・再アップロードは不要。[artifact 15252075166](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46115547301/artifacts/15252075166) の内側ZIPはCIログで100,030 bytes、SHA-256 `62228077b80acfdcf4761721903d5bf5259ffe61e6981fd2cc9159ecdfa783a4`。外側artifactのdigestは `c4dbf216113ac319d9f84243cddb3be05b393ea540e9df2a2b70120b5797d3be` で別物。
+- 本人は最新ZIPのDraftアップロード後、オンライン9/9、オフラインCPU 5/5をOKと報告。オンラインにはiPhone Safariを使用。CPU側端末、対戦方向、再接続等は推測しない。Draftのファイルdigestは独立照合していない。
+- [CI 46115547301](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46115547301) のverify・Chromium/WebKit実ZIP smoke・auditは成功。実機ではない。ZIPはVite 7.3.7原文 `THIRD-PARTY-NOTICES.txt` を同梱しPWAアイコンを含まない。Pagesの通知とアイコン権利は #72 に別途残る。
+- 下記の質問は既に実行済みなら**再試験せず既存結果を回答**する。OK／NG／未確認で番号を付け、NGは症状を添える。1〜4は可能なら同じ対局で確認し、5はPages PWAで独立して確認する。
+
+1. 現行DraftのCPU対局をPCで開始し、牌を選んで打牌できた。PCのOS・ブラウザーも記載。
+2. 現行DraftのCPU対局をiPhone Safariで開始し、タッチで牌選択・打牌できた。#71のCPU 5項目が該当するならその旨を記載。
+3. 最新ZIPでPages作成→itch参加、itch作成→Pages参加の両方向を確認し、準備・座席確定・開始が同期した。方向ごとに回答。
+4. 同じ対局で打牌・鳴き・和了結果が双方に同期し、片側の切断・再接続後も状態が復元され対局を続行できた。各操作と切断条件を記載。#71の合法打牌・同期・鳴きは報告済みであり重複確認不要。
+5. 現行Pages PWAのホーム画面起動後、機内モードでCPU新規対局と打牌ができた。既存インストール・更新は#69でOK報告済み。現行版に関する既存結果があればそのまま回答。
+
+**権利の質問**: (a) 本体コード・名称・説明文をitch.ioで公開する権限がありますか。(b) 牌SVGの絵柄・文字・配色の出典と公開・画像利用の許諾はありますか。(c) ほかに外部提供素材・共同著作者はありますか。(d) 撮影画像中の画面・端末フォントを公開する権限はありますか。Pages固有の `public/icons/` は提供者と許諾を別途確認し、itch用画像には使わない。
+
+**管理画面**: スクリーンショットまたは回答で、HTML Game／内側ZIPとブラウザー実行／Desktop埋め込み・全画面／Mobile friendly／無料と任意支援／日本語・タグ・説明／カバー・画像／Viteクレジット／Draft表示を確認する。画面上の秘密情報は隠す。設定済みとは未確認。Publicに切り替えない。
+
+**画像準備**: [Chromium CPU画像artifact](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46115547301/artifacts/15251262769) と [WebKit CPU画像artifact](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46115547301/artifacts/15251825528) は候補だが、正規ダウンロード先が403で実画像未確認・未採用。GitHub Actionsのrunからartifactをダウンロードできる環境で展開し確認する。取得不能なら現行DraftでPC CPU卓、iPhone CPU卓、オンライン卓、局結果を撮影し重複を避け3〜5枚選ぶ。630×500カバーは権利確認済みの現行画面をトリミングしタイトルを添える。各画像の寸法・視認性・現行UI一致を確認し、個人情報・ルームコード・認証情報・他者の非公開牌・開発表示を除去する。権利確認後に選定する。
 
 ## 掲載用の文章
 
@@ -18,13 +37,13 @@
 >
 > ホーム画面からの起動や、オフラインでCPUと対局したい場合は、[GitHub Pages版](https://ak-sekine.github.io/heibon-mahjong/)をご利用ください。Pages版は初回のオンライン起動と端末への保存が必要です。itch.io版のオフライン起動やホーム画面へのインストールは保証していません。
 >
-> iPhone SafariとPCブラウザーでの操作を確認しています。端末・ブラウザーや画面の大きさによって表示や操作が異なる場合があります。Android、Firefoxなど、確認していない環境での動作は保証していません。
+> iPhoneやPCのブラウザーで遊べます。端末・ブラウザーや画面の大きさによって表示や操作が異なる場合があります。Android、Firefoxなど、実機未確認の環境があります。
 >
 > 不具合の報告は[GitHub Issues](https://github.com/ak-sekine/heibon-mahjong/issues)へお願いします。端末・ブラウザーと操作手順をお知らせください。ルームコード、認証情報や他の参加者の個人情報は投稿しないでください。
 
-推奨タグ: Mahjong、Strategy、Singleplayer、Multiplayer、Browser（管理画面に存在する正確な候補から実態に合うものを選ぶ）。言語は日本語。料金は無料を基本とし、任意支援は所有者が選択する。次の権利確認とVite表示を終える前に公開しない。
+推奨タグ: Mahjong、Strategy、Singleplayer、Multiplayer、Browser（管理画面に存在する正確な候補から実態に合うものを選ぶ）。言語は日本語。料金は無料を基本とし、任意支援は所有者が選択する。権利確認と画像の確認を終える前に公開しない。Viteの通知は現行ZIPに同梱済み。
 
-## 配布候補と自動検証の範囲
+## 過去の配布候補と自動検証の範囲（履歴）
 
 CI成功済み製品ツリー `77c6c35cc381ffe6987f4ace8bca8cff0fe1653f` と基準mainとの差は `docs/verification/issue69-pages-phase2b2.md` のみ。対象CI [46045430838](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46045430838) のverify・Chromium/WebKit・local-online・auditは成功。[artifact 15222436013](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46045430838/artifacts/15222436013) は本番Worker接続先を用いた `itch-html5-77c6c35cc381ffe6987f4ace8bca8cff0fe1653f-1`、2027-02-25まで有効。外側artifactのSHA-256は `30fe2513c921f983b1f10c3bbc9a7f29ae01bb138d68d15da7d0a629308e65aa`。内側には `heibon-mahjong.zip`、`SHA256SUMS`、`source-sha.txt` を保存する設定。外側digestは内側ZIPのdigestではない。
 
@@ -34,7 +53,7 @@ CI成功済み製品ツリー `77c6c35cc381ffe6987f4ace8bca8cff0fe1653f` と基�
 
 現在DraftのSHA・digest・配布日は不明。ユーザー実機による現行Draftの確認と新ZIPの検証を混同しない。新候補に更新する場合は、権利・配布条件を整理したZIPについて、元SHA・ZIP digest・日付・確認結果を記録し、以下を実施する。SHA一致はPages・Worker・itch間の通信互換性の前提ではない。
 
-## 権利・クレジット調査
+## 過去の権利・クレジット調査（履歴：現行状態は以下の追加対応を参照）
 
 | 対象 | 根拠と現状 | 公開前の処理 |
 | --- | --- | --- |
@@ -84,7 +103,7 @@ SOFTWARE.
 4. VisibilityはDraftのまま保存。ZIPの取得元、ソースSHA、内側digest、アップロード日時、確認者・端末・結果を記録する。以下の手順で新ZIPを確認する。旧Draftの報告とは分ける。
 5. 公開不適合や不具合があればPublicにせず調査する。公開後に問題が見つかった場合は、所有者が公開停止・旧版への戻しを判断する。旧版のSHA・digestとWorker契約、保存データの互換性を証拠で確認できない場合は切り戻さず調査する。新規Public化・設定変更はユーザーが行う。
 
-## 実機チェックリスト
+## 過去の実機チェックリスト（履歴：現行の最小確認は冒頭を参照）
 
 旧Draftについては#69の11項目中、双方の作成・参加、操作・状態同期、切断後の再接続が本人報告OK。ただし端末内訳・各操作・復元状態は未列挙。#46では2026-11-05にiPhone SafariのDraft起動OK・CPU「問題なさそう」。#31では2026-11-03にiPhone SafariでPagesをホーム追加・起動し、機内モードでCPU新規対局開始・操作がOK。#69では2026-11-28の本番PWA更新・再起動、CPU基本操作がOK。これらの対象日・配布物は異なるため、新ZIPでの確認に移記しない。
 
@@ -119,4 +138,4 @@ Pages影響: ローカルの本番・開発Pagesビルドでもmodulepreload pol
 
 Issue #71の選択フィードバック追加に伴い、旧配布候補 artifact 15245282604 は当時の証跡として保持する。新しい公開用候補は変更後の必須CI・実ZIP検証から確定する。
 
-新候補は [Issue #46検証記録の末尾](../verification/issue46-itch-html5-2026-11-05.md)を参照。オンラインCPU対局と相互対戦に加え、チー・ポン後の禁止牌が選択・強調され、指定理由が表示され、打牌できないことを確認する。合法牌への選び直しで打牌でき、両画面が進むことも確認する。オフラインCPU対局でも確認し、発生しなかった局面は未確認と記録する。
+新候補と実機報告は [Issue #46検証記録の末尾](../verification/issue46-itch-html5-2026-11-05.md)を参照。#71の本人報告14項目は再試験を求めない。
