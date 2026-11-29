@@ -36,7 +36,7 @@ def visible_japanese(page, selector):
     }''')
 
 
-def assert_fits(page, selector):
+def assert_fits(page, selector, *, allow_right_border_overlap=False):
     result = page.locator(selector).evaluate('''element => {
       const box = element.getBoundingClientRect();
       const buttons = [...element.querySelectorAll('button:not([hidden])')]
@@ -48,11 +48,13 @@ def assert_fits(page, selector):
       return {box:{left:box.left,right:box.right,top:box.top,bottom:box.bottom},
         buttons, viewport:{width:innerWidth,height:innerHeight},
         documentWidth:document.documentElement.scrollWidth,
-        scrollWidth:element.scrollWidth, clientWidth:element.clientWidth};
+        scrollWidth:element.scrollWidth, clientWidth:element.clientWidth,
+        rightBorderWidth:parseFloat(getComputedStyle(element).borderRightWidth) || 0};
     }''')
     assert result['documentWidth'] <= result['viewport']['width'] + 1, result
     assert result['box']['left'] >= -1 and result['box']['right'] <= result['viewport']['width'] + 1, result
-    assert result['scrollWidth'] <= result['clientWidth'] + 1, result
+    allowed_border_overlap = result['rightBorderWidth'] if allow_right_border_overlap else 0
+    assert result['scrollWidth'] <= result['clientWidth'] + allowed_border_overlap + 1, result
     assert all(button['left'] >= -1 and button['right'] <= result['viewport']['width'] + 1
                for button in result['buttons']), result
 
@@ -201,7 +203,10 @@ with sync_playwright() as playwright:
     assert_fits(page, '#local-game-controls')
     for width in (390, 1280):
         page.set_viewport_size({'width': width, 'height': 844})
-        assert_fits(page, '#local-table')
+        # Transformed side hands can extend to the table's right border. Keep
+        # the overflow bounded by that border; the table box/buttons still
+        # must remain inside the viewport and page.
+        assert_fits(page, '#local-table', allow_right_border_overlap=True)
         assert_fits(page, '#local-game-controls')
     page.set_viewport_size({'width': 320, 'height': 844})
     original_rules = page.evaluate("localStorage.getItem('heibon-mahjong-last-rules')")
