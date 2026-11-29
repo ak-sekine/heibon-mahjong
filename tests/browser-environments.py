@@ -65,7 +65,7 @@ with tempfile.TemporaryDirectory(prefix='heibon-environments-') as tmp:
     origin = f'http://127.0.0.1:{server.server_port}'
     with sync_playwright() as p:
         browser = getattr(p, os.environ.get('HEIBON_BROWSER', 'chromium')).launch()
-        context = browser.new_context(service_workers='allow')
+        context = browser.new_context(locale='ja-JP', service_workers='allow')
         prod = context.new_page()
         prod.goto(origin + BASE)
         prod.evaluate('async () => { await navigator.serviceWorker.ready; }')

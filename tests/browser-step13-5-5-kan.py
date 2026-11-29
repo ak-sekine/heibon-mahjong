@@ -4,7 +4,7 @@ out=pathlib.Path(os.environ.get('HEIBON_SCREENSHOTS','/tmp/heibon-table-ui'))/'k
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.environ.get('HEIBON_CHROMIUM') or shutil.which('chromium'),args=['--no-sandbox'])
  for width in [320,390]:
-  page=b.new_page(viewport={'width':width,'height':844})
+  page=b.new_page(locale='ja-JP', viewport={'width':width,'height':844})
   def expose_page_controller(route):
    response=route.fetch();route.fulfill(response=response,body=response.text()+"\nwindow.testController = controller;\n")
   page.route('**/src/verification/page.ts',expose_page_controller)

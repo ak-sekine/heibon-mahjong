@@ -12,13 +12,13 @@ import { scoreTierDisplayName, yakumanMultiplierName, winTotalLabel } from '../r
 import { renderRoundWinSummary } from '../rendering/round-win-summary.ts';
 import { onlinePlayerName } from './player-name.ts';
 
-const winds = { east: t('wind.east'), south: t('wind.south'), west: t('wind.west'), north: t('wind.north') } as const;
-const abortiveNames = {
-  'four-kans': t('result.abort.four-kans'),
-  'kyuushu-kyuuhai': t('result.abort.kyuushu-kyuuhai'),
-  'four-winds': t('result.abort.four-winds'),
-  'four-riichi': t('result.abort.four-riichi'),
-  'triple-ron': t('result.abort.triple-ron'),
+const windKeys = { east: 'wind.east', south: 'wind.south', west: 'wind.west', north: 'wind.north' } as const;
+const abortiveKeys = {
+  'four-kans': 'result.abort.four-kans',
+  'kyuushu-kyuuhai': 'result.abort.kyuushu-kyuuhai',
+  'four-winds': 'result.abort.four-winds',
+  'four-riichi': 'result.abort.four-riichi',
+  'triple-ron': 'result.abort.triple-ron',
 } as const;
 function text(tag: string, content: string, className?: string): HTMLElement {
   const node = document.createElement(tag);
@@ -102,10 +102,10 @@ function renderWin(container: HTMLElement, view: PlayerGameView, winner: PublicW
   section.className = 'winner-result';
   section.dataset.winnerId = String(winner.winnerId);
   section.append(text('h2', winner.method === 'ron' ? t('result.win.ronHeading') : t('result.win.tsumoHeading')));
-  section.append(text('p', t('result.detail.winner', { name: playerName(view, winner.winnerId), wind: winds[seat.wind] })));
+  section.append(text('p', t('result.detail.winner', { name: playerName(view, winner.winnerId), wind: t(windKeys[seat.wind]) })));
   if (winner.method === 'ron' && winner.discarderId !== undefined) {
     const discarder = view.seats[winner.discarderId];
-    section.append(text('p', t('result.detail.discarder', { name: playerName(view, winner.discarderId), wind: winds[discarder.wind] })));
+    section.append(text('p', t('result.detail.discarder', { name: playerName(view, winner.discarderId), wind: t(windKeys[discarder.wind]) })));
   }
 
   const handTiles = [...(seat.revealedHand ?? [])].sort((a, b) =>
@@ -147,7 +147,9 @@ function renderWin(container: HTMLElement, view: PlayerGameView, winner: PublicW
       const name = yakuDisplayName(entry.yakuId as YakuId) || entry.yakuId;
       const responsible = entry.responsiblePlayerId === undefined
         ? t('result.payment.normalSettlement') : t('result.payment.responsibleName', { name: playerName(view, entry.responsiblePlayerId) });
-      breakdown.append(text('li', `${name}：${responsible}（${yakumanMultiplierName(entry.yakuman)}）`));
+      breakdown.append(text('li', t('result.payment.settlementDetail', {
+        name, details: `${responsible}${t('format.parenthetical', { value: '', detail: yakumanMultiplierName(entry.yakuman) })}`,
+      })));
       for (const share of entry.payerShares) breakdown.append(text('li',
         t('result.payment.share', { payer: playerName(view, share.playerId), winner: playerName(view, winner.winnerId), points: formatNumber(share.points), kind: share.pao ? t('result.payment.responsibility') : t('result.payment.normal') })));
     }
@@ -207,7 +209,7 @@ export function onlineResultTitle(view: PlayerGameView): string {
   if (!result) return '';
   if (view.status === 'match-ended' || result.matchEnded) return t('result.title.matchEnded', { format: view.format === 'tonnan' ? t('result.match.tonnan') : t('result.match.tonpu') });
   return result.reason === 'nagashi-mangan' ? t('result.title.nagashi')
-    : result.reason in abortiveNames ? t('result.title.abortive', { reason: abortiveNames[result.reason as keyof typeof abortiveNames] })
+    : result.reason in abortiveKeys ? t('result.title.abortive', { reason: t(abortiveKeys[result.reason as keyof typeof abortiveKeys]) })
       : result.reason === 'draw' ? t('result.title.draw')
         : result.reason === 'ron' ? t('result.title.ron') : t('result.title.tsumo');
 }
@@ -245,7 +247,7 @@ export function renderOnlineResultContent(container: HTMLElement, view: PlayerGa
   }
   if (result.tenpai) {
     for (const seat of view.seats) {
-      settlement.append(text('p', `${playerName(view, seat.seat)}：${result.tenpai[seat.seat] ? t('result.tenpai.yes') : t('result.tenpai.no')}`));
+      settlement.append(text('p', t('result.tenpai.player', { name: playerName(view, seat.seat), status: result.tenpai[seat.seat] ? t('result.tenpai.yes') : t('result.tenpai.no') })));
       if (result.tenpai[seat.seat] && seat.revealedHand) {
         const hand = document.createElement('ol');
         hand.className = 'winning-hand';
@@ -277,11 +279,11 @@ export function renderOnlineResultContent(container: HTMLElement, view: PlayerGa
   settlement.append(text('h3', t('result.after.heading')));
   for (const seat of view.seats) {
     const delta = result.deltas[seat.seat];
-    settlement.append(text('p', t('result.after.player', { name: playerName(view, seat.seat), points: formatNumber(result.after[seat.seat]), sign: delta >= 0 ? '＋' : '－', delta: formatNumber(Math.abs(delta)) })));
+    settlement.append(text('p', t('result.after.player', { name: playerName(view, seat.seat), points: formatNumber(result.after[seat.seat]), sign: delta >= 0 ? t('format.deltaPositive') : t('format.deltaNegative'), delta: formatNumber(Math.abs(delta)) })));
   }
   if (result.reason === 'nagashi-mangan') {
     settlement.append(text('p', (result.nagashiManganWinners ?? []).includes(result.dealerId) ? t('result.next.dealerContinue') : t('result.next.dealerChange')));
-  } else if (result.reason in abortiveNames) settlement.append(text('p', t('result.next.dealerHonba')));
+  } else if (result.reason in abortiveKeys) settlement.append(text('p', t('result.next.dealerHonba')));
   if (result.next) settlement.append(text('p', t('result.next.detail', { wind: result.next.roundWind === 'south' ? t('wind.south') : t('wind.east'), round: result.next.roundNumber, honba: result.next.honba, dealer: playerName(view, result.next.dealerId) })));
   if (view.status === 'match-ended' || result.matchEnded) {
     settlement.append(text('h2', t('result.title.matchEnded', { format: view.format === 'tonnan' ? t('result.match.tonnan') : t('result.match.tonpu') })));

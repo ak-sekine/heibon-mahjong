@@ -1,4 +1,4 @@
-import { t } from '../i18n/index.ts';
+import { formatDate, onLocaleChange, t } from '../i18n/index.ts';
 import { diagnosticLog, getBuildInfo, sanitizeDiagnosticMessage, type AppBuildInfo, type DiagnosticLog } from './diagnostics-core.ts';
 export * from './diagnostics-core.ts';
 
@@ -98,10 +98,14 @@ export function mountDiagnosticDialog(
   const originInfo = document.querySelector<HTMLElement>('#diagnostic-origin-info');
   if (!dialog || !list || !count || !status) return;
   const buildInfo = getBuildInfo();
-  if (build) build.textContent = t('diagnostics.build', { sha: buildInfo.gitSha, time: buildInfo.buildTimeUtc, version: buildInfo.appVersion, mode: buildInfo.mode, schema: buildInfo.schemaVersion });
-  const originDiagnostics = currentOriginDiagnosticInfo(runtime);
-  try {
-    if (originInfo) {
+  const renderBuild = (): void => {
+    if (build) build.textContent = t('diagnostics.build', { sha: buildInfo.gitSha, time: buildInfo.buildTimeUtc, version: buildInfo.appVersion, mode: buildInfo.mode, schema: buildInfo.schemaVersion });
+  };
+  let originDiagnostics = currentOriginDiagnosticInfo(runtime);
+  const renderOrigin = (): void => {
+    originDiagnostics = currentOriginDiagnosticInfo(runtime);
+    try {
+      if (originInfo) {
       originInfo.replaceChildren();
       const title = document.createElement('h3');
       title.textContent = t('diagnostics.originTitle');
@@ -120,8 +124,11 @@ export function mountDiagnosticDialog(
         t('diagnostics.wsUnknown'),
       ].join('\n');
       originInfo.append(title, executionOrigin, details);
-    }
-  } catch { /* Origin diagnostics cannot prevent the game from mounting. */ }
+      }
+    } catch { /* Origin diagnostics cannot prevent the game from mounting. */ }
+  };
+  renderBuild();
+  renderOrigin();
   const render = () => {
     const entries = log.all();
     const wasAtBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
@@ -131,7 +138,7 @@ export function mountDiagnosticDialog(
       row.className = `diagnostic-entry diagnostic-${entry.level.toLowerCase()}`;
       const header = document.createElement('p');
       const date = new Date(entry.timestamp);
-      const localDate = new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(date);
+      const localDate = formatDate(date, { timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
       header.textContent = `${localDate}.${String(date.getUTCMilliseconds()).padStart(3, '0')} JST · ${entry.level} · ${entry.event}`;
       const detail = document.createElement('pre');
       detail.textContent = Object.keys(entry.details).length ? JSON.stringify(entry.details, null, 2) : '—';
@@ -142,6 +149,11 @@ export function mountDiagnosticDialog(
     count.textContent = t('diagnostics.count', { count: entries.length });
     if (wasAtBottom) list.scrollTop = list.scrollHeight;
   };
+  onLocaleChange(() => {
+    renderBuild();
+    renderOrigin();
+    if (dialog.open) { render(); status.textContent = ''; }
+  });
   let unsub: (() => void) | null = null;
   document.querySelector<HTMLButtonElement>('#menu-diagnostics')?.addEventListener('click', () => {
     try { const state = snapshot?.(); if (state) log.record('INFO', 'local_game_diagnostic_snapshot', state); } catch { /* Snapshot collection is observational and isolated. */ }

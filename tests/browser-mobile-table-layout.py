@@ -29,7 +29,7 @@ def safe_page_error(error):
 with sync_playwright() as p:
     browser = getattr(p, ENGINE).launch()
     for width, height in VIEWPORTS:
-        page = browser.new_page(viewport={'width': width, 'height': height})
+        page = browser.new_page(locale='ja-JP', viewport={'width': width, 'height': height})
         page_errors = []
         page.on('pageerror', lambda error: page_errors.append(safe_page_error(error)))
         page.goto('http://localhost:4173/heibon-mahjong/')

@@ -41,30 +41,30 @@ function createKyuushuGame(dealerId: PlayerId): GameState {
   return deal(reserveDeadWall(ordered), dealerId);
 }
 
-const targetNames = [t('player.self'), 'CPU1', 'CPU2', 'CPU3'] as const;
+const targetName = (seat: number): string => seat === 0 ? t('player.self') : `CPU${seat}`;
 
-const kyuushuScenarios: readonly TestScenario[] = targetNames.map((name, targetPlayerId) => ({
+const kyuushuScenarios: readonly TestScenario[] = [0, 1, 2, 3].map(targetPlayerId => ({
   id: `kyuushu-${targetPlayerId === 0 ? 'self' : `cpu${targetPlayerId}`}`,
-  displayName: t('verification.kyuushu.name', { name }),
-  description: targetPlayerId === 0
+  get displayName() { return t('verification.kyuushu.name', { name: targetName(targetPlayerId) }); },
+  get description() { return targetPlayerId === 0
     ? t('verification.kyuushu.selfDescription')
-    : t('verification.kyuushu.cpuDescription', { name }),
+    : t('verification.kyuushu.cpuDescription', { name: targetName(targetPlayerId) }); },
   targetPlayerId: targetPlayerId as PlayerId,
   generateInitialGameState: () => createKyuushuGame(targetPlayerId as PlayerId),
 }));
 
 const issue37Scenarios: readonly TestScenario[] = ([
-  ['issue37-suuankou-tanki', t('verification.issue37.issue37-suuankou-tanki'), ISSUE37_TEST_HANDS.suuankouTanki],
-  ['issue37-kokushi-thirteen', t('verification.issue37.issue37-kokushi-thirteen'), ISSUE37_TEST_HANDS.kokushiThirteen],
-  ['issue37-kokushi-single', t('verification.issue37.issue37-kokushi-single'), ISSUE37_TEST_HANDS.kokushiSingle],
-  ['issue37-chuuren-pure', t('verification.issue37.issue37-chuuren-pure'), ISSUE37_TEST_HANDS.chuurenPure],
-  ['issue37-chuuren-normal', t('verification.issue37.issue37-chuuren-normal'), ISSUE37_TEST_HANDS.chuurenNormal],
-  ['issue37-daisuushii', t('verification.issue37.issue37-daisuushii'), ISSUE37_TEST_HANDS.daisuushii],
-  ['issue37-shousuushii', t('verification.issue37.issue37-shousuushii'), ISSUE37_TEST_HANDS.shousuushii],
-] as const).map(([id, displayName, fixture]) => ({
+  ['issue37-suuankou-tanki', ISSUE37_TEST_HANDS.suuankouTanki],
+  ['issue37-kokushi-thirteen', ISSUE37_TEST_HANDS.kokushiThirteen],
+  ['issue37-kokushi-single', ISSUE37_TEST_HANDS.kokushiSingle],
+  ['issue37-chuuren-pure', ISSUE37_TEST_HANDS.chuurenPure],
+  ['issue37-chuuren-normal', ISSUE37_TEST_HANDS.chuurenNormal],
+  ['issue37-daisuushii', ISSUE37_TEST_HANDS.daisuushii],
+  ['issue37-shousuushii', ISSUE37_TEST_HANDS.shousuushii],
+] as const).map(([id, fixture]) => ({
   id,
-  displayName,
-  description: t('verification.issue37.description'),
+  get displayName() { return t(`verification.issue37.${id}`); },
+  get description() { return t('verification.issue37.description'); },
   targetPlayerId: 0 as PlayerId,
   immediateTsumo: true,
   generateInitialGameState: (targetPlayerId = 0 as PlayerId) =>

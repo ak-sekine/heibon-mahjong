@@ -17,7 +17,7 @@ with sync_playwright() as p:
         launch_options['executable_path'] = os.environ.get('HEIBON_CHROMIUM') or shutil.which('chromium')
         launch_options['args'] = ['--no-sandbox']
     browser = browser_type.launch(**launch_options)
-    page = browser.new_page(viewport={'width': 390, 'height': 844}, device_scale_factor=2 if ENGINE == 'webkit' else 1,
+    page = browser.new_page(locale='ja-JP', viewport={'width': 390, 'height': 844}, device_scale_factor=2 if ENGINE == 'webkit' else 1,
                             is_mobile=ENGINE == 'webkit', has_touch=ENGINE == 'webkit')
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))

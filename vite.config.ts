@@ -95,7 +95,9 @@ export default defineConfig(({ mode }) => {
         const pageHtml = isDevelopmentPages
           ? rendered.replace('<title>Heibon Mahjong</title>', '<meta name="apple-mobile-web-app-title" content="Heibon Mahjong DEV" /><title>Heibon Mahjong DEV</title>')
           : rendered;
-        return pageHtml.replace(/\sdata-i18n-(?:text|prefix|aria-label|title|placeholder)="[^"]*"/gu, '');
+        // Keep the validated annotations in the built HTML so the client can
+        // retranslate static text and accessible attributes without reloading.
+        return pageHtml;
       },
     }],
     define: { __APP_BUILD_INFO__: JSON.stringify(buildInfo), __HEIBON_ENV__: JSON.stringify(isDevelopmentPages ? 'development' : 'production') },

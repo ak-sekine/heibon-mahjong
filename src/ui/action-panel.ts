@@ -149,6 +149,7 @@ export function mountActionPanel(host: HTMLElement, mode: ActionPanelMode): HTML
     node.id = id;
   }
   root.setAttribute('aria-label', mode === 'online' ? t('accessibility.controls.online') : t('accessibility.controls.local'));
+  root.dataset.i18nAriaLabel = mode === 'online' ? 'accessibility.controls.online' : 'accessibility.controls.local';
   host.replaceWith(root);
   return root;
 }

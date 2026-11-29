@@ -26,7 +26,7 @@ def contrast(first, second):
 with sync_playwright() as playwright:
     browser_type = getattr(playwright, os.environ.get('HEIBON_BROWSER', 'chromium'))
     browser = browser_type.launch(headless=True)
-    page = browser.new_page(viewport={'width': 390, 'height': 844})
+    page = browser.new_page(locale='ja-JP', viewport={'width': 390, 'height': 844})
     page.goto(base)
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))

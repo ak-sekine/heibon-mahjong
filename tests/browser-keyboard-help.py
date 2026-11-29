@@ -63,7 +63,7 @@ with sync_playwright() as playwright:
 
     # Primary touch input must hide the help at a phone viewport above all
     # legacy width/height cutoffs, for both action-panel modes.
-    touch_context = browser.new_context(
+    touch_context = browser.new_context(locale='ja-JP',
         viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True,
     )
     touch_page = touch_context.new_page()
@@ -96,7 +96,7 @@ with sync_playwright() as playwright:
 
     standard_display = panel_results['local']
     if ENGINE == 'chromium':
-        standalone_context = browser.new_context(
+        standalone_context = browser.new_context(locale='ja-JP',
             viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True,
         )
         standalone_context.add_init_script("""(() => {
@@ -161,7 +161,7 @@ with sync_playwright() as playwright:
 
     # The traditional desktop presentation remains visible and native Tab,
     # Enter, and Space continue to select and discard tiles.
-    desktop_context = browser.new_context(viewport={'width': 1280, 'height': 800})
+    desktop_context = browser.new_context(locale='ja-JP', viewport={'width': 1280, 'height': 800})
     desktop_page = desktop_context.new_page()
     desktop_page.set_default_timeout(8000)
     desktop_page.set_default_navigation_timeout(12000)

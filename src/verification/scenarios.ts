@@ -2,19 +2,9 @@ import { t } from '../i18n/index.ts';
 import { ankanGame, kakanGame, kanGame, openingAnkanGame } from './kan-fixture.ts';
 import { discardTile } from '../game/discard.ts';
 
-export const scenarioHelp = {
-pon: t('verification.scenario.pon'),
-'pon-multiple': t('verification.scenario.pon-multiple'),
-'chi-scroll': t('verification.scenario.chi-scroll'),
-opening: t('verification.scenario.opening'),
-ankan: t('verification.scenario.ankan'),
-daiminkan: t('verification.scenario.daiminkan'),
-kakan: t('verification.scenario.kakan'),
-chankan: t('verification.scenario.chankan'),
-rinshan: t('verification.scenario.rinshan'),
-multiple: t('verification.scenario.multiple'),
-} as const;
-export type Scenario = keyof typeof scenarioHelp;
+export const scenarioIds = ['pon', 'pon-multiple', 'chi-scroll', 'opening', 'ankan', 'daiminkan', 'kakan', 'chankan', 'rinshan', 'multiple'] as const;
+export type Scenario = typeof scenarioIds[number];
+export const scenarioHelp = (mode: Scenario): string => t(`verification.scenario.${mode}`);
 
 /** Same physical-wall fixtures and setup actions as browser-step13-5.py. */
 export function scenarioGame(mode: Scenario) {

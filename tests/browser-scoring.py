@@ -22,7 +22,7 @@ with sync_playwright() as p:
  browser=p.chromium.launch(executable_path=shutil.which('chromium'),args=['--no-sandbox'])
  for width,height in [(320,568),(375,667),(390,844),(414,896),(1280,800)]:
   for name,(fu,tier,points) in scenarios.items():
-   page=browser.new_page(viewport={'width':width,'height':height});errors=[]
+   page=browser.new_page(locale='ja-JP', viewport={'width':width,'height':height});errors=[]
    page.on('pageerror',lambda e:errors.append(str(e)))
    def inject(route):
     response=route.fetch();source,count=re.subn(r'new GameController\((?:undefined|void 0),',f'new GameController(() => starts++ === 0 ? scoringGame("{name}") : scoringGame("reset"),',response.text());assert count==1

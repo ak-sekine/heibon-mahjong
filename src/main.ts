@@ -7,13 +7,15 @@ import { ResultDialog } from './ui/result-dialog.ts';
 import { MatchResultDialog } from './ui/match-result-dialog.ts';
 import { NewGameDialog } from './ui/new-game-dialog.ts';
 import { mountDialogScrollIndicators } from './ui/dialog-scroll-indicator.ts';
-import { openReadOnlyRules, RulePreferences } from './ui/rule-settings.ts';
+import { openReadOnlyRules, refreshOpenReadOnlyRules, RulePreferences } from './ui/rule-settings.ts';
 import { rulesForMatch, type GameRules } from './model/rules.ts';
 import { GameController } from './ui/controller.ts';
 import { getLastLocalGameTransition, waitForTurn } from './game/automatic-turns.ts';
 import { OnlineWaitingRoom } from './online/waiting-room.ts';
 import { OnlineGameController } from './online/game-controller.ts';
 import { MainMenu } from './ui/main-menu.ts';
+import { onLocaleChange } from './i18n/index.ts';
+import { refreshStaticHtml } from './i18n/html.ts';
 import { ActionPanel, mountActionPanel, type ActionPanelEvent, type ActionPanelTrace } from './ui/action-panel.ts';
 import { createLocalActionPanelState } from './rendering/local-action-panel-state.ts';
 import { mountScoreStrip, mountTableInfoPanel } from './ui/table-components.ts';
@@ -35,6 +37,7 @@ const localActionHost = document.querySelector<HTMLElement>('#local-action-panel
 const localActionRoot = localActionHost ? mountActionPanel(localActionHost, 'local') : null;
 const onlineActionHost = document.querySelector<HTMLElement>('#online-action-panel-host');
 const onlineActionRoot = onlineActionHost ? mountActionPanel(onlineActionHost, 'online') : null;
+refreshStaticHtml();
 installCallViewport();
 if (document.querySelector('#main-menu-toggle')) {
   const riverTestMenuItem = document.querySelector<HTMLButtonElement>('#river-test-open');
@@ -49,6 +52,7 @@ if (document.querySelector('#main-menu-toggle')) {
 const resultDialog = new ResultDialog();
 const matchResultDialog = new MatchResultDialog();
 let onlineGameController: OnlineGameController | null = null;
+let waitingRoom: OnlineWaitingRoom | null = null;
 const localTable = document.querySelector<HTMLElement>('#local-table')!;
 const idleState = document.querySelector<HTMLElement>('#app-idle');
 const localDeclarationBubbles = new DeclarationBubbleRenderer(localTable);
@@ -204,7 +208,7 @@ function newGame(rules: GameRules): void {
   scrollPageToTop('new_game_start');
 }
 const rulePreferences = new RulePreferences();
-new NewGameDialog(newGame, () => controller.hasGame && controller.match.status !== 'match-ended', rulePreferences);
+const newGameDialog = new NewGameDialog(newGame, () => controller.hasGame && controller.match.status !== 'match-ended', rulePreferences);
 document.querySelector<HTMLButtonElement>('#menu-offline-rules')?.addEventListener('click', event => {
   if (document.body.classList.contains('online-game-active')) {
     if (onlineGameController?.confirmedRules) openReadOnlyRules(event.currentTarget as HTMLButtonElement, onlineGameController.confirmedRules, 'online');
@@ -304,9 +308,10 @@ if (document.querySelector('#online-create-open')) {
     controller.clearGame();
     render();
   });
-  const waitingRoom = new OnlineWaitingRoom(import.meta.env.VITE_ONLINE_API_URL, message => onlineGameController?.receive(message), rulePreferences);
-  matchResultDialog.setOnlineRematchHandler(() => waitingRoom.prepareRematch());
-  onlineGameController.setActionSender((action, expectedGameRevision, requestId) => waitingRoom.sendGameAction(action, expectedGameRevision, requestId));
+  const room = new OnlineWaitingRoom(import.meta.env.VITE_ONLINE_API_URL, message => onlineGameController?.receive(message), rulePreferences);
+  waitingRoom = room;
+  matchResultDialog.setOnlineRematchHandler(() => room.prepareRematch());
+  onlineGameController.setActionSender((action, expectedGameRevision, requestId) => room.sendGameAction(action, expectedGameRevision, requestId));
 }
 mountDialogScrollIndicators();
 document.querySelector('#player-hand')!.addEventListener('click', event => {
@@ -319,6 +324,15 @@ document.querySelector('#player-hand')!.addEventListener('click', event => {
   ));
   resultDialog.update(controller.match);
   matchResultDialog.updateLocal(controller.match, controller.playerNames);
+});
+onLocaleChange(() => {
+  refreshStaticHtml();
+  controller.refreshLanguage();
+  newGameDialog.refreshLanguage();
+  refreshOpenReadOnlyRules();
+  if (!document.body.classList.contains('online-game-active')) render();
+  waitingRoom?.refreshLanguage();
+  onlineGameController?.refreshLanguage();
 });
 render();
 

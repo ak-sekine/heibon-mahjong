@@ -20,7 +20,7 @@ with sync_playwright() as p:
     browser = browser_type.launch(
         **({'executable_path': os.environ.get('HEIBON_CHROMIUM') or shutil.which('chromium'), 'args': ['--no-sandbox']}
            if ENGINE == 'chromium' else {}))
-    page = browser.new_page(viewport={'width': 390, 'height': 844})
+    page = browser.new_page(locale='ja-JP', viewport={'width': 390, 'height': 844})
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
 

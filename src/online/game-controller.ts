@@ -1,5 +1,3 @@
-import { t } from '../i18n/index.ts';
-import { formatNumber } from '../i18n/index.ts';
 import type { GameActionPayload } from './protocol.ts';
 import type { PlayerGameView, PublicMeld, PublicTile } from './game-view.ts';
 import { createTileElement, tileLabel, wrapRiverTileFace } from '../rendering/tile-svg.ts';
@@ -20,9 +18,16 @@ import { collectRecentDeclarations } from './declaration-cursor.ts';
 import { riichiRiverReference } from '../rendering/riichi-river-reference.ts';
 import { diagnosticLog, recordGameRenderFailure } from './diagnostics.ts';
 import { isValidGameRules, normalizeGameRules } from '../model/rules.ts';
+import { formatNumber, t, type NoArgMessageKey } from '../i18n/index.ts';
 
 type ActionSender = (action: GameActionPayload, expectedGameRevision: number, requestId: string) => boolean;
 type DecisionAction = { type: 'declare-ron' } | { type: 'pass-ron' } | { type: 'declare-call'; optionId: string } | { type: 'pass-call' };
+const connectionNoticeKeys = new Set<NoArgMessageKey>([
+  'online.game.syncing', 'online.game.connectionLost', 'online.game.connectionProblem',
+  'online.action.reconnecting', 'online.action.retrySameId', 'online.game.waitResult',
+  'online.game.syncFailed', 'online.game.refreshFailed', 'online.game.staleState',
+  'online.action.rateWait',
+]);
 function face(tile: PublicTile): SVGSVGElement {
   const svg = createTileElement(tile.tile);
   svg.setAttribute('aria-hidden', 'true');
@@ -74,9 +79,12 @@ export class OnlineGameController {
   private actionResultRevision: number | null = null;
   private gameConnectionReady = false;
   private connectionNotice = t('online.game.checking');
+  private connectionNoticeKey: NoArgMessageKey | null = 'online.game.checking';
   private decisionPending = false;
   private actionNotice = '';
+  private actionNoticeKey: NoArgMessageKey | null = null;
   private roomNotice = '';
+  private roomNoticeData: { departed: string; cpu: string; host: string | null } | null = null;
   private roomNoticeTimer: number | null = null;
   private sender: ActionSender | null = null;
   private decisionCountdownTimer: number | null = null;
@@ -125,6 +133,23 @@ export class OnlineGameController {
     });
   }
 
+  refreshLanguage(): void {
+    if (this.connectionNoticeKey) this.connectionNotice = t(this.connectionNoticeKey);
+    if (this.actionNoticeKey) this.actionNotice = t(this.actionNoticeKey);
+    if (this.roomNoticeData) this.roomNotice = this.localizedRoomNotice(this.roomNoticeData);
+    if (this.view) this.render();
+  }
+
+  private localizedRoomNotice(data: NonNullable<OnlineGameController['roomNoticeData']>): string {
+    const hostNotice = data.host ? t('online.game.hostChanged', { host: data.host }) : '';
+    return t('online.game.playerLeft', { departed: data.departed, cpu: data.cpu, hostNotice });
+  }
+
+  private setActionNotice(key: NoArgMessageKey | null): void {
+    this.actionNoticeKey = key;
+    this.actionNotice = key ? t(key) : '';
+  }
+
   private handleAction(event: ActionPanelEvent): void {
     switch (event.type) {
       case 'discard': {
@@ -171,9 +196,10 @@ export class OnlineGameController {
       this.actionRequestId = null;
       this.actionResultRevision = null;
       this.gameConnectionReady = false;
-      this.connectionNotice = t('online.game.checking');
+      this.connectionNoticeKey = 'online.game.checking';
+      this.connectionNotice = t(this.connectionNoticeKey);
       this.decisionPending = false;
-      this.actionNotice = '';
+      this.setActionNotice(null);
       this.root.hidden = true;
       this.setTableClasses(false);
       document.body.classList.remove('online-game-active');
@@ -194,9 +220,10 @@ export class OnlineGameController {
       this.actionRequestId = null;
       this.actionResultRevision = null;
       this.gameConnectionReady = false;
-      this.connectionNotice = t('online.game.checking');
+      this.connectionNoticeKey = 'online.game.checking';
+      this.connectionNotice = t(this.connectionNoticeKey);
       this.decisionPending = false;
-      this.actionNotice = '';
+      this.setActionNotice(null);
       this.kanChoicesOpen = false;
       this.root.hidden = true;
       this.setTableClasses(false);
@@ -209,13 +236,13 @@ export class OnlineGameController {
     }
     if (message.type === 'seat-taken-over') {
       if (typeof message.departedName === 'string' && typeof message.cpuName === 'string') {
-        const hostNotice = message.hostChanged === true && typeof message.hostName === 'string'
-          ? t('online.game.hostChanged', { host: message.hostName })
-          : '';
         this.clearRoomNotice();
-        this.roomNotice = t('online.game.playerLeft', { departed: message.departedName, cpu: message.cpuName, hostNotice });
+        this.roomNoticeData = { departed: message.departedName, cpu: message.cpuName,
+          host: message.hostChanged === true && typeof message.hostName === 'string' ? message.hostName : null };
+        this.roomNotice = this.localizedRoomNotice(this.roomNoticeData);
         this.roomNoticeTimer = window.setTimeout(() => {
           this.roomNotice = '';
+          this.roomNoticeData = null;
           this.roomNoticeTimer = null;
           if (this.view) this.renderActions(this.view);
         }, 8000);
@@ -225,7 +252,9 @@ export class OnlineGameController {
     }
     if (message.type === 'game-connection-state') {
       this.gameConnectionReady = message.ready === true;
-      this.connectionNotice = typeof message.message === 'string' ? message.message : '';
+      this.connectionNoticeKey = typeof message.messageKey === 'string' && connectionNoticeKeys.has(message.messageKey as NoArgMessageKey)
+        ? message.messageKey as NoArgMessageKey : this.gameConnectionReady ? null : 'online.game.checking';
+      this.connectionNotice = this.connectionNoticeKey ? t(this.connectionNoticeKey) : '';
       if (this.view) this.render();
       return;
     }
@@ -235,7 +264,7 @@ export class OnlineGameController {
       this.actionRequestId = null;
       this.actionResultRevision = null;
       this.decisionPending = false;
-      this.actionNotice = '';
+      this.setActionNotice(null);
       this.render();
       return;
     }
@@ -246,7 +275,7 @@ export class OnlineGameController {
         this.actionPending = false;
         this.actionRequestId = null;
         this.actionResultRevision = null;
-        this.actionNotice = t('online.game.actionRejected');
+        this.setActionNotice('online.game.actionRejected');
       } else {
         const revision = Number.isSafeInteger(message.gameRevision) ? message.gameRevision as number : null;
         this.actionResultRevision = revision;
@@ -255,7 +284,7 @@ export class OnlineGameController {
           this.actionRequestId = null;
           this.actionResultRevision = null;
         }
-        this.actionNotice = revision === null ? t('online.action.receivedSync') : '';
+        this.setActionNotice(revision === null ? 'online.action.receivedSync' : null);
       }
       this.render();
       return;
@@ -266,7 +295,7 @@ export class OnlineGameController {
       this.actionRequestId = null;
       this.actionResultRevision = null;
       this.decisionPending = false;
-      this.actionNotice = '';
+      this.setActionNotice(null);
       this.view = this.view ? {
         ...this.view,
         status: 'aborted',
@@ -305,6 +334,7 @@ export class OnlineGameController {
     }
     this.view = next;
     this.gameConnectionReady = true;
+    this.connectionNoticeKey = null;
     this.connectionNotice = '';
     if (this.actionResultRevision !== null && next.gameRevision >= this.actionResultRevision) {
       this.actionPending = false;
@@ -312,7 +342,7 @@ export class OnlineGameController {
       this.actionResultRevision = null;
       this.decisionPending = false;
     }
-    this.actionNotice = '';
+    this.setActionNotice(null);
     this.setTableClasses(true);
     this.root.hidden = false;
     document.body.classList.add('online-game-active');
@@ -329,7 +359,7 @@ export class OnlineGameController {
         (view.status !== 'playing' && !(action.type === 'next-round' && view.status === 'round-ended'))) return;
     this.actionPending = true;
     this.decisionPending = false;
-    this.actionNotice = '';
+    this.setActionNotice(null);
     this.render();
     this.dispatch(action, view.gameRevision);
   }
@@ -340,7 +370,7 @@ export class OnlineGameController {
     if (!view || !decision || decision.answered || !this.sender || !this.gameConnectionReady || this.actionPending) return;
     this.actionPending = true;
     this.decisionPending = true;
-    this.actionNotice = '';
+    this.setActionNotice(null);
     this.render();
     this.dispatch({ ...action, windowId: decision.windowId } as GameActionPayload, decision.expectedGameRevision);
   }
@@ -351,7 +381,7 @@ export class OnlineGameController {
     this.actionRequestId = requestId;
     this.actionResultRevision = null;
     this.actionPending = true;
-    this.actionNotice = '';
+    this.setActionNotice(null);
     this.render();
     let sent = false;
     try { sent = this.sender(action, expectedGameRevision, requestId); } catch { sent = false; }
@@ -359,7 +389,7 @@ export class OnlineGameController {
       this.actionPending = false;
       this.actionRequestId = null;
       this.decisionPending = false;
-      this.actionNotice = t('online.action.noConnection');
+      this.setActionNotice('online.action.noConnection');
       this.render();
     }
   }
@@ -596,7 +626,7 @@ export class OnlineGameController {
     if (result.reason === 'draw') {
       section.append(text('h2', t('result.draw.heading', { wind: result.roundWind === 'south' ? t('wind.south') : t('wind.east'), round: result.roundNumber, honba: result.honba }), 'round-summary-winner'));
       const tenpai = result.tenpai?.map((ready, seat) => ready ? onlinePlayerName(view, seat) : null).filter(Boolean) ?? [];
-      section.append(text('p', t('result.tenpai.list', { names: tenpai.length === 0 ? t('result.none') : tenpai.join('、') }), 'round-summary-tenpai'));
+      section.append(text('p', t('result.tenpai.list', { names: tenpai.length === 0 ? t('result.none') : tenpai.join(t('format.listSeparator')) }), 'round-summary-tenpai'));
       return;
     }
     const abortiveNames = {
@@ -611,7 +641,7 @@ export class OnlineGameController {
       return;
     }
     section.append(text('h2', t('result.round.heading', { wind: result.roundWind === 'south' ? t('wind.south') : t('wind.east'), round: result.roundNumber, honba: result.honba, title: result.reason === 'nagashi-mangan' ? t('result.title.nagashi') : result.reason === 'ron' ? t('result.title.ron') : t('result.title.tsumo') })));
-    section.append(text('p', t('result.online.scores', { scores: result.after.map((points, seat) => t('result.online.score', { name: onlinePlayerName(view, seat), points: formatNumber(points), delta: `${result.deltas[seat] >= 0 ? '+' : ''}${formatNumber(result.deltas[seat])}` })).join(t('result.online.rankSeparator')) })));
+    section.append(text('p', t('result.online.scores', { scores: result.after.map((points, seat) => t('result.online.score', { name: onlinePlayerName(view, seat), points: formatNumber(points), delta: `${result.deltas[seat] >= 0 ? t('format.deltaPositive') : ''}${formatNumber(result.deltas[seat])}` })).join(t('result.online.rankSeparator')) })));
     for (const payment of result.payments) {
       section.append(text('p', t('result.online.payment', { payer: onlinePlayerName(view, payment.payerId), recipient: onlinePlayerName(view, payment.recipientId), points: formatNumber(payment.points) })));
     }
@@ -651,6 +681,7 @@ export class OnlineGameController {
     if (this.roomNoticeTimer !== null) window.clearTimeout(this.roomNoticeTimer);
     this.roomNoticeTimer = null;
     this.roomNotice = '';
+    this.roomNoticeData = null;
   }
 
   private decisionSeconds(decision: PlayerGameView['self']['decision']): number | null {

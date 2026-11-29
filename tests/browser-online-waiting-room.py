@@ -17,6 +17,7 @@ RULES_ONLY = os.environ.get('HEIBON_ONLINE_RULES_ONLY') == '1'
 NEXT_ROUND_ONLY = os.environ.get('HEIBON_ONLINE_NEXT_ROUND_ONLY') == '1'
 RESULT_BUTTON_FONTS_ONLY = os.environ.get('HEIBON_ONLINE_RESULT_BUTTON_FONTS_ONLY') == '1'
 REMATCH_MULTI_CLIENT_ONLY = os.environ.get('HEIBON_ONLINE_REMATCH_MULTI_CLIENT_ONLY') == '1'
+MIXED_LANG_ONLY = os.environ.get('HEIBON_ONLINE_MIXED_LANG_ONLY') == '1'
 ACTION_SYNC_ONLY = os.environ.get('HEIBON_ONLINE_ACTION_SYNC_ONLY') == '1'
 OUT.mkdir(parents=True, exist_ok=True)
 
@@ -29,6 +30,25 @@ def assert_common_button_colors(page, selector):
     })''')
     assert all(color['background'] == color['expectedBackground'] and color['color'] == color['expectedColor']
                for color in colors), colors
+
+def visible_japanese_ui(page, selector):
+    """Scan visible English UI text and accessible labels, ignoring tile artwork."""
+    return page.locator(selector).evaluate('''root => {
+      const japanese = /[\u3040-\u30ff\u3400-\u9fff]/;
+      const visible = element => element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden';
+      const found = [];
+      for (const element of [root, ...root.querySelectorAll('*')]) {
+        if (!visible(element) || element.closest('svg')) continue;
+        for (const node of element.childNodes) {
+          if (node.nodeType === Node.TEXT_NODE && japanese.test(node.textContent)) found.push(node.textContent.trim());
+        }
+        for (const attribute of ['aria-label', 'title', 'placeholder']) {
+          const value = element.getAttribute(attribute);
+          if (value && japanese.test(value)) found.push(value);
+        }
+      }
+      return found;
+    }''')
 
 MOCK = r"""
 (() => {
@@ -836,7 +856,7 @@ with sync_playwright() as p:
             'args': ['--no-sandbox'],
         }
     browser = browser_type.launch(**launch_options)
-    context = browser.new_context(viewport={'width': 390, 'height': 844})
+    context = browser.new_context(locale='ja-JP', viewport={'width': 390, 'height': 844})
     page = context.new_page()
     errors = []
     console_errors = []
@@ -946,6 +966,101 @@ with sync_playwright() as p:
       assert_common_button_colors(page, '#online-actions button:not([hidden])')
       return primary_position
 
+    if MIXED_LANG_ONLY:
+        guest = context.new_page()
+        guest_errors = []
+        guest.on('pageerror', lambda error: guest_errors.append(str(error)))
+        guest.add_init_script("""(() => {
+          Object.defineProperty(navigator, 'languages', {configurable:true, get:() => ['en-US', 'ja-JP']});
+          Object.defineProperty(navigator, 'language', {configurable:true, get:() => 'en-US'});
+          window.__onlineMockRole = 'guest';
+        })();""")
+        guest.add_init_script(MOCK)
+        guest.route('**/src/main.ts', expose_app)
+        guest.goto(BASE_URL)
+        guest.wait_for_function("document.documentElement.lang === 'en'")
+        assert page.evaluate('document.documentElement.lang') == 'ja'
+
+        page.locator('#main-menu-toggle').click()
+        page.locator('#online-create-open').click()
+        page.locator('#online-create-name').fill('Test Host')
+        page.locator('#online-create').click()
+        wait_for("document.querySelector('#online-dialog').open && document.querySelector('#online-room-code').textContent === 'ABC234'")
+        page.evaluate('window.onlineMock.addGuest()')
+
+        guest.locator('#main-menu-toggle').click()
+        guest.locator('#online-join-open').click()
+        guest.locator('#online-join-name').fill('Test Guest')
+        guest.locator('#online-join-code').fill('ABC234')
+        guest.locator('#online-join').click()
+        guest.wait_for_function("document.querySelector('#online-dialog').open && document.querySelector('#online-room-code').textContent === 'ABC234'")
+        wait_for("document.querySelector('#online-seats').innerText.includes('Test Guest')")
+        assert '準備完了' == page.locator('#online-ready').inner_text()
+        assert not any('\u3040' <= char <= '\u9fff' for char in guest.locator('#online-ready').inner_text())
+        assert page.locator('#online-room-format').inner_text() != guest.locator('#online-room-format').inner_text()
+        host_room = page.evaluate('window.onlineMock.snapshot().room')
+        assert not any(key in host_room for key in ('locale', 'language', 'languages'))
+
+        page.locator('#online-ready').click()
+        guest.locator('#online-ready').click()
+        wait_for("!document.querySelector('#online-finalize').hidden && !document.querySelector('#online-finalize').disabled")
+        page.locator('#online-finalize').click()
+        wait_for("!document.querySelector('#online-start-game').hidden")
+        guest.wait_for_function("document.querySelector('#online-status').textContent.length > 0")
+
+        # Reconnect while each client retains its own browser preference.
+        page.evaluate('window.onlineMock.setGuestConnected(false)')
+        guest.reload()
+        page.evaluate('window.onlineMock.setGuestConnected(true)')
+        guest.wait_for_function("document.documentElement.lang === 'en'")
+        if guest.locator('#online-dialog').is_hidden():
+            guest.locator('#main-menu-toggle').click()
+            guest.locator('#menu-room').click()
+        guest.wait_for_function("!document.querySelector('#online-ready').hidden && !document.querySelector('#online-ready').disabled")
+        guest.locator('#online-ready').click()
+        wait_for("!document.querySelector('#online-start-game').disabled")
+        page.locator('#online-start-game').click()
+        wait_for("document.querySelector('#online-match').hidden === false")
+        guest.wait_for_function("document.querySelector('#online-match').hidden === false")
+        assert page.evaluate('document.documentElement.lang') == 'ja'
+        assert guest.evaluate('document.documentElement.lang') == 'en'
+        assert page.locator('#online-table .center-info').inner_text() != guest.locator('#online-table .center-info').inner_text()
+        assert not any('\u3040' <= char <= '\u9fff' for char in guest.locator('#online-table .center-info').inner_text())
+        assert not visible_japanese_ui(guest, '#online-match'), visible_japanese_ui(guest, '#online-match')
+        room_before_switch = page.evaluate('window.onlineMock.snapshot().room')
+        page.locator('#main-menu-toggle').click()
+        page.locator('#menu-language-en').click()
+        page.wait_for_function("document.documentElement.lang === 'en'")
+        assert page.locator('#online-match').is_visible()
+        assert page.evaluate('window.onlineMock.snapshot().room') == room_before_switch
+        page.locator('#menu-language-ja').click()
+        page.wait_for_function("document.documentElement.lang === 'ja'")
+        assert page.locator('#online-match').is_visible()
+        assert guest.evaluate('document.documentElement.lang') == 'en'
+        assert page.evaluate('window.onlineMock.snapshot().room') == room_before_switch
+
+        page.evaluate("window.onlineMock.setResultScenario('match-ended', 0)")
+        wait_for("window.onlineUiTest.onlineGameController.view?.status === 'match-ended'")
+        guest.wait_for_function("document.querySelector('#online-show-match-result')?.getClientRects().length > 0")
+        guest.locator('#online-show-match-result').click()
+        assert guest.locator('#match-result-dialog').is_visible()
+        assert not any('\u3040' <= char <= '\u9fff' for char in guest.locator('#match-result-title').inner_text())
+        assert not visible_japanese_ui(guest, '#match-result-dialog'), visible_japanese_ui(guest, '#match-result-dialog')
+        assert page.evaluate('document.documentElement.lang') == 'ja'
+        for width in (320, 390, 1280):
+            guest.set_viewport_size({'width': width, 'height': 844})
+            bounds = guest.locator('#match-result-dialog').evaluate('''dialog => ({
+              left:dialog.getBoundingClientRect().left, right:dialog.getBoundingClientRect().right,
+              documentWidth:document.documentElement.scrollWidth, viewportWidth:innerWidth
+            })''')
+            assert bounds['left'] >= -1 and bounds['right'] <= width + 1 and bounds['documentWidth'] <= width + 1, bounds
+        assert not errors and not guest_errors, (errors, guest_errors)
+        guest.close()
+        page.close()
+        browser.close()
+        print(f'{ENGINE}: Japanese host and English guest kept independent UI through join, readiness, reconnect, play, and final result.')
+        raise SystemExit(0)
+
     if REMATCH_MULTI_CLIENT_ONLY:
         guest_page = page.context.new_page()
         guest_errors = []
@@ -967,7 +1082,7 @@ with sync_playwright() as p:
                 target.locator('#main-menu-toggle').click()
             target.locator(selector).click()
 
-        solo_context = browser.new_context(viewport={'width': 390, 'height': 844})
+        solo_context = browser.new_context(locale='ja-JP', viewport={'width': 390, 'height': 844})
         solo = solo_context.new_page()
         solo.add_init_script(MOCK)
         solo.goto(BASE_URL)
@@ -1703,7 +1818,7 @@ with sync_playwright() as p:
     menu_metrics = page.evaluate('''() => {
       const menu = document.querySelector('#main-menu-items');
       const style = getComputedStyle(menu);
-      const buttons = [...menu.querySelectorAll('button:not([hidden])')].map(button => {
+      const buttons = [...menu.querySelectorAll(':scope > button:not([hidden])')].map(button => {
         const rect = button.getBoundingClientRect();
         const computed = getComputedStyle(button);
         return {width: rect.width, height: rect.height, background: computed.backgroundColor, color: computed.color, border: computed.borderTopWidth, padding: computed.padding};
@@ -1726,7 +1841,7 @@ with sync_playwright() as p:
     landscape = page.locator('#main-menu-items').evaluate('element => { const {top, bottom, left, right} = element.getBoundingClientRect(); return {top, bottom, left, right, width: innerWidth, height: innerHeight}; }')
     assert landscape['left'] >= 0 and landscape['right'] <= landscape['width'] and landscape['top'] >= 0 and landscape['bottom'] <= landscape['height'], landscape
     page.set_viewport_size({'width': 1280, 'height': 812})
-    assert [item.inner_text() for item in page.locator('#main-menu-items button:not([hidden])').all()] == [
+    assert [item.inner_text() for item in page.locator('#main-menu-items > button:not([hidden])').all()] == [
       'オフラインで新規対局', 'ルール確認', '河テスト', '新しくルームを作る', 'ルームに参加する', '診断ログ',
     ], 'the shared menu actions were not available in order'
     assert page.locator('#menu-room').is_hidden(), 'room operations were shown before joining a room'
@@ -2195,7 +2310,7 @@ with sync_playwright() as p:
     page.locator('#online-close').click()
     assert page.locator('#main-menu-toggle').evaluate('element => document.activeElement === element'), 'closing the room dialog did not restore focus to the visible menu button'
     assert page.evaluate("sessionStorage.getItem('heibon-mahjong-online-session') !== null"), 'closing the dialog discarded the session token'
-    assert [item.inner_text() for item in page.locator('#main-menu-items button:not([hidden])').all()] == [
+    assert [item.inner_text() for item in page.locator('#main-menu-items > button:not([hidden])').all()] == [
       'オフラインで新規対局', 'ルール確認', '河テスト', '新しくルームを作る', 'ルームに参加する', 'ルーム操作', '診断ログ',
     ], 'the shared menu actions and room operation were not available during a room session'
     request_count_before_blocked_actions = page.evaluate('window.onlineMock.requests.length')

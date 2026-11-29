@@ -8,14 +8,14 @@ import { canDeclareTsumo } from '../game/tsumo.ts';
 import { canDeclareRon } from '../game/ron.ts';
 import { canDeclareKyuushuKyuuhai } from '../game/special-draws.ts';
 import { isForbiddenDiscard } from '../game/melds.ts';
-import { KUIKAE_DISCARD_NOTICE } from '../ui/kuikae-feedback.ts';
+import { kuikaeDiscardNotice } from '../ui/kuikae-feedback.ts';
 import { canDiscard } from '../game/discard.ts';
 import { getKanOptions } from '../game/kan.ts';
 import { getCallOptions } from '../game/calls.ts';
 import { actionChoicesForDisplay } from '../ui/action-panel.ts';
 import { tileLabel } from './tile-svg.ts';
 
-const defaultSeatNames = [t('player.self'), 'CPU1', 'CPU2', 'CPU3'] as const;
+const defaultSeatNames = () => [t('player.self'), 'CPU1', 'CPU2', 'CPU3'] as const;
 const button = (visible: boolean, enabled: boolean, label: string): ActionButtonState => ({ visible, enabled, label });
 
 /** Convert the local match state and existing rule helpers into the shared panel contract. */
@@ -25,7 +25,7 @@ export function createLocalActionPanelState(
   progressing: boolean,
   kanChoicesOpen: boolean,
   viewerSeat = 0,
-  seatNames: readonly string[] = defaultSeatNames,
+  seatNames: readonly string[] = defaultSeatNames(),
 ): ActionPanelState {
   const game = match.game;
   const playerId = viewerSeat as PlayerId;
@@ -75,7 +75,7 @@ export function createLocalActionPanelState(
   else if (game.phase === 'awaiting-ron') actionStatus = t('status.decision.ron');
   else if (!ownTurn) actionStatus = t('status.turn.other', { player: seatNames[game.turnPlayerId] });
   else if (player.riichi) actionStatus = t('status.riichi');
-  else if (forbiddenDiscard) actionStatus = KUIKAE_DISCARD_NOTICE;
+  else if (forbiddenDiscard) actionStatus = kuikaeDiscardNotice();
   else if (selected) actionStatus = t('status.selected.tile', { tile: tileLabel(selected.tile) });
   else actionStatus = t('status.turn.choose');
 

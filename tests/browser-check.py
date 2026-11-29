@@ -149,7 +149,7 @@ def controls_visible(page):
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('chromium-browser'),args=['--no-sandbox'])
     for w,h in ([] if options.only_tsumo_fixture else [(320,568),(375,667),(390,844),(414,896),(1280,800)]):
-        page=browser.new_page(viewport={'width':w,'height':h})
+        page=browser.new_page(locale='ja-JP', viewport={'width':w,'height':h})
         errors=[]
         page.on('pageerror',lambda err:errors.append(str(err)))
         # Fixed seeds keep turn-order/wall-exhaustion regression checks repeatable.
@@ -391,7 +391,7 @@ function fixtureStart() {
 ''' + source
             route.fulfill(response=response, body=source)
         for w,h in [(320,568),(375,667),(390,844),(414,896),(1280,800)]:
-            page=browser.new_page(viewport={'width':w,'height':h})
+            page=browser.new_page(locale='ja-JP', viewport={'width':w,'height':h})
             page.route('**/src/main.ts', inject)
             page.goto(options.url)
             assert page.locator('#tsumo').is_disabled()

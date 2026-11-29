@@ -51,7 +51,7 @@ out.mkdir(parents=True, exist_ok=True)
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get('HEIBON_CHROMIUM') or shutil.which('chromium'), args=['--no-sandbox'])
     for width, height in widths:
-        page = browser.new_page(viewport={'width':width,'height':height})
+        page = browser.new_page(locale='ja-JP', viewport={'width':width,'height':height})
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.goto('http://localhost:4173/heibon-mahjong/')

@@ -4,7 +4,7 @@ import { choiceAccessibleLabel } from '../ui/action-panel.ts';
 import { actionChoicesForDisplay } from '../ui/action-panel.ts';
 import type { PlayerGameView } from './game-view.ts';
 
-import { KUIKAE_DISCARD_NOTICE } from '../ui/kuikae-feedback.ts';
+import { kuikaeDiscardNotice } from '../ui/kuikae-feedback.ts';
 
 export function isOnlineKuikaeSelection(view: PlayerGameView, tileId: string): boolean {
   return view.status === 'playing' && view.phase === 'awaiting-discard' &&
@@ -89,7 +89,7 @@ export function createOnlineActionPanelState(
   else if (view.phase === 'awaiting-ron') actionStatus = t('status.decision.ron');
   else if (view.phase === 'awaiting-call') actionStatus = t('status.decision.call');
   else if (view.turnPlayerId !== view.viewerSeat) actionStatus = t('status.turn.other', { player: displayName(view.seats[view.turnPlayerId]) });
-  else if (selectedTileId && isOnlineKuikaeSelection(view, selectedTileId)) actionStatus = KUIKAE_DISCARD_NOTICE;
+  else if (selectedTileId && isOnlineKuikaeSelection(view, selectedTileId)) actionStatus = kuikaeDiscardNotice();
   else if (view.self.discardableTileIds.length) actionStatus = discardTileId ? t('status.tile.selected') : t('status.tile.choose');
   else actionStatus = t('status.server.wait');
 

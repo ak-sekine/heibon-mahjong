@@ -4,15 +4,15 @@ import type { RiverPosition } from './river-layout.ts';
 
 export const DECLARATION_BUBBLE_DURATION_MS = 2000;
 
-const LABELS: Readonly<Record<DeclarationKind, string>> = {
-  riichi: t('action.riichi'),
-  pon: t('action.pon'),
-  kan: t('action.kan'),
-  chi: t('action.chi'),
-  ron: t('declaration.ron'),
-};
-
-export function declarationLabel(kind: DeclarationKind): string { return LABELS[kind]; }
+export function declarationLabel(kind: DeclarationKind): string {
+  switch (kind) {
+    case 'riichi': return t('action.riichi');
+    case 'pon': return t('action.pon');
+    case 'kan': return t('action.kan');
+    case 'chi': return t('action.chi');
+    case 'ron': return t('declaration.ron');
+  }
+}
 
 export type BubbleRect = Readonly<{ left: number; top: number; right: number; bottom: number }>;
 export type BubbleSize = Readonly<{ width: number; height: number }>;

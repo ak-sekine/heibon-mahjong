@@ -1,12 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { scenarioGame, scenarioHelp } from '../src/verification/scenarios.ts';
-import type { Scenario } from '../src/verification/scenarios.ts';
+import { scenarioGame, scenarioIds } from '../src/verification/scenarios.ts';
 import { allTiles } from './helpers.ts';
 import { declareKan, getKanOptions } from '../src/game/kan.ts';
 import { declareRon, passRon } from '../src/game/ron.ts';
 import { declareTsumo } from '../src/game/tsumo.ts';
-for (const mode of Object.keys(scenarioHelp) as Scenario[]) test(`public scenario ${mode} has 136 unique physical tiles`, () => {
+for (const mode of scenarioIds) test(`public scenario ${mode} has 136 unique physical tiles`, () => {
   const tiles = allTiles(scenarioGame(mode));
   assert.equal(tiles.length, 136);
   assert.equal(new Set(tiles.map(t => t.id)).size, 136);

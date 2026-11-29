@@ -20,7 +20,7 @@ function load() {
   controller.newGame();
   controller.match = startMatch(scenarioGame(mode));
   resetLocalActionChoices();
-  document.querySelector('#scenario-help')!.textContent = scenarioHelp[mode];
+  document.querySelector('#scenario-help')!.textContent = scenarioHelp(mode);
   if (cpuKan) {
     cpuKan.hidden = mode !== 'chankan';
     cpuKan.disabled = false;

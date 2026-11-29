@@ -140,7 +140,7 @@ def confirm_local_discard(page, activate, label, expect_cpu_call=False):
 with sync_playwright() as p:
     browser = getattr(p, ENGINE).launch()
     for width, height in VIEWPORTS:
-        page = browser.new_page(viewport={'width': width, 'height': height})
+        page = browser.new_page(locale='ja-JP', viewport={'width': width, 'height': height})
         def expose_app(route):
             response = route.fetch()
             source = """import {callStart} from '/heibon-mahjong/tests/calls-fixture.ts';

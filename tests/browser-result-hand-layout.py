@@ -23,7 +23,7 @@ with sync_playwright() as p:
     browser = browser_type.launch(**launch_options)
     for width in widths:
         mobile = engine == 'webkit' and width < 500
-        page = browser.new_page(viewport={'width': width, 'height': 844},
+        page = browser.new_page(locale='ja-JP', viewport={'width': width, 'height': 844},
                                 device_scale_factor=2 if mobile else 1,
                                 is_mobile=mobile, has_touch=mobile)
         page.goto(args.url)

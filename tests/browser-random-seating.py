@@ -11,7 +11,7 @@ if ENGINE == 'chromium':
 
 with sync_playwright() as playwright:
     browser = getattr(playwright, ENGINE).launch(**launch)
-    page = browser.new_page(viewport={'width': 320, 'height': 700})
+    page = browser.new_page(locale='ja-JP', viewport={'width': 320, 'height': 700})
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.goto('http://127.0.0.1:4173/heibon-mahjong/')

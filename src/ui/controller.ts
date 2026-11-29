@@ -38,6 +38,10 @@ export class GameController {
   selectedTileId: string | null = null;
   playerSeat: PlayerId = 0;
   playerNames: readonly string[] = [t('player.self'), 'CPU1', 'CPU2', 'CPU3'];
+  /** Only the generated local seat label changes; the match and roster stay intact. */
+  refreshLanguage(): void {
+    this.playerNames = this.playerNames.map((name, seat) => seat === this.playerSeat ? t('player.self') : name);
+  }
   private readonly start: (dealerId?: PlayerId, rules?: GameRules) => GameState;
   private readonly random: RandomSource;
   private participants: readonly [MatchParticipant, MatchParticipant, MatchParticipant, MatchParticipant] = [

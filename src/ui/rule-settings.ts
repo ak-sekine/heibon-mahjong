@@ -196,6 +196,30 @@ export class RuleEditor {
     });
     this.renderFixedRules(normalized);
   }
+  refreshLanguage(): void {
+    if (!this.root || !this.formatOptions || !this.difficultyOptions || !this.optionalRules) return;
+    const fixedText = t as (key: MessageKey) => string;
+    this.formatOptions.querySelector('legend')!.textContent = t('rules.editor.matchFormat');
+    this.formatOptions.querySelectorAll<HTMLInputElement>('input[type="radio"]').forEach(input => {
+      const key = input.value === 'tonnan' ? 'rules.format.tonnan' : 'rules.format.tonpu';
+      const label = input.parentElement!;
+      label.lastChild!.textContent = ` ${t(key)}`;
+    });
+    this.difficultyOptions.querySelector('legend')!.textContent = t('rules.editor.cpuDifficulty');
+    this.difficultyOptions.querySelectorAll<HTMLInputElement>('input[type="radio"]').forEach(input => {
+      const key = `rules.difficulty.${input.value}` as MessageKey;
+      input.parentElement!.lastChild!.textContent = ` ${fixedText(key)}`;
+    });
+    this.optionalRules.querySelector('legend')!.textContent = t('rules.editor.optional');
+    this.optionalRules.querySelectorAll<HTMLInputElement>('input[data-rule-key]').forEach(input => {
+      const key = input.dataset.ruleKey!;
+      const label = input.closest('label')!;
+      label.querySelector('strong')!.textContent = fixedText(`rules.options.${key}.label` as MessageKey);
+      label.querySelector('small')!.textContent = fixedText(`rules.options.${key}.description` as MessageKey);
+    });
+    this.fixedRules?.parentElement?.querySelector('h3')?.replaceChildren(t('rules.editor.fixed'));
+    this.renderFixedRules(this.preferences.current);
+  }
   setDisabled(disabled: boolean): void {
     if (this.formatOptions) this.formatOptions.disabled = disabled;
     if (this.difficultyOptions) this.difficultyOptions.disabled = disabled;
@@ -218,10 +242,23 @@ export class RuleEditor {
   }
 }
 
+let activeReadOnlyRules: { rules: unknown; source: 'online' | 'offline' } | null = null;
+
+export function refreshOpenReadOnlyRules(): void {
+  const dialog = document.querySelector<HTMLDialogElement>('#online-rules-dialog');
+  if (!dialog?.open || !activeReadOnlyRules) return;
+  const { rules, source } = activeReadOnlyRules;
+  document.querySelector<HTMLElement>('#online-rules-readonly-label')!.textContent =
+    t(source === 'offline' ? 'rules.readonly.offline' : 'rules.readonly.online');
+  renderRulesList(document.querySelector<HTMLElement>('#online-rules-list')!, rules,
+    t(source === 'offline' ? 'rules.accessibility.offline' : 'rules.accessibility.online'));
+}
+
 /** Shared offline/online viewer. The legacy online IDs are kept for existing callers. */
 export function openReadOnlyRules(trigger: HTMLButtonElement, rules: unknown, source: 'online' | 'offline' = 'online'): void {
   const dialog = document.querySelector<HTMLDialogElement>('#online-rules-dialog')!;
   if (dialog.open) return;
+  activeReadOnlyRules = { rules, source };
   const title = document.querySelector<HTMLElement>('#online-rules-readonly-label')!;
   title.textContent = source === 'offline'
     ? t('rules.readonly.offline')
@@ -233,7 +270,7 @@ export function openReadOnlyRules(trigger: HTMLButtonElement, rules: unknown, so
   const focusTarget = source === 'offline'
     ? document.querySelector<HTMLButtonElement>('#main-menu-toggle') ?? trigger
     : trigger;
-  dialog.onclose = () => focusTarget.focus({ preventScroll: true });
+  dialog.onclose = () => { activeReadOnlyRules = null; focusTarget.focus({ preventScroll: true }); };
   dialog.showModal();
   list.scrollTop = 0;
   close.focus({ preventScroll: true });

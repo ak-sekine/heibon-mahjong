@@ -138,7 +138,11 @@ export class CandidateSelection {
       button.dataset.diagnosticActionType = operationType;
       button.disabled = !option.enabled || this.busy || this.selectionPending;
       if (this.busy || this.selectionPending) button.setAttribute('aria-busy', 'true');
-      button.setAttribute('aria-label', option.accessibleLabel ?? `${operationName(operationType)}：${option.tiles.map(tile => tileLabel(tile.tile)).join('・')}`);
+      button.setAttribute('aria-label', option.accessibleLabel ?? t('accessibility.choice.label', {
+        label: operationName(operationType),
+        tiles: option.tiles.map(tile => tileLabel(tile.tile)).join(t('accessibility.choice.separator')),
+        suffix: '',
+      }));
       for (const tile of option.tiles) {
         const face = createTileElement(tile.tile);
         face.setAttribute('aria-hidden', 'true');

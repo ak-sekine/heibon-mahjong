@@ -17,7 +17,7 @@ with sync_playwright() as p:
     if ENGINE == 'chromium':
       launch_options['executable_path'] = os.environ.get('HEIBON_CHROMIUM') or shutil.which('chromium')
     browser = browser_type.launch(**launch_options)
-    page = browser.new_page(
+    page = browser.new_page(locale='ja-JP',
       viewport={'width': 320, 'height': 568},
       device_scale_factor=2 if ENGINE == 'webkit' else 1,
       is_mobile=ENGINE == 'webkit',

@@ -33,7 +33,7 @@ with sync_playwright() as p:
         scenarios = list(SCENARIOS) if width == 390 else ['chinitsu-closed-tsumo', 'chinitsu-open-tsumo']
         for name in scenarios:
             method, expected_id = SCENARIOS[name]
-            page = browser.new_page(viewport={'width': width, 'height': height})
+            page = browser.new_page(locale='ja-JP', viewport={'width': width, 'height': height})
             errors = []
             page.on('pageerror', lambda error: errors.append(str(error)))
 

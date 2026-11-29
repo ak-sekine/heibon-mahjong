@@ -16,7 +16,7 @@ with sync_playwright() as playwright:
             launch_options['executable_path'] = executable
         launch_options['args'] = ['--no-sandbox']
     browser = browser_type.launch(**launch_options)
-    page = browser.new_page(viewport=viewport)
+    page = browser.new_page(locale='ja-JP', viewport=viewport)
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.goto('http://localhost:4173/heibon-mahjong/')

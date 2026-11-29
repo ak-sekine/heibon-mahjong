@@ -1,5 +1,7 @@
 # 検証記録の目次
 
+- [Issue #51 英語UIの検証・実機チェックリスト](issue51-english-ui.md) — 受入条件6件、Pages・PWA・PC・itch.io候補の本人確認18項目。
+
 - [Issue #64 GitHub Flow移行の検証記録](issue64-github-flow-migration.md) — 両先端の31ファイルの採否とCI・公開検証条件。
 
 - [Issue #58 Browser UI の並列化と限定診断](issue58-browser-ui-sharding.md) — 必須80件の割当、Geometry baseline の手動実行、main と develop の検証記録。

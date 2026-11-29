@@ -6,7 +6,7 @@ BASE_URL = os.environ.get('HEIBON_PRODUCTION_URL', 'http://127.0.0.1:4174/heibon
 
 with sync_playwright() as playwright:
     browser = getattr(playwright, os.environ.get('HEIBON_BROWSER', 'chromium')).launch()
-    page = browser.new_page(viewport={'width': 320, 'height': 700}, device_scale_factor=1)
+    page = browser.new_page(locale='ja-JP', viewport={'width': 320, 'height': 700}, device_scale_factor=1)
     page.goto(BASE_URL, wait_until='networkidle')
 
     def assert_waiting(label):

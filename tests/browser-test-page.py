@@ -7,7 +7,7 @@ errors = []
 with sync_playwright() as playwright:
     browser_type = getattr(playwright, os.environ.get('HEIBON_BROWSER', 'chromium'))
     browser = browser_type.launch(headless=True)
-    page = browser.new_page(viewport={'width': 390, 'height': 844})
+    page = browser.new_page(locale='ja-JP', viewport={'width': 390, 'height': 844})
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.goto(base + 'test.html')
     assert page.locator('.test-badge').inner_text() == 'TEST'

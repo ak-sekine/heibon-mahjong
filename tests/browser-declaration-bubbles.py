@@ -12,7 +12,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get('HEIBON_CHROMIUM') or shutil.which('chromium'))
     for width, height in [(320, 568), (1280, 800)]:
-        page = browser.new_page(viewport={'width': width, 'height': height})
+        page = browser.new_page(locale='ja-JP', viewport={'width': width, 'height': height})
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.goto(BASE_URL)

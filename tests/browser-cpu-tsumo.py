@@ -16,7 +16,7 @@ with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=shutil.which('chromium'), args=['--no-sandbox'])
     for winner in [1, 2, 3]:
         for width, height in [(320,568), (375,667), (390,844), (414,896), (1280,800)]:
-            page = browser.new_page(viewport={'width': width, 'height': height})
+            page = browser.new_page(locale='ja-JP', viewport={'width': width, 'height': height})
             errors = []
             page.on('pageerror', lambda error: errors.append(str(error)))
             def inject(route):

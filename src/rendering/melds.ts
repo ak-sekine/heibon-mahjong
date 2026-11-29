@@ -1,8 +1,8 @@
 import { t } from '../i18n/index.ts';
 import type { GameState, PlayerState } from '../model/game.ts';
 import { createTileElement, tileLabel } from './tile-svg.ts';
-const defaultSeatNames=[t('player.self'),'CPU1','CPU2','CPU3'];
-export function renderMelds(container: HTMLElement, player: PlayerState, game?: GameState, seatNames: readonly string[] = defaultSeatNames): void {
+const defaultSeatNames=()=>[t('player.self'),'CPU1','CPU2','CPU3'];
+export function renderMelds(container: HTMLElement, player: PlayerState, game?: GameState, seatNames: readonly string[] = defaultSeatNames()): void {
   container.setAttribute('aria-label', t('accessibility.openMelds', { name: seatNames[player.id] }));
   container.replaceChildren(...(player.melds ?? []).map((meld, index) => {
     const group=document.createElement('div');group.className='open-meld';group.setAttribute('role','group');

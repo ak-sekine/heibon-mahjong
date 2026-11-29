@@ -6,7 +6,7 @@ reports=[]
 with sync_playwright() as p:
  browser=p.chromium.launch(executable_path=shutil.which('chromium'),args=['--no-sandbox'])
  for width,height in [(320,568),(375,547),(375,667),(390,844),(414,896),(430,844),(1280,800)]:
-  page=browser.new_page(viewport={'width':width,'height':height})
+  page=browser.new_page(locale='ja-JP', viewport={'width':width,'height':height})
   def expose_page_controller(route):
    response=route.fetch();route.fulfill(response=response,body=response.text()+"\nwindow.testController = controller;\n")
   page.route('**/src/main.ts*',expose_page_controller)

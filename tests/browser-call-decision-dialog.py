@@ -17,7 +17,7 @@ with sync_playwright() as p:
         launch['executable_path'] = os.environ.get('HEIBON_CHROMIUM') or shutil.which('chromium')
     browser = browser_type.launch(**launch)
     check_focus_detector(browser)
-    page = browser.new_page(viewport={'width': 375, 'height': 634}, has_touch=True, is_mobile=browser_name != 'webkit')
+    page = browser.new_page(locale='ja-JP', viewport={'width': 375, 'height': 634}, has_touch=True, is_mobile=browser_name != 'webkit')
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
 

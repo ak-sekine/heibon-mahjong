@@ -450,7 +450,7 @@ def configure_page(page, environment, page_report, allowed_worker_urls=None):
 
 
 def make_page(browser, environment, page_report, viewport=None, allowed_worker_urls=None):
-    context = browser.new_context(
+    context = browser.new_context(locale='ja-JP',
         viewport=viewport or {"width": 390, "height": 844},
         service_workers="allow",
     )
@@ -1156,12 +1156,12 @@ def run_online_checks(browser, browser_name, report, save_report):
     report["online"] = online_results
     report["onlineDiagnostics"] = trace
     save_report()
-    host_context = browser.new_context(viewport={"width": 390, "height": 844}, service_workers="allow")
+    host_context = browser.new_context(locale='ja-JP', viewport={"width": 390, "height": 844}, service_workers="allow")
     guest_context = None
     host_page = None
     guest_page = None
     try:
-        guest_context = browser.new_context(viewport={"width": 390, "height": 844}, service_workers="allow")
+        guest_context = browser.new_context(locale='ja-JP', viewport={"width": 390, "height": 844}, service_workers="allow")
         host_page = host_context.new_page()
         guest_page = guest_context.new_page()
         # The same tabs cross between the two fixed Pages paths to prove that
@@ -1485,7 +1485,7 @@ def run_online_checks(browser, browser_name, report, save_report):
 
 
 def run_storage_partition_check(browser, report, save_report):
-    context = browser.new_context(viewport={"width": 390, "height": 844}, service_workers="allow")
+    context = browser.new_context(locale='ja-JP', viewport={"width": 390, "height": 844}, service_workers="allow")
     try:
         observers = {}
         production_observer = {"blockedExternalHosts": [], "httpOrigins": [], "websocketOrigins": [], "pageErrorTypes": [], "consoleErrorCount": 0}
@@ -1553,7 +1553,7 @@ def run_storage_partition_check(browser, report, save_report):
 
 
 def run_pwa_and_multitab_check(browser, cache_expectations, report, save_report):
-    context = browser.new_context(viewport={"width": 390, "height": 844}, service_workers="allow")
+    context = browser.new_context(locale='ja-JP', viewport={"width": 390, "height": 844}, service_workers="allow")
     pages = {}
     observers = {}
     registrations = {}

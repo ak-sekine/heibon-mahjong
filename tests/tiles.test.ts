@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { TILE_KINDS, SUITS, RANKS, HONORS, ordinaryTile, redFive, tileKindKey } from '../src/model/tile.ts';
 import { SAMPLE_HAND } from '../src/data/sample-hand.ts';
 import { tileSvgMarkup, tileLabel } from '../src/rendering/tile-svg.ts';
+import { getLocale, setLocale } from '../src/i18n/index.ts';
 
 test('34 unique kinds: nine ranks in each suit and seven honors', () => {
   assert.equal(TILE_KINDS.length, 34);
@@ -45,6 +46,24 @@ test('all 34 kinds and three red variants produce labeled SVG without emoji', ()
     assert.doesNotMatch(svg, /[\u{1F000}-\u{1F02F}]/u);
     assert.doesNotMatch(svg, /<image|<script|https?:\/\/(?!www\.w3\.org)/);
   }
+});
+
+test('tile accessibility names follow the device language while tile glyphs stay fixed', () => {
+  const previous = getLocale();
+  const east = ordinaryTile({ category: 'honor', honor: 'east' });
+  const characterFive = ordinaryTile({ category: 'suited', suit: 'man', rank: 5 });
+  try {
+    setLocale('ja');
+    const japaneseEast = tileSvgMarkup(east);
+    assert.equal(tileLabel(east), '東');
+    setLocale('en');
+    assert.equal(tileLabel(east), 'East');
+    assert.match(tileSvgMarkup(east), /aria-label="East"/);
+    assert.match(tileSvgMarkup(east), />東<\/text>/);
+    assert.match(japaneseEast, />東<\/text>/);
+    assert.match(tileLabel(characterFive), /Characters/);
+    assert.match(tileSvgMarkup(characterFive), />萬<\/text>/);
+  } finally { setLocale(previous); }
 });
 
 test('nine circles has blue top and bottom rows and a red middle row', () => {

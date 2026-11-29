@@ -927,7 +927,7 @@ try:
         browser = getattr(p, ENGINE).launch()
         try:
             for width, height in selected_viewports:
-                page = browser.new_page(viewport={'width': width, 'height': height})
+                page = browser.new_page(locale='ja-JP', viewport={'width': width, 'height': height})
                 errors = []
                 page.on('pageerror', lambda error: errors.append(str(error)))
                 page.add_init_script(VISUAL_VIEWPORT)

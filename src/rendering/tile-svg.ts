@@ -1,18 +1,21 @@
 import { t } from '../i18n/index.ts';
+import { jaMessages } from '../i18n/ja.ts';
 import type { Tile, Honor, Rank } from '../model/tile.ts';
 
-const HONOR_LABELS: Record<Honor, string> = {
-  east: t('tile.honor.east'), south: t('tile.honor.south'), west: t('tile.honor.west'), north: t('tile.honor.north'), white: t('tile.honor.white'), green: t('tile.honor.green'), red: t('tile.honor.red'),
+const HONOR_GLYPHS: Record<Honor, string> = {
+  east: jaMessages['tile.honor.east'], south: jaMessages['tile.honor.south'], west: jaMessages['tile.honor.west'], north: jaMessages['tile.honor.north'],
+  white: jaMessages['tile.honor.white'], green: jaMessages['tile.honor.green'], red: jaMessages['tile.honor.red'],
 };
-const SUIT_LABELS = { man: t('tile.suit.man'), pin: t('tile.suit.pin'), sou: t('tile.suit.sou') } as const;
+const honorLabel = (honor: Honor): string => t(`tile.honor.${honor}`);
+const suitLabel = (suit: 'man' | 'pin' | 'sou'): string => t(`tile.suit.${suit}`);
 const INK = '#304641';
 const BLUE = '#316482';
 const GREEN = '#277451';
 const RED = '#c64246';
 
 export function tileLabel(tile: Tile): string {
-  return tile.category === 'honor' ? HONOR_LABELS[tile.honor]
-    : t('tile.suited', { red: tile.isRed ? t('tile.red') : '', rank: tile.rank, suit: SUIT_LABELS[tile.suit] });
+  return tile.category === 'honor' ? honorLabel(tile.honor)
+    : t('tile.suited', { red: tile.isRed ? t('tile.red') : '', rank: tile.rank, suit: suitLabel(tile.suit) });
 }
 
 type Point = readonly [number, number];
@@ -71,7 +74,7 @@ export function tileSvgMarkup(tile: Tile): string {
     const color = tile.honor === 'green' ? GREEN : tile.honor === 'red' ? RED : INK;
     face = tile.honor === 'white'
       ? ''
-      : `<text x="30" y="58" font-size="44" fill="${color}">${HONOR_LABELS[tile.honor]}</text>`;
+      : `<text x="30" y="58" font-size="44" fill="${color}">${HONOR_GLYPHS[tile.honor]}</text>`;
   } else if (tile.suit === 'man') {
     face = `<text x="30" y="34" font-size="32" fill="${tile.isRed ? RED : INK}">${['', '一', '二', '三', '四', '五', '六', '七', '八', '九'][tile.rank]}</text>
       <text x="30" y="69" font-size="33" fill="${RED}">萬</text>`;

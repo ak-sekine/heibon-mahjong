@@ -55,7 +55,7 @@ with sync_playwright() as playwright:
     browser = browser_type.launch(**options)
     for width, height in VIEWPORTS:
         mobile = width < 500
-        page = browser.new_page(viewport={'width': width, 'height': height}, is_mobile=mobile,
+        page = browser.new_page(locale='ja-JP', viewport={'width': width, 'height': height}, is_mobile=mobile,
                                 has_touch=mobile, device_scale_factor=2 if mobile else 1)
         errors = []
         console_errors = []

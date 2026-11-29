@@ -276,7 +276,7 @@ def capture_failure(page, context, events, repetition, error, observations):
 
 
 def run_iteration(browser, repetition):
-    context = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=1)
+    context = browser.new_context(locale='ja-JP', viewport={'width': 390, 'height': 844}, device_scale_factor=1)
     if os.environ.get('HEIBON_ITCH_LOCAL_ONLY') == '1':
         base = urlsplit(BASE_URL)
         def local_only(route):

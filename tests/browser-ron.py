@@ -53,7 +53,7 @@ with sync_playwright() as p:
     reports = []
     for width,height in [(320,568),(375,667),(390,844),(414,896),(1280,800)]:
         for name,discarder,winners,furiten in scenarios:
-            page = browser.new_page(viewport={'width':width,'height':height})
+            page = browser.new_page(locale='ja-JP', viewport={'width':width,'height':height})
             errors = []
             page.on('pageerror',lambda error: errors.append(str(error)))
             def inject(route):

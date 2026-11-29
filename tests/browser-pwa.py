@@ -207,7 +207,7 @@ with tempfile.TemporaryDirectory(prefix='heibon-pwa-browser-') as tmp:
 
     with sync_playwright() as playwright:
         browser = getattr(playwright, os.environ.get('HEIBON_BROWSER', 'chromium')).launch()
-        context = browser.new_context(viewport={'width': 390, 'height': 750}, service_workers='allow')
+        context = browser.new_context(locale='ja-JP', viewport={'width': 390, 'height': 750}, service_workers='allow')
         page = context.new_page()
         # This test measures PWA layout while a game is open; random seating can
         # start several CPU-only turns (or end the round) before the human can
@@ -433,7 +433,32 @@ with tempfile.TemporaryDirectory(prefix='heibon-pwa-browser-') as tmp:
         assert page.locator('#app-idle').is_visible()
         assert page.evaluate('navigator.onLine') is True
 
-        print('PWA initial activation, manifest/icons, offline CPU game, failed-install recovery, stale-HTTP-cache update detection, multi-tab blocking, approved update and old-cache cleanup passed. Online/reconnect remains covered by the existing online browser and Worker tests; mobile installation remains unverified.')
+        # The English dictionary is precached with the app. A saved choice and
+        # subsequent offline language changes must work after a SW update.
+        page.locator('#main-menu-toggle').click()
+        page.locator('#menu-language-en').click()
+        page.wait_for_function("document.documentElement.lang === 'en'")
+        assert page.evaluate("localStorage.getItem('heibon-mahjong.locale')") == 'en'
+        context.set_offline(True)
+        page.reload(wait_until='domcontentloaded')
+        page.locator('#app-idle').wait_for(state='visible')
+        assert page.evaluate('document.documentElement.lang') == 'en'
+        assert not re.search(r'[\u3040-\u30ff\u3400-\u9fff]', page.locator('#app-idle').inner_text())
+        page.locator('#main-menu-toggle').click()
+        page.locator('#new-game').click()
+        page.locator('#confirm-new-game').click()
+        page.locator('#local-table').wait_for(state='visible')
+        assert page.locator('#player-hand li').count() in (13, 14)
+        page.locator('#main-menu-toggle').click()
+        page.locator('#menu-language-ja').click()
+        page.wait_for_function("document.documentElement.lang === 'ja'")
+        assert page.locator('#local-table').is_visible()
+        page.locator('#menu-language-en').click()
+        page.wait_for_function("document.documentElement.lang === 'en'")
+        assert page.locator('#local-table').is_visible()
+        context.set_offline(False)
+
+        print('PWA activation, manifest/icons, offline CPU game in Japanese and English, offline live language switching, saved English after update, failed-install recovery, stale-HTTP-cache update detection, multi-tab blocking, approved update and old-cache cleanup passed. Online/reconnect remains covered by the existing online browser and Worker tests; mobile installation remains unverified.')
         context.close()
         browser.close()
     server.shutdown()

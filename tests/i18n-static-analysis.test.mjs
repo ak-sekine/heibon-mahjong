@@ -64,6 +64,7 @@ test('translation inspection detects unmanaged display and comparisons, without 
 test('duplicate keys are detected before object creation', () => {
   assert.deepEqual(duplicateKeys("const x = { 'a': '一', 'a': '二' };"), ['a']);
   assert.deepEqual(duplicateKeys(readFileSync('src/i18n/ja.ts', 'utf8')), []);
+  assert.deepEqual(duplicateKeys(readFileSync('src/i18n/en.ts', 'utf8')), []);
 });
 
 test('TypeScript display sinks and string comparisons are scanned across source files', () => {
@@ -81,7 +82,32 @@ test('TypeScript display sinks and string comparisons are scanned across source 
   }
 });
 
-test('every declared YakuId has a Japanese display entry', async () => {
+test('module-level translation snapshots are caught while deferred translators remain allowed', () => {
+  function eagerTranslations(source) {
+    const file = ts.createSourceFile('sample.ts', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+    const found = [];
+    const visit = node => {
+      if (ts.isFunctionLike(node)) return;
+      if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 't') found.push(node.getText(file));
+      ts.forEachChild(node, visit);
+    };
+    for (const statement of file.statements) {
+      if (ts.isVariableStatement(statement)) visit(statement.declarationList);
+    }
+    return found;
+  }
+  assert.deepEqual(eagerTranslations("const labels = { east: t('wind.east') };"), ["t('wind.east')"]);
+  assert.deepEqual(eagerTranslations("const label = () => t('wind.east');"), []);
+  function files(dir) {
+    return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+      const path = join(dir, entry.name);
+      return entry.isDirectory() ? files(path) : path.endsWith('.ts') ? [path] : [];
+    });
+  }
+  for (const path of files('src')) assert.deepEqual(eagerTranslations(readFileSync(path, 'utf8')), [], path);
+});
+
+test('every declared YakuId has Japanese and English display entries', async () => {
   const file = ts.createSourceFile('yaku.ts', readFileSync('src/analysis/yaku.ts', 'utf8'), ts.ScriptTarget.Latest, true);
   const declaration = file.statements.find(node => ts.isTypeAliasDeclaration(node) && node.name.text === 'YakuId');
   assert.ok(declaration && ts.isUnionTypeNode(declaration.type));
@@ -90,7 +116,9 @@ test('every declared YakuId has a Japanese display entry', async () => {
     return node.literal.text;
   }).sort();
   const { jaYakuNames } = await import('../src/i18n/ja.ts');
+  const { enYakuNames } = await import('../src/i18n/en.ts');
   assert.deepEqual(Object.keys(jaYakuNames).sort(), expected);
+  assert.deepEqual(Object.keys(enYakuNames).sort(), expected);
 });
 
 
@@ -176,6 +204,7 @@ test('mixed-content HTML prefix matches the resource', async () => {
 // are artwork; diagnostic wire/export strings and thrown programmer errors are
 // deliberately stable machine-facing data rather than localized UI.
 const literalExceptions = new Map([
+  ['src/i18n/en.ts', { reason: 'Japanese language self-name in English language picker', values: new Set(['日本語']) }],
   ['src/rendering/tile-svg.ts', { reason: 'mahjong tile SVG glyphs', values: new Set(['一', '二', '三', '四', '五', '六', '七', '八', '九', '">萬</text>']) }],
   ['src/online/diagnostics.ts', { reason: 'stable diagnostic export format', values: new Set([
     'HTTP Request Origin: 未確認（ブラウザーJavaScriptから実際のヘッダーは読めません）',
@@ -226,11 +255,30 @@ test('known socket errors emitted directly by the Worker have client translation
   assert.ok(codes.size > 0);
   const { jaMessages } = await import('../src/i18n/ja.ts');
   const client = readFileSync('src/online/waiting-room.ts', 'utf8');
+  const mapped = errorCodesInTable(client, 'socketErrorMessages', 'socket');
   for (const code of codes) {
     assert.ok(Object.hasOwn(jaMessages, `errors.socket.${code}`), code);
-    assert.match(client, new RegExp(`\\b${code}:\\s*t\\('errors\\.socket\\.${code}'\\)`, 'u'), code);
+    assert.ok(mapped.has(code), code);
   }
 });
+
+function errorCodesInTable(source, tableName, scope) {
+  const file = ts.createSourceFile('waiting-room.ts', source, ts.ScriptTarget.Latest, true);
+  const statement = file.statements.find(node => ts.isVariableStatement(node)
+    && node.declarationList.declarations.some(item => ts.isIdentifier(item.name) && item.name.text === tableName));
+  assert.ok(statement, tableName);
+  const declaration = statement.declarationList.declarations.find(item => ts.isIdentifier(item.name) && item.name.text === tableName);
+  const outer = declaration.initializer;
+  assert.ok(outer && ts.isAsExpression(outer) && ts.isCallExpression(outer.expression), tableName);
+  const map = outer.expression.arguments[0];
+  assert.ok(map && ts.isCallExpression(map) && ts.isPropertyAccessExpression(map.expression)
+    && map.expression.name.text === 'map' && ts.isArrayLiteralExpression(map.expression.expression), tableName);
+  assert.match(map.getText(file), new RegExp('`errors\\.' + scope + '\\.\\$\\{code\\}`', 'u'), tableName);
+  return new Set(map.expression.expression.elements.map(item => {
+    assert.ok(ts.isStringLiteral(item), tableName);
+    return item.text;
+  }));
+}
 
 
 test('CSS does not contain unmanaged Japanese generated content', () => {
@@ -254,19 +302,10 @@ test('known HTTP error codes returned by the Worker have client display mappings
     };
     walk(file);
   }
-  const waitingRoom = ts.createSourceFile('waiting-room.ts', readFileSync('src/online/waiting-room.ts', 'utf8'), ts.ScriptTarget.Latest, true);
-  const table = waitingRoom.statements.find(node => ts.isVariableStatement(node)
-    && node.declarationList.declarations.some(declaration => ts.isIdentifier(declaration.name) && declaration.name.text === 'roomErrorMessages'));
-  assert.ok(table);
-  const declaration = table.declarationList.declarations.find(item => ts.isIdentifier(item.name) && item.name.text === 'roomErrorMessages');
-  assert.ok(declaration && declaration.initializer && ts.isObjectLiteralExpression(declaration.initializer));
-  const mapped = new Map(declaration.initializer.properties.filter(ts.isPropertyAssignment)
-    .map(property => [property.name.getText(waitingRoom).replaceAll(/["']/gu, ''), property.initializer]));
+  const mapped = errorCodesInTable(readFileSync('src/online/waiting-room.ts', 'utf8'), 'roomErrorMessages', 'http');
   const { jaMessages } = await import('../src/i18n/ja.ts');
   for (const code of codes) {
     assert.ok(Object.hasOwn(jaMessages, `errors.http.${code}`), code);
-    const initializer = mapped.get(code);
-    assert.ok(initializer && ts.isCallExpression(initializer) && ts.isIdentifier(initializer.expression)
-      && initializer.expression.text === 't' && initializer.arguments[0]?.getText(waitingRoom) === `'errors.http.${code}'`, code);
+    assert.ok(mapped.has(code), code);
   }
 });

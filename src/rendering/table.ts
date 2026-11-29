@@ -1,4 +1,4 @@
-import { formatNumber } from '../i18n/index.ts';
+import { formatNumber, getLocale } from '../i18n/index.ts';
 import { t } from '../i18n/index.ts';
 import { fuEntryLabel } from '../rendering/fu-label.ts';
 import { renderMelds } from './melds.ts';
@@ -22,8 +22,8 @@ import { pendingDiscardTarget } from './pending-discard.ts';
 import { riichiRiverReference } from './riichi-river-reference.ts';
 export { yakuDisplayName } from './yaku-names.ts';
 
-const winds: Record<SeatWind, string> = { east: t('wind.east'), south: t('wind.south'), west: t('wind.west'), north: t('wind.north') };
-const defaultSeatNames = [t('player.self'), 'CPU1', 'CPU2', 'CPU3'] as const;
+const windName = (wind: SeatWind): string => t(`wind.${wind}`);
+const defaultSeatNames = () => [t('player.self'), 'CPU1', 'CPU2', 'CPU3'] as const;
 
 function tileOrder(tile: Tile): number {
   return tile.category === 'suited' ? SUITS.indexOf(tile.suit) * 9 + tile.rank - 1 : 27 + HONORS.indexOf(tile.honor);
@@ -64,7 +64,7 @@ function tileButton(physical: PhysicalTile, enabled: boolean): HTMLButtonElement
 }
 
 export function renderTable(game: GameState, points?: readonly number[], settlement: RoundSettlement | null = null,
-  viewerSeat: PlayerId = 0, seatNames: readonly string[] = defaultSeatNames): void {
+  viewerSeat: PlayerId = 0, seatNames: readonly string[] = defaultSeatNames()): void {
   const pendingDiscard = pendingDiscardTarget(game);
   // Validate every river before touching the current DOM. A malformed
   // declaration reference must leave the prior frame intact and be reported by
@@ -213,7 +213,7 @@ function renderRoundSummary(game: GameState, settlement: RoundSettlement | null,
     summary.hidden = false;
     const ready = settlement.tenpai.flatMap((isTenpai, id) => isTenpai ? [seatNames[id]] : []);
     summary.append(text('p', t('result.draw.heading', { wind: settlement.roundWind === 'south' ? t('wind.south') : t('wind.east'), round: settlement.roundNumber, honba: settlement.honba }), 'round-summary-winner'));
-    summary.append(text('p', t('result.tenpai.list', { names: ready.length === 0 ? t('result.none') : ready.join('、') }), 'round-summary-tenpai'));
+    summary.append(text('p', t('result.tenpai.list', { names: ready.length === 0 ? t('result.none') : ready.join(t('format.listSeparator')) }), 'round-summary-tenpai'));
     return;
   }
   if (settlement?.reason === 'nagashi-mangan') {
@@ -302,8 +302,9 @@ const renderedWins = new WeakMap<HTMLElement, GameState['winResult']>();
 function renderWinResult(game: GameState, settlement: RoundSettlement | null, seatNames: readonly string[]): void {
   const panel = document.querySelector<HTMLElement>('#win-result')!;
   const win = game.winResult;
-  if (renderedWins.has(panel) && renderedWins.get(panel) === win) return;
+  if (renderedWins.has(panel) && renderedWins.get(panel) === win && panel.dataset.renderLocale === getLocale()) return;
   renderedWins.set(panel, win);
+  panel.dataset.renderLocale = getLocale();
   panel.hidden = !win;
   panel.replaceChildren();
   if (!win) return;
@@ -315,10 +316,10 @@ function renderWinResult(game: GameState, settlement: RoundSettlement | null, se
     const text = (tag: string, textContent: string) => Object.assign(document.createElement(tag), { textContent });
     const player = game.players[result.winnerId];
     section.append(text('h2', result.winMethod === 'ron' ? t('result.win.ronHeading') : t('result.win.tsumoHeading')));
-    section.append(text('p', `${result.winMethod === 'ron' ? t('result.win.winnerPrefix') : ''}${seatNames[player.id]}（${winds[player.wind]}）`));
+    section.append(text('p', `${result.winMethod === 'ron' ? t('result.win.winnerPrefix') : ''}${t('format.seatWind', { name: seatNames[player.id], wind: windName(player.wind) })}`));
     if (result.winMethod === 'ron') {
       const discarder = game.players[result.discarderId];
-      section.append(text('p', t('result.detail.discarder', { name: seatNames[discarder.id], wind: winds[discarder.wind] })));
+      section.append(text('p', t('result.detail.discarder', { name: seatNames[discarder.id], wind: windName(discarder.wind) })));
     }
     {
       section.append(text('p', t('result.win.handLabel')));
@@ -354,7 +355,7 @@ function renderWinResult(game: GameState, settlement: RoundSettlement | null, se
         const role = entry.responsiblePlayerId === undefined
           ? t('result.payment.settlementDetail', { name, details: t('result.payment.normalSettlement') })
           : t('result.payment.settlementDetail', { name, details: t('result.payment.responsibleName', { name: seatNames[entry.responsiblePlayerId] }) });
-        breakdown.append(text('li', `${role}（${yakumanMultiplierName(entry.yakuman)}）`));
+        breakdown.append(text('li', t('format.parenthetical', { value: role, detail: yakumanMultiplierName(entry.yakuman) })));
         for (const share of entry.payerShares) breakdown.append(text('li',
           t('result.payment.share', { payer: seatNames[share.playerId], winner: seatNames[result.winnerId], points: formatNumber(share.points), kind: share.pao ? t('result.payment.responsibility') : t('result.payment.normal') })));
       }
@@ -379,7 +380,7 @@ function renderWinResult(game: GameState, settlement: RoundSettlement | null, se
       section.append(createResultDoraRow(uraDoraIndicators(game, game.rules), true));
     }
     if (result.fu !== null) section.append(text('p', t('result.detail.fu', { fu: result.fu })));
-    const tier = scoreTierNames[result.scoreTier];
+    const tier = scoreTierName(result.scoreTier);
     const method = t('result.detail.method', { seat: result.winnerId === game.dealerId ? t('result.seat.dealer') : t('result.seat.child'), method: result.winMethod === 'ron' ? t('result.win.ron') : t('result.win.tsumo') });
     const settledPayments = settlement?.payments.filter(payment => payment.recipientId === result.winnerId) ?? [];
     const depositPoints = settlement?.deposits?.recipientId === result.winnerId ? settlement.deposits.points : 0;
@@ -418,7 +419,4 @@ function renderWinResult(game: GameState, settlement: RoundSettlement | null, se
   }
 }
 
-const scoreTierNames: Record<ScoreTier, string> = {
-  normal: '', mangan: t('score.mangan'), haneman: t('score.haneman'), baiman: t('score.baiman'), sanbaiman: t('score.sanbaiman'),
-  'kazoe-yakuman': t('score.kazoe-yakuman'), yakuman: t('score.yakuman'),
-};
+const scoreTierName = (tier: ScoreTier): string => tier === 'normal' ? '' : t(`score.${tier}`);

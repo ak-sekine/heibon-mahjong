@@ -2,7 +2,7 @@
 
 def check_focus_detector(browser):
     """Check curved corners, real overlays and outline clipping in each engine."""
-    page = browser.new_page(viewport={'width': 320, 'height': 568})
+    page = browser.new_page(locale='ja-JP', viewport={'width': 320, 'height': 568})
     try:
         page.set_content('''<style>
           button {margin:20px;width:100px;height:44px;border-radius:8px}

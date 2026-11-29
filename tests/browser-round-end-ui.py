@@ -49,7 +49,7 @@ with sync_playwright() as p:
     reports = []
     for width, height in WIDTHS:
         mobile = ENGINE == 'webkit' and width < 500
-        page = browser.new_page(viewport={'width': width, 'height': height},
+        page = browser.new_page(locale='ja-JP', viewport={'width': width, 'height': height},
                                 device_scale_factor=2 if mobile else 1,
                                 is_mobile=mobile, has_touch=mobile)
         errors = []

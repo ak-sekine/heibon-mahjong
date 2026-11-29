@@ -25,6 +25,13 @@
       <button id="online-join-open" type="button" aria-haspopup="dialog" aria-controls="online-join-dialog" class="main-menu-item" data-i18n-text="menu.online.join">ルームに参加する</button>
       <button id="menu-room" type="button" aria-haspopup="dialog" aria-controls="online-dialog" hidden class="main-menu-item" data-i18n-text="menu.online.room">ルーム操作</button>
       <button id="menu-diagnostics" type="button" aria-haspopup="dialog" aria-controls="diagnostic-dialog" class="main-menu-item" data-i18n-text="menu.diagnostics">診断ログ</button>
+      <div id="menu-language" class="main-menu-language" role="group" aria-label="言語" data-i18n-aria-label="menu.language.label">
+        <span id="menu-language-current" aria-live="polite"></span>
+        <div class="main-menu-language-choices">
+          <button id="menu-language-ja" type="button" class="main-menu-language-choice" lang="ja" aria-pressed="true" data-i18n-text="menu.language.ja">日本語</button>
+          <button id="menu-language-en" type="button" class="main-menu-language-choice" lang="en" aria-pressed="false" data-i18n-text="menu.language.en">English</button>
+        </div>
+      </div>
     </nav>
   </div></header>
   <dialog id="online-create-dialog" class="online-dialog online-form-dialog online-create-dialog" aria-labelledby="online-create-title">

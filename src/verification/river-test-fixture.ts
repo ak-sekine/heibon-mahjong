@@ -21,7 +21,7 @@ const river23PlayerOneDiscards = [
   'pin-3', 'pin-5', 'sou-1', 'sou-3',
 ] as const;
 
-export const riverTestUnsupportedReason =
+export const riverTestUnsupportedReason = (): string =>
   t('verification.fixture.unsupported');
 
 function seeded(seed: number): () => number {
@@ -230,7 +230,7 @@ export function createRiverTestState(discardCount: number, targetPlayerId: Playe
   }
   if (discardCount === 23) return createRiver23State();
   const seed = targetPlayerId === 1 ? cpu1River18Seed : fixtureSeeds[discardCount];
-  if (seed === undefined) throw new RangeError(riverTestUnsupportedReason);
+  if (seed === undefined) throw new RangeError(riverTestUnsupportedReason());
 
   const choice = seeded(seed * 9973 + 23);
   const dealt = startGame(seeded(seed));

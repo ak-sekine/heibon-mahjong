@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=shutil.which('chromium'), args=['--no-sandbox'])
     for width, height in [(320,568),(375,547),(390,844),(430,844),(1280,800)]:
-        page = browser.new_page(viewport={'width':width,'height':height}, has_touch=True)
+        page = browser.new_page(locale='ja-JP', viewport={'width':width,'height':height}, has_touch=True)
         errors=[]
         page.on('pageerror', lambda e: errors.append(str(e)))
         # Expose the controller used by the page module itself. Importing

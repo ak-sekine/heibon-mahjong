@@ -35,6 +35,19 @@ h1 { margin:0; font-size:clamp(14px,calc(3.8vw + 1.8px),1.5rem); white-space:now
 .main-menu-items .main-menu-item:active:not(:disabled) { background:#e2ece4; }
 .main-menu-items .main-menu-item:focus-visible { position:relative; z-index:1; outline:2px solid #39765e; outline-offset:-3px; }
 .main-menu-items .main-menu-item:disabled { cursor:default; }
+.main-menu-language { display:grid; gap:6px; padding:10px 8px 6px; border-top:1px solid #d8e1d9; font-size:14px; line-height:1.3; }
+#menu-language-current { font-weight:600; }
+.main-menu-language-choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+.main-menu-language-choices button { min-width:0; min-height:44px; padding:6px 4px; border:1px solid #63947a; border-radius:6px; background:#fffdf7; color:#154e3c; font:inherit; cursor:pointer; touch-action:manipulation; }
+.main-menu-language-choices button[aria-pressed="true"] { border:2px solid #185640; background:#e2ece4; font-weight:700; }
+.main-menu-language-choices button:hover { background:#edf3ee; }
+.main-menu-language-choices button:focus-visible { outline:3px solid var(--button-focus); outline-offset:2px; }
+html[lang="en"] .main-menu-items { max-width:min(284px,calc(100vw - 16px)); }
+html[lang="en"] .control-action-button { white-space:normal; overflow-wrap:break-word; line-height:1.2; }
+html[lang="en"] #online-dialog .online-waiting-operation { white-space:normal; overflow-wrap:break-word; }
+html[lang="en"] .online-room-expiry-row { white-space:normal; }
+html[lang="en"] .online-seat-content { flex-wrap:wrap; }
+html[lang="en"] .online-seat-status { margin-left:auto; }
 ul { list-style:none; padding:0; margin:0; }
 #player-hand { container-type:inline-size; width:100%; display:grid; grid-template-columns:repeat(14,minmax(0,1fr)); gap:1px; margin:0; padding:0; }
 #player-hand li { min-width:0; }

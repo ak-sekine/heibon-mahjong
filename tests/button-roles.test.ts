@@ -26,9 +26,13 @@ test('every static operation button on product and verification pages has exactl
   for (const file of files) {
     const html = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
     const nodes = buttons(html);
-    assert.equal(nodes.length, file === 'index.html' ? 44 : file === 'kan-test.html' ? 23 : file === 'call-test.html' ? 24 : 24);
+    assert.equal(nodes.length, file === 'index.html' ? 46 : file === 'kan-test.html' ? 23 : file === 'call-test.html' ? 24 : 24);
     for (const button of nodes) {
       const classes = button.match(/\bclass="([^"]*)"/u)?.[1]?.split(/\s+/u) ?? [];
+      if (['menu-language-ja', 'menu-language-en'].some(id => button.includes(`id="${id}"`))) {
+        assert.ok(classes.includes('main-menu-language-choice'), `${file}: language selection is grouped and styled: ${button}`);
+        continue;
+      }
       if (classes.includes('main-menu-item') || classes.includes('main-menu-toggle')) {
         assert.ok(!classes.includes('ui-button'), `${file}: menu items must not inherit normal button styling: ${button}`);
         continue;

@@ -1,4 +1,4 @@
-import { t, formatNumber } from '../i18n/index.ts';
+import { t, formatNumber, getLocale } from '../i18n/index.ts';
 import { rankPlayers } from '../game/match.ts';
 import type { MatchState, MatchFormat } from '../model/match.ts';
 import type { PlayerGameView } from '../online/game-view.ts';
@@ -85,7 +85,7 @@ export class MatchResultDialog {
   }
 
   private setResult(result: MatchResult | null): void {
-    const key = result ? JSON.stringify(result) : null;
+    const key = result ? `${getLocale()}:${JSON.stringify(result)}` : null;
     if (key === this.key) return;
     this.key = key;
     this.result = result;

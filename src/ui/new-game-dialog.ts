@@ -10,8 +10,10 @@ export class NewGameDialog {
   private accepted = false;
   private readonly preferences?: RulePreferences;
   private readonly ruleEditor?: RuleEditor;
+  private readonly hasActiveGame: () => boolean;
   constructor(start: (rules: GameRules) => void, hasActiveGame: () => boolean = () => true,
     preferences?: RulePreferences) {
+    this.hasActiveGame = hasActiveGame;
     this.preferences = preferences;
     if (preferences) this.ruleEditor = new RuleEditor('#new-game-rules-editor', preferences);
     for (const id of ['#new-game']) {
@@ -58,6 +60,15 @@ export class NewGameDialog {
       start(this.preferences?.current ?? DEFAULT_GAME_RULES);
       focusTarget?.focus({ preventScroll: true });
     });
+  }
+  refreshLanguage(): void {
+    this.ruleEditor?.refreshLanguage();
+    if (!this.dialog.open) return;
+    const activeGame = this.hasActiveGame();
+    document.querySelector<HTMLElement>('#new-game-question')!.textContent = activeGame
+      ? t('dialog.newGame.active.question') : t('dialog.newGame.start.question');
+    document.querySelector<HTMLButtonElement>('#confirm-new-game')!.textContent = activeGame
+      ? t('dialog.newGame.active.confirm') : t('dialog.newGame.start.confirm');
   }
   private cancel(): void {
     this.preferences?.resetToLastStarted();

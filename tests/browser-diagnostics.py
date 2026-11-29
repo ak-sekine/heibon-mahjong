@@ -10,7 +10,7 @@ seed = [{'timestamp': '2026-10-24T12:34:56.789Z', 'level': 'WARN', 'event': 'gam
 with sync_playwright() as playwright:
     browser_type = getattr(playwright, os.environ.get('HEIBON_BROWSER', 'chromium'))
     browser = browser_type.launch(headless=True)
-    page = browser.new_page(viewport={'width': 375, 'height': 812}, is_mobile=True, has_touch=True)
+    page = browser.new_page(locale='ja-JP', viewport={'width': 375, 'height': 812}, is_mobile=True, has_touch=True)
     page.add_init_script("""(() => {
       try {
         if (location.origin !== 'null' && sessionStorage.getItem('heibon-mahjong-diagnostics-seeded') !== '1') {
@@ -85,7 +85,7 @@ with sync_playwright() as playwright:
     page.locator('#diagnostic-iframe-test').evaluate('(el) => el.remove()')
 
     # The production Pages build is served separately from Vite development.
-    pages_page = browser.new_page(viewport={'width': 375, 'height': 812}, is_mobile=True, has_touch=True)
+    pages_page = browser.new_page(locale='ja-JP', viewport={'width': 375, 'height': 812}, is_mobile=True, has_touch=True)
     pages_page.on('pageerror', lambda error: errors.append(str(error)))
     pages_page.goto(pages_base)
     pages_page.locator('#main-menu-toggle').click()

@@ -55,7 +55,7 @@ def verify_cpu1_river_geometry(page, width, stage):
 
 with sync_playwright() as playwright:
     browser = getattr(playwright, browser_name).launch(headless=True)
-    page = browser.new_page(viewport={'width': 390, 'height': 844})
+    page = browser.new_page(locale='ja-JP', viewport={'width': 390, 'height': 844})
     page.on('pageerror', lambda error: errors.append(str(error)))
 
     viewports = [(320, 568), (355, 812), (375, 812), (390, 844), (430, 932)]

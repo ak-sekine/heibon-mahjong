@@ -1,4 +1,4 @@
-import { t } from '../i18n/index.ts';
+import { onLocaleChange, t } from '../i18n/index.ts';
 /**
  * PWA registration is kept outside game state and runs only for the real production
  * application, not the test/kan pages or local development server.
@@ -15,6 +15,14 @@ export function registerPwa(): void {
   let reloadRequested = false;
   let notice: HTMLElement | null = null;
   let noticeText: HTMLParagraphElement | null = null;
+  let noticeButton: HTMLButtonElement | null = null;
+  let updateBlocked = false;
+
+  const renderNotice = (): void => {
+    if (noticeText) noticeText.textContent = t(updateBlocked ? 'pwa.update.otherTabs' : 'pwa.update.notice');
+    if (noticeButton) noticeButton.textContent = t('pwa.update.available');
+  };
+  onLocaleChange(renderNotice);
 
   const showUpdate = (registration: ServiceWorkerRegistration): void => {
     if (!ownsWorker(navigator.serviceWorker.controller) || !registration.waiting) return;
@@ -26,11 +34,10 @@ export function registerPwa(): void {
       notice.setAttribute('aria-live', 'polite');
       noticeText = document.createElement('p');
       noticeText.id = 'pwa-update-status';
-      noticeText.textContent = t('pwa.update.notice');
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'ui-button ui-button--a';
-      button.textContent = t('pwa.update.available');
+      noticeButton = button;
       button.setAttribute('aria-describedby', 'pwa-update-status');
       button.addEventListener('click', () => {
         const waiting = registration.waiting;
@@ -41,6 +48,7 @@ export function registerPwa(): void {
       });
       notice.append(noticeText, button);
       document.querySelector('.app-header .main-menu-shell')?.before(notice);
+      renderNotice();
     }
   };
 
@@ -67,8 +75,9 @@ export function registerPwa(): void {
     navigator.serviceWorker.addEventListener('message', event => {
       if (event.source !== registration.waiting || event.data?.type !== 'UPDATE_BLOCKED') return;
       reloadRequested = false;
+      updateBlocked = true;
       const message = t('pwa.update.otherTabs');
-      if (noticeText) noticeText.textContent = message;
+      renderNotice();
       window.alert(message);
     });
     const requestUpdate = (): void => { void registration.update().catch(() => { /* Offline. */ }); };

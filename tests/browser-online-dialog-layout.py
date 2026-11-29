@@ -72,7 +72,7 @@ def verify_focus_outline(page, selector, name, width):
 
 with sync_playwright() as playwright:
     browser = getattr(playwright, BROWSER_NAME).launch()
-    page = browser.new_page(viewport={'width': 390, 'height': 844}, device_scale_factor=1)
+    page = browser.new_page(locale='ja-JP', viewport={'width': 390, 'height': 844}, device_scale_factor=1)
     page.goto(BASE_URL, wait_until='networkidle')
     css_assets = page.evaluate("""() => performance.getEntriesByType('resource')
       .map(entry => entry.name)

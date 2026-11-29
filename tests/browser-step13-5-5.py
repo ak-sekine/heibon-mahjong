@@ -9,7 +9,7 @@ with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.environ.get('HEIBON_CHROMIUM') or shutil.which('chromium'),args=['--no-sandbox'])
  for entry in ['', 'kan-test.html']:
   for w,h in [(320,568),(375,547),(375,667),(390,844),(414,896),(430,844),(1280,800)]:
-   page=b.new_page(viewport={'width':w,'height':h});errors=[]
+   page=b.new_page(locale='ja-JP', viewport={'width':w,'height':h});errors=[]
    page.on('pageerror',lambda e:errors.append(str(e)))
    page.goto('http://localhost:4173/heibon-mahjong/'+entry)
    if not entry:page.evaluate("import('/heibon-mahjong/src/main.ts').then(app => { app.controller.random = () => .999999; app.controller.newGame(); })")

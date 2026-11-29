@@ -1,4 +1,4 @@
-import { t } from '../i18n/index.ts';
+import { getLocale, t } from '../i18n/index.ts';
 import type { MatchState } from '../model/match.ts';
 import type { PlayerGameView } from '../online/game-view.ts';
 import { onlineResultTitle, renderOnlineResultContent } from '../online/result-content.ts';
@@ -9,6 +9,7 @@ export class ResultDialog {
   private resultAvailable = false;
   private mode: 'local' | 'online' = 'local';
   private onlineKey: string | null = null;
+  private locale = getLocale();
   private readonly dialog = document.querySelector<HTMLDialogElement>('#result-dialog')!;
   private readonly localReopen = document.querySelector<HTMLButtonElement>('#show-result')!;
   private readonly onlineContent = document.querySelector<HTMLElement>('#online-result-content')!;
@@ -24,6 +25,8 @@ export class ResultDialog {
     });
   }
   update(match: MatchState): void {
+    const localeChanged = this.locale !== getLocale();
+    this.locale = getLocale();
     const result = match.lastSettlement;
     const sourceChanged = this.mode !== 'local';
     this.mode = 'local';
@@ -32,7 +35,7 @@ export class ResultDialog {
       this.onlineContent.replaceChildren();
     }
     this.onlineContent.hidden = true;
-    if (!sourceChanged && result === this.result) return;
+    if (!sourceChanged && !localeChanged && result === this.result) return;
     this.result = result;
     this.resultAvailable = result !== null;
     if (!result) { this.close(); return; }
@@ -51,6 +54,7 @@ export class ResultDialog {
     this.body.scrollTop = 0;
   }
   updateOnline(view: PlayerGameView | null): void {
+    this.locale = getLocale();
     const sourceChanged = this.mode !== 'online';
     this.mode = 'online';
     if (sourceChanged) this.onlineKey = null;
@@ -62,7 +66,7 @@ export class ResultDialog {
       if (this.dialog.open) this.close();
       return;
     }
-    const key = `${view.roomCode}:${view.status}:${JSON.stringify(view.result)}`;
+    const key = `${getLocale()}:${view.roomCode}:${view.status}:${JSON.stringify(view.result)}`;
     if (key === this.onlineKey) return;
     this.onlineKey = key;
     this.resultAvailable = true;

@@ -8,7 +8,7 @@ reports=[]
 with sync_playwright() as p:
  browser=p.chromium.launch(executable_path=os.environ.get('HEIBON_CHROMIUM') or shutil.which('chromium'),args=['--no-sandbox'])
  for width,height in [(320,568),(375,667),(390,844),(414,896),(430,844),(1280,800),(375,547),(390,724)]:
-  page=browser.new_page(viewport={'width':width,'height':height});errors=[]
+  page=browser.new_page(locale='ja-JP', viewport={'width':width,'height':height});errors=[]
   page.on('pageerror',lambda e: errors.append(str(e)))
   def inject(route):
    response=route.fetch()

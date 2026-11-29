@@ -1,4 +1,4 @@
-import { t } from '../i18n/index.ts';
+import { getLocale, t } from '../i18n/index.ts';
 import { formatNumber } from '../i18n/index.ts';
 import type { MatchState } from '../model/match.ts';
 import { rankPlayers } from '../game/match.ts';
@@ -6,26 +6,28 @@ import { createTileElement } from './tile-svg.ts';
 import { renderDepositSticks } from './deposit-sticks.ts';
 import { HONORS, SUITS, type Tile } from '../model/tile.ts';
 import { renderRoundLabel } from './shared-table-components.ts';
-const defaultNames = [t('player.self'),'CPU1','CPU2','CPU3'];
+const defaultNames = () => [t('player.self'),'CPU1','CPU2','CPU3'];
 const renderedSettlements = new WeakMap<HTMLElement, MatchState['lastSettlement']>();
-const abortiveNames = {
+const abortiveNames = () => ({
   'four-kans': t('result.abort.four-kans'),
   'kyuushu-kyuuhai': t('result.abort.kyuushu-kyuuhai'),
   'four-winds': t('result.abort.four-winds'),
   'four-riichi': t('result.abort.four-riichi'),
   'triple-ron': t('result.abort.triple-ron'),
-} as const;
+} as const);
 function tileOrder(tile: Tile): number {
   return tile.category === 'suited' ? SUITS.indexOf(tile.suit) * 9 + tile.rank - 1 : 27 + HONORS.indexOf(tile.honor);
 }
-export function renderMatch(match: MatchState, names: readonly string[] = defaultNames): void {
+export function renderMatch(match: MatchState, names: readonly string[] = defaultNames()): void {
   const round=document.querySelector<HTMLElement>('#table-round');
   if(round) renderRoundLabel(round, { roundWind: match.roundWind, roundNumber: match.roundNumber, honba: match.honba });
   const deposits = document.querySelector<HTMLElement>('#deposit-sticks');
   if (deposits) renderDepositSticks(deposits, match.depositSticks);
   const panel = document.querySelector<HTMLElement>('#match-result')!;
-  if (renderedSettlements.has(panel) && renderedSettlements.get(panel) === match.lastSettlement) return;
+  // A locale change needs fresh text even when the settlement object is unchanged.
+  if (renderedSettlements.has(panel) && renderedSettlements.get(panel) === match.lastSettlement && panel.dataset.renderLocale === getLocale()) return;
   renderedSettlements.set(panel, match.lastSettlement);
+  panel.dataset.renderLocale = getLocale();
   panel.hidden = !match.lastSettlement;
   panel.replaceChildren();
   const result = match.lastSettlement;
@@ -33,7 +35,7 @@ export function renderMatch(match: MatchState, names: readonly string[] = defaul
   const text = (tag: string, textContent: string) => Object.assign(document.createElement(tag),{textContent});
   const title = result.reason === 'draw' ? t('result.title.draw')
     : result.reason === 'nagashi-mangan' ? t('result.title.nagashi')
-      : result.reason in abortiveNames ? t('result.abort.title', { reason: abortiveNames[result.reason as keyof typeof abortiveNames] })
+      : result.reason in abortiveNames() ? t('result.abort.title', { reason: abortiveNames()[result.reason as keyof ReturnType<typeof abortiveNames>] })
         : result.reason === 'ron' ? t('result.title.ron') : t('result.title.tsumo');
   panel.append(text('h2',t('result.round.plainHeading', { wind: result.roundWind === 'south' ? t('wind.south') : t('wind.east'), round: result.roundNumber, honba: result.honba, title })));
   if (result.reason === 'nagashi-mangan') {
@@ -75,11 +77,11 @@ export function renderMatch(match: MatchState, names: readonly string[] = defaul
     panel.append(text('p',t('result.deposit.carry', { count: match.depositSticks })));
   }
   panel.append(text('h3',t('result.after.heading')));
-  for (let id=0;id<4;id++) panel.append(text('p',t('result.after.player', { name: names[id], points: formatNumber(result.after[id]), sign: result.deltas[id]>=0 ? '＋' : '－', delta: formatNumber(Math.abs(result.deltas[id])) })));
+  for (let id=0;id<4;id++) panel.append(text('p',t('result.after.player', { name: names[id], points: formatNumber(result.after[id]), sign: result.deltas[id]>=0 ? t('format.deltaPositive') : t('format.deltaNegative'), delta: formatNumber(Math.abs(result.deltas[id])) })));
   if (result.reason === 'nagashi-mangan') {
     const repeated = (result.nagashiManganWinners ?? []).includes(result.dealerId);
     panel.append(text('p', repeated ? t('result.next.dealerContinue') : t('result.next.dealerChange')));
-  } else if (result.reason in abortiveNames) panel.append(text('p',t('result.next.dealerHonba')));
+  } else if (result.reason in abortiveNames()) panel.append(text('p',t('result.next.dealerHonba')));
   if (result.next) panel.append(text('p',t('result.next.detail', { wind: result.next.roundWind === 'south' ? t('wind.south') : t('wind.east'), round: result.next.roundNumber, honba: result.next.honba, dealer: names[result.next.dealerId] })));
   if (result.matchEnded) {
     panel.append(text('h2', t('result.match.end', { format: match.format === 'tonnan' ? t('result.match.tonnan') : t('result.match.tonpu') })));

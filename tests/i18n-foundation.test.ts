@@ -1,10 +1,12 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { createI18n, createTranslator, formatNumber, t, validateLocaleResource } from '../src/i18n/index.ts';
+import { createI18n, createTranslator, formatNumber, getLocale, onLocaleChange, setLocale, t, validateCompleteLocaleResource, validateLocaleResource } from '../src/i18n/index.ts';
 import { jaMessages, jaYakuNames } from '../src/i18n/ja.ts';
+import { enMessages, enYakuNames } from '../src/i18n/en.ts';
 import { DEFAULT_GAME_RULES, describeConfirmedRules } from '../src/model/rules.ts';
 import { describeLocalizedRules } from '../src/ui/rule-settings.ts';
 import { yakuDisplayName } from '../src/rendering/yaku-names.ts';
+import { declarationLabel } from '../src/rendering/declaration-bubbles.ts';
 
 describe('Japanese translation foundation', () => {
   it('validates the complete Japanese resources and literal yaku identifiers', () => {
@@ -44,6 +46,56 @@ describe('Japanese translation foundation', () => {
     assert.throws(() => createTranslator('test', { 'result.score.points': '{points} {' }), /Unexpanded/);
     assert.throws(() => createI18n('test', { test: { intlLocale: 'ja-JP', messages: { unknown: 'bad' } } } as never), /Unknown translation key/);
     assert.throws(() => createI18n('test', { test: { intlLocale: 'ja-JP', yaku: { unknown: 'bad' } } } as never), /Invalid yaku translation/);
+  });
+});
+
+describe('complete English product locale', () => {
+  it('has exactly the Japanese message keys and Yaku IDs, with matching placeholders', () => {
+    assert.deepEqual(Object.keys(enMessages).sort(), Object.keys(jaMessages).sort());
+    assert.deepEqual(Object.keys(enYakuNames).sort(), Object.keys(jaYakuNames).sort());
+    for (const key of Object.keys(jaMessages) as (keyof typeof jaMessages)[]) {
+      const parameters = (value: string) => [...value.matchAll(/\{([A-Za-z][A-Za-z0-9_]*)\}/gu)].map(match => match[1]).sort();
+      assert.deepEqual(parameters(enMessages[key]), parameters(jaMessages[key]), key);
+    }
+    assert.doesNotThrow(() => validateCompleteLocaleResource({ intlLocale: 'en-US', messages: enMessages, yaku: enYakuNames }));
+  });
+  it('rejects missing product entries while keeping runtime fallback for partial test locales', () => {
+    assert.throws(() => validateCompleteLocaleResource({ intlLocale: 'en-US', messages: { 'result.score.points': '{points} points' }, yaku: enYakuNames }), /Missing translation key/);
+    assert.throws(() => validateCompleteLocaleResource({ intlLocale: 'en-US', messages: enMessages, yaku: { riichi: 'Riichi' } }), /Missing yaku translation/);
+    assert.throws(() => validateLocaleResource({ intlLocale: 'en-US', messages: { 'result.score.points': '{score} points' } }), /Invalid translation parameters/);
+    assert.equal(createI18n('test', { test: { intlLocale: 'en-US', messages: {} } }).t('result.none'), 'なし');
+  });
+  it('formats Yaku, numbers and dates according to the selected locale', () => {
+    const en = createI18n('en');
+    const ja = createI18n('ja');
+    assert.equal(en.t('result.score.points', { points: en.number(12345) }), '12,345 points');
+    assert.equal(en.yaku('rinshan'), 'Rinshan Kaihou');
+    assert.equal(en.yaku('sankantsu'), 'Three Kans');
+    assert.equal(en.yaku('suukantsu'), 'Four Kans');
+    assert.equal(ja.yaku('rinshan'), '嶺上開花');
+    const date = new Date('2026-11-29T12:34:00Z');
+    const options: Intl.DateTimeFormatOptions = { timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false };
+    assert.equal(ja.date(date, options), '2026/11/29 12:34');
+    assert.equal(en.date(date, options), '11/29/2026, 12:34');
+  });
+  it('updates stable translator functions immediately on explicit language changes', () => {
+    const original = getLocale();
+    let changes = 0;
+    const unsubscribe = onLocaleChange(() => { changes += 1; });
+    try {
+      setLocale('en');
+      assert.equal(getLocale(), 'en');
+      assert.equal(t('action.riichi'), 'Riichi');
+      assert.equal(declarationLabel('riichi'), 'Riichi');
+      assert.equal(t('result.score.points', { points: formatNumber(1234) }), '1,234 points');
+      setLocale('ja');
+      assert.equal(t('result.score.points', { points: formatNumber(1234) }), '1,234点');
+      assert.ok(changes >= 1);
+      assert.throws(() => setLocale('fr' as never), /Unsupported locale/);
+    } finally {
+      unsubscribe();
+      setLocale(original);
+    }
   });
 });
 

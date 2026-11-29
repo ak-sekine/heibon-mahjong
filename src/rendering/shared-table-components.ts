@@ -13,12 +13,7 @@ export type SeatLabelView = Readonly<{
   isConnected?: boolean;
 }>;
 
-const WIND_LABELS: Readonly<Record<SeatWind, string>> = {
-  east: t('wind.east'),
-  south: t('wind.south'),
-  west: t('wind.west'),
-  north: t('wind.north'),
-};
+const windLabel = (wind: SeatWind): string => t(`wind.${wind}`);
 
 function span(className: string, content: string): HTMLSpanElement {
   const node = document.createElement('span');
@@ -39,7 +34,7 @@ export function renderSeatLabel(label: HTMLElement, view: SeatLabelView): void {
   name.setAttribute('aria-label', view.name);
   const details = document.createElement('span');
   details.className = 'seat-details';
-  details.append(span('seat-wind', WIND_LABELS[view.wind]));
+  details.append(span('seat-wind', windLabel(view.wind)));
   if (view.isDealer) details.append(span('seat-role', t('table.seat.dealer')));
 
   const score = span('seat-points', t('result.score.points', { points: formatNumber(view.points) }));

@@ -14,7 +14,7 @@ VIEWPORTS = [[320, 568], [320, 320], [375, 667], [390, 844], [430, 932],
 
 with sync_playwright() as playwright:
     browser = getattr(playwright, ENGINE).launch()
-    page = browser.new_page(viewport={'width': 390, 'height': 844}, has_touch=True)
+    page = browser.new_page(locale='ja-JP', viewport={'width': 390, 'height': 844}, has_touch=True)
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.goto(BASE_URL, wait_until='networkidle')

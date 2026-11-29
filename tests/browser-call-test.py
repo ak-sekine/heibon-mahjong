@@ -117,7 +117,7 @@ def start_scenario(page, mode):
 with sync_playwright() as p:
     browser = getattr(p, ENGINE).launch()
     for width, height in VIEWPORTS:
-        page = browser.new_page(viewport={'width': width, 'height': height})
+        page = browser.new_page(locale='ja-JP', viewport={'width': width, 'height': height})
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
 
@@ -389,7 +389,7 @@ with sync_playwright() as p:
         page.close()
 
     # A short PC window can scroll to and operate the same game control panel.
-    page = browser.new_page(viewport={'width': 1280, 'height': 550})
+    page = browser.new_page(locale='ja-JP', viewport={'width': 1280, 'height': 550})
     page.route('**/src/verification/page.ts', expose_page_controller)
     page.goto(BASE_URL + 'call-test.html')
     page.wait_for_selector('#scenario-help:not(:empty)')
@@ -408,7 +408,7 @@ with sync_playwright() as p:
     page.close()
 
     # The common candidate UI stays viewport anchored below the desktop breakpoint.
-    page = browser.new_page(viewport={'width': 959, 'height': 900})
+    page = browser.new_page(locale='ja-JP', viewport={'width': 959, 'height': 900})
     page.route('**/src/verification/page.ts', expose_page_controller)
     page.goto(BASE_URL + 'call-test.html')
     page.wait_for_selector('#scenario-help:not(:empty)')

@@ -35,7 +35,7 @@ with sync_playwright() as p:
     browser = browser_type.launch(**launch_options)
     viewports = [(320, 568), (355, 812), (375, 812), (390, 844), (414, 896), (430, 932)]
     for width, height in viewports:
-        page = browser.new_page(viewport={'width': width, 'height': height})
+        page = browser.new_page(locale='ja-JP', viewport={'width': width, 'height': height})
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.goto(base)
         page.wait_for_selector('#online-game-controls', state='attached')

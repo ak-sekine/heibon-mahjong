@@ -1,4 +1,7 @@
 import { jaMessages, jaYakuNames } from './ja.ts';
+import { enMessages, enYakuNames } from './en.ts';
+import { getPreferredLocale, saveLocale } from './locale.ts';
+import type { SupportedLocale } from './locale.ts';
 import type { YakuId } from '../analysis/yaku.ts';
 
 export type MessageKey = keyof typeof jaMessages;
@@ -6,6 +9,7 @@ type ParametersOf<S extends string> = S extends `${string}{${infer Name}}${infer
   ? Name | ParametersOf<Tail> : never;
 type ArgumentsFor<K extends MessageKey> = [ParametersOf<(typeof jaMessages)[K]>] extends [never]
   ? [] : [Record<ParametersOf<(typeof jaMessages)[K]>, string | number>];
+export type NoArgMessageKey = { [K in MessageKey]: ArgumentsFor<K> extends [] ? K : never }[MessageKey];
 export type MessageOverrides = Partial<Record<MessageKey, string>>;
 
 export type LocaleResource = Readonly<{
@@ -39,8 +43,24 @@ export function validateLocaleResource(resource: LocaleResource): void {
   }
 }
 
+/** Product locales are complete; partial resources remain available to test fallback behavior. */
+export function validateCompleteLocaleResource(resource: LocaleResource): void {
+  validateLocaleResource(resource);
+  for (const key of Object.keys(jaMessages) as MessageKey[]) {
+    if (!Object.hasOwn(resource.messages ?? {}, key)) throw new Error(`Missing translation key: ${key}`);
+  }
+  for (const key of Object.keys(jaYakuNames) as YakuId[]) {
+    if (!Object.hasOwn(resource.yaku ?? {}, key)) throw new Error(`Missing yaku translation: ${key}`);
+  }
+}
+
+const productResources = {
+  en: { intlLocale: 'en-US', messages: enMessages, yaku: enYakuNames },
+} satisfies LocaleRegistry;
+validateCompleteLocaleResource(productResources.en);
+
 /** Extra resources are supplied explicitly; unsupported locales always fall back to Japanese. */
-export function createI18n(locale = 'ja', resources: LocaleRegistry = {}) {
+export function createI18n(locale = 'ja', resources: LocaleRegistry = productResources) {
   const selected = locale !== 'ja' && Object.hasOwn(resources, locale) ? resources[locale] : undefined;
   if (selected) validateLocaleResource(selected);
   const intlLocale = selected?.intlLocale ?? 'ja-JP';
@@ -67,8 +87,27 @@ export function createI18n(locale = 'ja', resources: LocaleRegistry = {}) {
 export function createTranslator(locale = 'ja', overrides?: MessageOverrides) {
   return createI18n(locale, overrides ? { [locale]: { intlLocale: 'ja-JP', messages: overrides } } : {}).t;
 }
-const current = createI18n();
-export const t = current.t;
-export const translateYaku = current.yaku;
-export const formatNumber = current.number;
-export const formatDate = current.date;
+let current = createI18n(getPreferredLocale());
+const localeListeners = new Set<() => void>();
+
+export function getLocale(): SupportedLocale { return current.locale as SupportedLocale; }
+
+/** An explicit choice updates only this device and never changes a game or room state. */
+export function setLocale(locale: SupportedLocale): void {
+  if (locale !== 'ja' && locale !== 'en') throw new Error(`Unsupported locale: ${String(locale)}`);
+  saveLocale(locale);
+  if (current.locale === locale) return;
+  current = createI18n(locale);
+  for (const listener of [...localeListeners]) listener();
+}
+
+export function onLocaleChange(listener: () => void): () => void {
+  localeListeners.add(listener);
+  return () => { localeListeners.delete(listener); };
+}
+
+/** Stable function references resolve the active locale at call time. */
+export const t = <K extends MessageKey>(key: K, ...args: ArgumentsFor<K>): string => current.t(key, ...args);
+export const translateYaku = (id: YakuId): string => current.yaku(id);
+export const formatNumber = (value: number): string => current.number(value);
+export const formatDate = (value: Date, options?: Intl.DateTimeFormatOptions): string => current.date(value, options);
