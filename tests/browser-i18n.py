@@ -49,11 +49,12 @@ def assert_fits(page, selector, *, allow_right_border_overlap=False):
         buttons, viewport:{width:innerWidth,height:innerHeight},
         documentWidth:document.documentElement.scrollWidth,
         scrollWidth:element.scrollWidth, clientWidth:element.clientWidth,
-        rightBorderWidth:parseFloat(getComputedStyle(element).borderRightWidth) || 0};
+        horizontalBorders:(parseFloat(getComputedStyle(element).borderLeftWidth) || 0) +
+          (parseFloat(getComputedStyle(element).borderRightWidth) || 0)};
     }''')
     assert result['documentWidth'] <= result['viewport']['width'] + 1, result
     assert result['box']['left'] >= -1 and result['box']['right'] <= result['viewport']['width'] + 1, result
-    allowed_border_overlap = result['rightBorderWidth'] if allow_right_border_overlap else 0
+    allowed_border_overlap = result['horizontalBorders'] if allow_right_border_overlap else 0
     assert result['scrollWidth'] <= result['clientWidth'] + allowed_border_overlap + 1, result
     assert all(button['left'] >= -1 and button['right'] <= result['viewport']['width'] + 1
                for button in result['buttons']), result
@@ -203,9 +204,9 @@ with sync_playwright() as playwright:
     assert_fits(page, '#local-game-controls')
     for width in (390, 1280):
         page.set_viewport_size({'width': width, 'height': 844})
-        # Transformed side hands can extend to the table's right border. Keep
-        # the overflow bounded by that border; the table box/buttons still
-        # must remain inside the viewport and page.
+        # Transformed side hands can reach both table borders. Bound the
+        # internal-width difference to those borders; the table box/buttons
+        # still must remain inside the viewport and page.
         assert_fits(page, '#local-table', allow_right_border_overlap=True)
         assert_fits(page, '#local-game-controls')
     page.set_viewport_size({'width': 320, 'height': 844})
