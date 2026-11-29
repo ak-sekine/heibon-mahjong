@@ -86,3 +86,34 @@ TypeScriptの表示先と比較の検査に加え、翻訳辞書以外のソー�
 itch artifactはID `15295255729`、外側Actions artifactは110,470 bytes、digest `sha256:b4c32d710d3b50d1b86fcaf95cea199495b086e9effb22efb27f68d2b842e382`。取得後に内側ZIPを独立展開して、110,060 bytes・SHA-256 `a98a688d0ee25e83de1f60e3e8bf4c71d836ea5279e0f3fc271319c4d0027c07` と照合した。内側は直下 `index.html`、CSS、JavaScript、`THIRD-PARTY-NOTICES.txt` の4ファイルで、ZIP整合性、Production Worker URL `https://heibon-mahjong-online.ak-sekine.workers.dev`、Chromium/WebKitでの実ZIP起動・CPU対局smokeを確認。外側artifact digestと内側ZIP digestは別の値である。
 
 この成功は候補SHAの証跡であり、mainの検証・公開を意味しない。mainは作業開始時と同じ `d5291a9f0bbdf8d66628101f1974ea5833094253`。mainへfast-forward後の同一SHA CI・auditを確認し、承認済みの通常本番公開へ進む。iPhone Safari/PWAの実機確認は公開後にユーザーが行い、自動ブラウザー検証の代わりとは扱わない。
+
+## 2026-11-29 Phase 6：main統合・本番公開後の最終記録
+
+Issueブランチの製品実装候補 `1d5c0109e9ae7569a9f16187919f425e0a2e11b2` に最終証跡を記録し、実装変更のない追記後SHA `547022c3419a6b8217f73f0f356c9c906d04c882` を開始時main `d5291a9f0bbdf8d66628101f1974ea5833094253` へ fast-forward した。Issueブランチの失敗run・限定ローカル検証・候補CIの記録は当時の証跡であり、後続の成功runはその履歴を置き換えない。
+
+- main push の [同一SHA必須CI・最終audit run 46224529233](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46224529233) は全体成功。`verify`、`docs-check`、`local-online`、Chromium/WebKitのWorker分離検証、Browser UI 4 group（両ブラウザー各group 1・2）、最終auditが成功し、候補pushでは公開されていない。
+- mainから通常起動した [本番公開run 46225282751](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46225282751) も同じ実装SHAで全体成功。`verify`・全Browser UI group・local-online・Chromium/WebKit分離・auditに成功し、`publication_target=auto` が Pages と Worker の両方を選択した。Pagesの配信バイト・確定snapshot検証、Pages独立audit、Workerオンライン検証が成功した。
+- Pages deployment ID `8140310467` はsuccess、配信先は [GitHub Pages](https://ak-sekine.github.io/heibon-mahjong/)。Pages独立audit job `141231444304` もsuccess。公開時の `github-pages` artifact ID `15295692666` は1,312,370 bytes、GitHub Actions digestは `sha256:6e0764b646e9cd89cca34e06e162d822beaf3248a4b5ae6a02d815380ac90860`。これはdeploy artifactのdigestであり、個別の配信ファイル検証とは別の証跡。
+- Worker deployment ID `8140312755` はWorker名 `heibon-mahjong-online`、source SHA `547022c3419a6b8217f73f0f356c9c906d04c882`、version `369ae39e-f964-46d7-9c8e-cf12eec12557` で `verified:<version>` のsuccess記録がある。独立オンライン検証は成功し、URLは `https://heibon-mahjong-online.ak-sekine.workers.dev`。
+
+### 公開後のitch.io候補
+
+本番公開runのitch artifactはID `15295563095`、外側Actions artifact 110,470 bytes、GitHub digest `sha256:1ba8d20dd1de5ad66ecbbb56fe3ddca58b6db4e5daa0e2391c3e2913c92e9620`。artifactを取得して内側ZIPを独立検査した結果は110,060 bytes、SHA-256 `7f33928e635d04d709899de070d3319d6da5f75976e98128154aff9ff199ce3b`、ZIP整合性OK、直下 `index.html` あり。内容はCSS・JavaScript・`index.html`・`THIRD-PARTY-NOTICES.txt` の4ファイル。Production Worker URLはJavaScript bundleに含まれ、mock URLは含まれない。外側artifact digestと内側ZIP digestを混同しないこと。Chromium/WebKitのmain runで同じSHAのproduction-endpoint ZIP起動・CPU対局smokeも成功。itch.ioへの手動アップロード・設定変更は対象外であり、実施していない。
+
+## 最終受入評価
+
+Issue本文・チェックボックス・Open状態は変更していない。IssueのClose判断に必要な最終ユーザー実機確認は未完了なので、現時点ではCloseを推奨しない。
+
+### 受入条件5件
+
+1. **日本語UI・対局操作・オンライン・PWAの意図しない回帰がない：一部達成。** 候補CI、同一SHA main CI、Chromium/WebKit UI、オンライン、Worker/PWA環境分離と本番配信後検証は成功。iPhone Safariとホーム画面PWAのこのIssue実装後の実機試験はユーザー待ちであり、以前の版の実機結果を今回の版へ流用しない。
+2. **UI文字列の大半を共通翻訳基盤へ移行：達成。** 日本語辞書は715 message key・43 yaku ID。製品UI、通常HTML初期表示・属性、manifestを実行時またはビルド時にリソースから管理し、残存する互換・開発・機械向け文字列は[設計記録](../development/i18n-foundation.md)に用途と理由を記録した。この件数はリソース項目数であり、翻訳対象箇所数・達成率ではない。
+3. **ゲームロジック・得点計算・オンラインプロトコルの意味が不変：達成。** 得点計算・ルール・Workerの通信v1契約・保存形式を翻訳目的で変更していない。操作表示の状態依存を識別子へ分離し、固定期待値・通信契約・Worker依存分類・全CI・本番オンライン検証が成功した。
+4. **翻訳キーの重複・不足を自動検出：達成。** 型検査、TypeScript AST静的検査、役ID・HTTP/WSエラーコードとの対応、正例・負例テスト、パラメーター・フォールバックテストを追加し、変更後全体CIで成功した。検出範囲・動的文字列などの限界は[設計記録](../development/i18n-foundation.md)に記録済み。
+5. **英語を追加する設計と未対応箇所の記録：達成。** リソース追加、ロケール登録、表示定数・HTML/manifest・初期選択・再描画の変更、PC・スマートフォン・PWA・オンライン回帰の手順を記録した。英語辞書・言語切替UI・設定保存・自動選択は未実装であり、英語公開には別途対応が必要。
+
+## 公開後に必要なユーザー実機確認
+
+本番 Pages `https://ak-sekine.github.io/heibon-mahjong/` をiPhone Safariで開き、新規CPU対局を開始し、牌選択・打牌ができることを確認する。次にホーム画面へ追加または既存PWAを更新し、アプリから起動、CPU対局・打牌を確認する。オフライン動作を確認する場合はオンライン状態でアプリ資源を読み込み後、機内モードでCPU対局と打牌を確認する。更新時には新しい日本語リソースが反映されることも確認する。期待結果は従来の日本語表示、操作可能、エラー・未翻訳キーの表示なし。結果は端末・OS・Safari版、アプリ起動方法、オンライン/オフライン、OK/NG、観測した表示差とともに報告する。
+
+自動検証・Pages/Worker公開後audit・デスクトップChromium/WebKitの結果は成功しているが、iPhone実機結果を代用しない。Issue #50はOpenのまま保持し、上記実機報告後に最終Close評価する。
