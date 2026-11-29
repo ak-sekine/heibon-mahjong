@@ -131,7 +131,7 @@ def verify_iframe_locale_without_storage(browser):
     select_language('ja')
     select_language('en')
     assert 'English' in frame.locator('#menu-language-current').inner_text()
-    assert 'New Game' in frame.locator('#new-game').inner_text()
+    assert 'New offline match' in frame.locator('#new-game').inner_text()
     frame.locator('#new-game').click()
     frame.locator('#confirm-new-game').click()
     frame.locator('#local-table').wait_for(state='visible')
