@@ -78,3 +78,11 @@ TypeScriptの表示先と比較の検査に加え、翻訳辞書以外のソー�
 修正後のローカル `npm test` は107ファイル中103成功、4失敗。失敗は既知のローカル実行環境による子プロセス `EPERM` で、`pages-independent.test.mjs`、`pages-upload-check.test.mjs`、`publication-plan.test.mjs`、`reuse-production-ci.test.mjs`。同じEPERMの再試行やテスト緩和はしていない。限定テストではWorker分類テストの新しい依存経路は修正済みだが、候補の全体CI・Chromium／WebKit・オンライン・配布artifact検証は未完了のため、main統合と公開はまだ保留。
 
 今回の辞書実体は715メッセージと43役ID。既述の703は前段候補の当時の値であり、その後のHTTPエラー表示キー追加を含まない。どちらも辞書件数で、翻訳対象箇所や達成率ではない。英語辞書、言語切替UI、保存、自動選択は引き続き未実装。
+
+## 2026-11-29 候補SHAの必須CI完了
+
+修正候補 `1d5c0109e9ae7569a9f16187919f425e0a2e11b2` の [Actions run 46223508731](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46223508731) は全体成功し、最終auditも成功した。`verify` は全1,674テスト成功、TypeScriptとWorker型検査、本番Pages・開発Pages・itchの各ビルドに成功。local-online、Chromium/WebKit両方のWorker分離検証、Browser UI 4ジョブ（Chromium/WebKit各group 1・2）も成功した。group 2の両ブラウザーで実配布用itch ZIPの独立スモークも成功し、候補runの `publish` はskip（候補ブランチでは公開していない）。
+
+itch artifactはID `15295255729`、外側Actions artifactは110,470 bytes、digest `sha256:b4c32d710d3b50d1b86fcaf95cea199495b086e9effb22efb27f68d2b842e382`。取得後に内側ZIPを独立展開して、110,060 bytes・SHA-256 `a98a688d0ee25e83de1f60e3e8bf4c71d836ea5279e0f3fc271319c4d0027c07` と照合した。内側は直下 `index.html`、CSS、JavaScript、`THIRD-PARTY-NOTICES.txt` の4ファイルで、ZIP整合性、Production Worker URL `https://heibon-mahjong-online.ak-sekine.workers.dev`、Chromium/WebKitでの実ZIP起動・CPU対局smokeを確認。外側artifact digestと内側ZIP digestは別の値である。
+
+この成功は候補SHAの証跡であり、mainの検証・公開を意味しない。mainは作業開始時と同じ `d5291a9f0bbdf8d66628101f1974ea5833094253`。mainへfast-forward後の同一SHA CI・auditを確認し、承認済みの通常本番公開へ進む。iPhone Safari/PWAの実機確認は公開後にユーザーが行い、自動ブラウザー検証の代わりとは扱わない。
