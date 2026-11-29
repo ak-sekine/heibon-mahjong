@@ -10,18 +10,28 @@
 
 ## 自動検証・統合・公開の記録欄
 
-候補SHA `70f6f9621767d146ba8cffa129cc600cd148d176` の必須CI・最終auditとmain同一SHA CI・最終auditは成功した。その後、itch iframe内でストレージ拒否時に言語を切り替える検査が未実装と判明したため、検査を追加した最終候補を再検証する。公開後のSHA、audit、本人の実機確認は未確認のまま記録する。
+最終候補SHA `e85eaf13832965570aba9dc90980c091447f9c96` は必須CI・最終auditに成功し、同一SHAをmainへ通常fast-forwardした後の必須CI・最終auditも成功した。追加したitch iframe内のストレージ拒否・言語切替検査もChromium/WebKitで成功した。本番公開は未実施で、公開後のSHA/auditと本人の実機確認は未確認。
 
 | 段階 | 状態 | 証跡 |
 | --- | --- | --- |
-| 日英辞書・言語選択の限定検証 | 成功 | `node tests/i18n-static-analysis.test.mjs` 14/14、`python3 tests/test_browser_regressions_selection.py` 20/20、`git diff --check` 成功。 |
-| 関連UI・オンライン・PWA・itch検証 | 成功 | Actions run [46270330820](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46270330820) の `verify` で `npm test` 1684/1684（失敗0）。Chromium/WebKit各2群、日英混在オンライン、PWAオフライン、itch ZIPスモーク検査が成功。 |
-| build・型検査・itch候補 | 成功 | 同runで `npm run build`、`npm run typecheck`、`npm run typecheck:worker`、`VITE_ONLINE_API_URL=https://online-mock.invalid npm run build:itch` が成功。ローカル本番Worker URL指定のitch ZIPは123669 bytes、SHA-256 `a0525ddf2ab4904762226f14ca297113c029b805ab069eba46e6345656df9d63`。 |
-| 候補SHAの必須CI・最終audit | 成功 | SHA `70f6f9621767d146ba8cffa129cc600cd148d176`、[run 46270330820](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46270330820)。`verify`、`docs-check`、`local-online`、Chromium/WebKitのbrowser UI全4群、isolation browser両engine、`audit` が成功。`publish` はpush eventなのでskip。 |
-| main統合・同一SHA CI・最終audit | 成功 | mainへ通常fast-forward push成功。SHA `70f6f9621767d146ba8cffa129cc600cd148d176`、[run 46271629812](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46271629812) の必須CIと `audit` 成功。 |
-| 本番Pages/Worker公開判定・公開後audit | 未実施 | `pages-verified/state.json` の正常本番Pages SHAは `547022c3419a6b8217f73f0f356c9c906d04c882`。そこから候補への累積差分116ファイル中、配布対象アプリ変更は37件、`worker/`・`wrangler*`変更は0件。通常公開先はPagesのみ。mainの `workflow_dispatch` を `publish=true`、`publication_target=pages`、`production_validation=reuse` で起動する操作が必要。現在のGitHub接続にはdispatch操作がなく、ローカル`gh`も認証されていないため未実行。 |
-| Actionsの配布候補 | 成功 | main runのitch単一HTML候補artifactは生成済み。次の候補CIで同一成果物を改めて生成しartifact ID/digestを追記する。itch.ioへのアップロード・公開設定変更はしていない。 |
-| 本人のiPhone Safari/PWA/PC/itch.io確認 | 未確認 | 下記18項目はすべて未確認。本人の結果を受けて項目別に更新する。 |
+| 日英辞書・言語選択の限定検証 | 成功 | `node tests/i18n-static-analysis.test.mjs` 14/14、`python3 tests/test_browser_regressions_selection.py` 20/20、`git diff --check` 成功。辞書は各724メッセージキー・43役ID。 |
+| 関連UI・オンライン・PWA・itch検証 | 成功 | 候補Actions run [46273542948](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46273542948) の `verify` で `npm test` 1684/1684（失敗0）。Chromium/WebKit全4群、日英混在オンライン、PWAオフライン、Pages/itch成果物、itch ZIPスモーク検査が成功。 |
+| build・型検査・itch候補 | 成功 | 同runで `npm run build`、`npm run typecheck`、`npm run typecheck:worker`、本番API endpoint指定の`npm run build:itch`と単一HTML packageが成功。配布候補Artifact欄にID・digestを記録。 |
+| 候補SHAの必須CI・最終audit | 成功 | SHA `e85eaf13832965570aba9dc90980c091447f9c96`、[run 46273542948](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46273542948)。`verify`、`docs-check`、`local-online`、Chromium/WebKitのBrowser UI全4群、isolation browser両engine、`audit`が成功。両engineのitch iframe検査でストレージ拒否時の英語起動、日英切替、CPU対局、中断せず対局中に言語を切り替える操作が成功。`publish`はpush eventなのでskip。 |
+| main統合・同一SHA CI・最終audit | 成功 | mainを `70f6f9621767d146ba8cffa129cc600cd148d176` から候補SHAへfast-forward。統合SHA `e85eaf13832965570aba9dc90980c091447f9c96`、[run 46274680075](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46274680075)の必須CI・Browser UI全4群・最終`audit`が成功。`publish`はpush eventなのでskip。 |
+| 本番Pages/Worker公開判定・公開後audit | 未実施 | `pages-verified/state.json` の正常本番Pages SHAは `547022c3419a6b8217f73f0f356c9c906d04c882`。そこから候補への累積差分116ファイル中、配布対象アプリ変更は37件、`worker/`・`wrangler*`変更は0件。通常公開対象はPagesのみでWorkerは不要。mainの`workflow_dispatch`を`publish=true`、`publication_target=pages`、`production_validation=reuse`で実行する必要があるが、現在のGitHub接続にActions dispatch書き込み操作がなく、ローカル`gh`も認証されていないため公開未実施。公開後auditも未実施。 |
+| itch.io配布候補 | 生成済み・未公開 | run [46273542948](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46273542948) の単一HTML・ZIP artifactを下記に記録。ローカル保存方式を使わないクロスOrigin sandbox iframeでも切替が成功。itch.ioへのアップロード・公開設定変更はしていない。 |
+| 本人のiPhone Safari/PWA/PC/itch.io確認 | 未確認 | 下記18項目はすべて未確認。自動検証の結果を本人の実機確認へ流用せず、本人の結果を受けて項目別に更新する。 |
+
+### Actionsの配布候補
+
+候補SHA `e85eaf13832965570aba9dc90980c091447f9c96` のartifact。リンク先runのArtifactsタブから取得でき、期限は2027-02-27。
+
+| 配布物 | Artifact ID・名前 | サイズ | SHA-256 |
+| --- | --- | ---: | --- |
+| Pages候補 | `15315252365` `pages-dist-e85eaf13832965570aba9dc90980c091447f9c96-1` | 678,020 bytes | `2dd7fc9b05cb24aa6eaccf7a25114863979ae6d8a4609ca86f774480b3cf1b94` |
+| itch.io単一HTML | `15315506373` `itch-html5-e85eaf13832965570aba9dc90980c091447f9c96-1` | 124,088 bytes | `08afc36804d51b15f05395bae3a64057bfef015a42de3b147916240f0eb36ec9` |
+| itch.io ZIP | `15315511286` `itch-dist-e85eaf13832965570aba9dc90980c091447f9c96-1` | 657,579 bytes | `853538a3ed55d045c42e1965576d553a94edc3b6084c0a542655445fb0c916e4` |
 
 ### 検証中に見つかった失敗と修正
 
@@ -31,7 +41,8 @@
 | `46266143333` | 短い高さの横向き画面で新しい言語選択が既存のメニュー領域を押し広げる回帰を検出。メニュー内の短い画面向けCSSを調整し、`46266599841` とmain run `46267634905` が成功した。 |
 | `46269256310` / `46269962875` | 既存の卓の変形牌が卓の内側境界へ達するため、`scrollWidth` が境界幅分だけ`clientWidth`を超えることを検出。390pxで2px、1280pxで左右の境界合計4pxだった。最終テストはその卓要素に限りCSS境界幅までを許容し、卓外枠、document幅、ボタン全件のviewport内判定は引き続き厳密に確認する。 |
 | `46270330820` / `46271629812` | 候補・mainのChromium/WebKit全群と最終auditが成功。後続レビューで、itch smokeがゲームのiframe動作は確認しても、iframe内の言語変更・ストレージ拒否を確認していないと分かったため、`tests/browser-itch-package.py` に追加検査を入れ、次の候補SHAで再実行する。 |
-| `46273170996` | 追加したiframeシナリオが両engineで実行され、製品側のメニュー表示は辞書どおり `New offline match` だったが、テストが `New Game` を期待して失敗。期待値の文字列だけを正し、検証範囲・閾値は維持して再実行する。 |
+| `46273170996` | 追加したiframeシナリオが両engineで実行され、製品側のメニュー表示は辞書どおり `New offline match` だったが、テストが `New Game` を期待して失敗。期待値だけを製品辞書に合わせた候補 `e85eaf1` ではrun `46273542948` が成功し、検査範囲・閾値は維持された。 |
+| `46273542948` / `46274680075` | 候補と同一SHA mainの必須CI・auditが成功。Chromium/WebKit全4群とitch iframeケースを両runで確認した。 |
 
 通常sandbox内の `npm test` は子プロセス起動権限の `EPERM` により一部失敗したため、テスト条件は変えずに許可された実行環境で再実行し1684/1684成功を確認した。ChromiumをこのCodex Cloud内で直接起動する再試行は行わず、AGENTS.mdに従ってActionsのChromium/WebKitを使った。
 
