@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { environmentStorageKey } from '../environment.ts';
 import {
   ONLINE_WS_PROTOCOL,
@@ -52,49 +53,49 @@ const GAME_STATE_CONFIRMATION_GRACE_MS = 250;
 const ROOM_CODE_PATTERN = /^[A-HJ-NP-Z2-9]{6}$/u;
 const SEAT_NAMES = ['東', '南', '西', '北'] as const;
 const roomErrorMessages: Record<string, string> = {
-  invalid_display_name: 'プレイヤー名を1〜24文字で入力してください。',
-  invalid_room_code: 'ルームコードを確認してください。',
-  room_not_found: 'そのルームコードは見つかりません。',
-  room_expired: 'ルームの有効期限が切れています。',
-  room_closed: 'このルームは終了しました。',
-  room_finalized: '座席確定後は新しい参加者を受け付けていません。',
-  room_full: 'このルームは満席です。',
-  unauthorized: '認証に失敗しました。セッションを確認してください。',
-  rate_limited: '通信が集中したため、操作を受け付けられませんでした。しばらくしてから再試行してください。',
+  invalid_display_name: t('errors.http.invalid_display_name'),
+  invalid_room_code: t('errors.http.invalid_room_code'),
+  room_not_found: t('errors.http.room_not_found'),
+  room_expired: t('errors.http.room_expired'),
+  room_closed: t('errors.http.room_closed'),
+  room_finalized: t('errors.http.room_finalized'),
+  room_full: t('errors.http.room_full'),
+  unauthorized: t('errors.http.unauthorized'),
+  rate_limited: t('errors.http.rate_limited'),
 };
 const socketErrorMessages: Record<string, string> = {
-  invalid_message: 'サーバーが操作内容を確認できませんでした。',
-  invalid_json: '送信内容を読み取れませんでした。',
-  message_too_large: '送信内容が大きすぎます。',
-  rate_limited: '通信が集中したため、操作を受け付けられませんでした。しばらくしてから再試行してください。',
-  request_id_reused: '操作IDが重複しました。状態を更新してから操作してください。',
-  revision_conflict: 'ルーム状態が更新されました。最新状態を確認して、もう一度操作してください。',
-  not_host: 'この操作はホストだけが行えます。',
-  room_finalized: '現在の対局状態では準備状態を変更できません。',
-  game_not_ended: '対局終了後に再戦準備へ進めます。',
-  already_finalized: '座席はすでに確定しています。',
-  no_participants: '座席確定には人間の参加者が必要です。',
-  player_disconnected: '接続中の人間プレイヤーがそろっていません。',
-  players_not_ready: 'すべての人間プレイヤーが準備完了していません。',
-  stale_connection: '古い接続から操作が届きました。再接続してください。',
-  room_closed: 'このルームは終了しました。',
-  unauthorized: '参加者を認証できませんでした。',
-  already_started: 'このルームの対局はすでに開始しています。',
-  game_not_started: 'オンライン対局はまだ開始していません。',
-  game_not_playing: 'この局ではその操作を行えません。',
-  round_not_ended: '局が終了してから次局へ進んでください。',
-  round_not_available: '次局へ進めません。',
-  not_your_turn: 'あなたの手番ではありません。',
-  invalid_action: 'その操作は現在できません。',
-  invalid_option: 'その選択肢は現在使えません。',
-  invalid_riichi: 'その牌ではリーチできません。',
-  invalid_tsumo: '現在ツモ和了できません。',
-  invalid_kyuushu_kyuuhai: '現在九種九牌を宣言できません。',
-  decision_pending: 'ロン・鳴きの回答を確定してから操作してください。',
-  stale_decision: '判断窓が更新されました。最新状態を確認してください。',
-  already_responded: 'この判断にはすでに回答しています。',
-  not_eligible: 'この判断の対象ではありません。',
-  game_in_progress: '対局中はルームを終了できません。',
+  invalid_message: t('errors.socket.invalid_message'),
+  invalid_json: t('errors.socket.invalid_json'),
+  message_too_large: t('errors.socket.message_too_large'),
+  rate_limited: t('errors.socket.rate_limited'),
+  request_id_reused: t('errors.socket.request_id_reused'),
+  revision_conflict: t('errors.socket.revision_conflict'),
+  not_host: t('errors.socket.not_host'),
+  room_finalized: t('errors.socket.room_finalized'),
+  game_not_ended: t('errors.socket.game_not_ended'),
+  already_finalized: t('errors.socket.already_finalized'),
+  no_participants: t('errors.socket.no_participants'),
+  player_disconnected: t('errors.socket.player_disconnected'),
+  players_not_ready: t('errors.socket.players_not_ready'),
+  stale_connection: t('errors.socket.stale_connection'),
+  room_closed: t('errors.socket.room_closed'),
+  unauthorized: t('errors.socket.unauthorized'),
+  already_started: t('errors.socket.already_started'),
+  game_not_started: t('errors.socket.game_not_started'),
+  game_not_playing: t('errors.socket.game_not_playing'),
+  round_not_ended: t('errors.socket.round_not_ended'),
+  round_not_available: t('errors.socket.round_not_available'),
+  not_your_turn: t('errors.socket.not_your_turn'),
+  invalid_action: t('errors.socket.invalid_action'),
+  invalid_option: t('errors.socket.invalid_option'),
+  invalid_riichi: t('errors.socket.invalid_riichi'),
+  invalid_tsumo: t('errors.socket.invalid_tsumo'),
+  invalid_kyuushu_kyuuhai: t('errors.socket.invalid_kyuushu_kyuuhai'),
+  decision_pending: t('errors.socket.decision_pending'),
+  stale_decision: t('errors.socket.stale_decision'),
+  already_responded: t('errors.socket.already_responded'),
+  not_eligible: t('errors.socket.not_eligible'),
+  game_in_progress: t('errors.socket.game_in_progress'),
 };
 
 class RoomApiError extends Error {
@@ -331,9 +332,9 @@ export class OnlineWaitingRoom {
     this.updateFormAvailability();
   }
 
-  private setConnection(message: string): void {
+  private setConnection(message: string, state: 'connected' | 'notice' = 'notice'): void {
     this.connection.textContent = message;
-    this.connection.hidden = message === '接続中';
+    this.connection.hidden = state === 'connected';
   }
 
   private openEntryDialog(dialog: HTMLDialogElement, closeButton: HTMLButtonElement): void {
@@ -543,7 +544,7 @@ export class OnlineWaitingRoom {
     diagnosticLog.record('INFO', this.reconnectAttempt > 0 ? 'reconnect_started' : 'websocket_connect_started', { connectionGeneration: generation, attempt: this.reconnectAttempt });
     this.closeSocket(false);
     this.reconnectButton.hidden = true;
-    this.setConnection('接続しています…');
+    this.setConnection(t('online.connection.connecting'));
     this.renderControls();
     const task = this.establishConnection(session, generation);
     this.connectionPromise = task;
@@ -573,7 +574,7 @@ export class OnlineWaitingRoom {
           if (this.isCurrentSocket(socket, generation)) this.reconnectAttempt = 0;
         }, 30_000);
         this.reconnectButton.hidden = true;
-        this.setConnection('接続しました。ルーム状態を同期しています…');
+        this.setConnection(t('online.connection.syncing'));
         this.onGameMessage({ type: 'game-connection-state', ready: false, message: '対局状態を同期しています。' });
         if (this.pendingGameAction?.resultReceived) {
           if (this.pendingGameAction.syncAttempts < 2) this.armPendingGameStateConfirmation(this.pendingGameAction, 'reconnected_action_confirmation');
@@ -596,7 +597,7 @@ export class OnlineWaitingRoom {
         if (event.code === 4001) {
           this.automaticReconnectAllowed = false;
           this.reconnectButton.hidden = false;
-          this.setConnection('別の接続に切り替わりました。必要なら再接続してください。');
+          this.setConnection(t('online.connection.replaced'));
           this.renderControls();
           return;
         }
@@ -608,14 +609,14 @@ export class OnlineWaitingRoom {
           this.finishSession('ルームを退出しました。');
           return;
         }
-        this.setConnection('接続が切れました。自動再接続を試みています…');
+        this.setConnection(t('online.connection.disconnected'));
         this.renderControls();
         this.scheduleReconnect();
       });
       socket.addEventListener('error', () => {
         diagnosticLog.record('ERROR', 'websocket_error', { connectionGeneration: generation });
         if (this.isCurrentSocket(socket, generation)) {
-          this.setConnection('接続に問題があります。再接続を試みています…');
+          this.setConnection(t('online.connection.retrying'));
           this.onGameMessage({ type: 'game-connection-state', ready: false, message: '対局サーバーとの接続に問題があります。再接続しています…' });
         }
       });
@@ -652,7 +653,7 @@ export class OnlineWaitingRoom {
       if (this.stateSyncPending) diagnosticLog.record('INFO', 'room_state_sync_response_received', { revision: roomState.revision });
       this.stateSyncPending = false;
       diagnosticLog.record('INFO', 'room_state_updated', { revision: roomState.revision });
-      this.setConnection('接続中');
+      this.setConnection(t('online.connection.connected'), 'connected');
       this.renderState(roomState);
       if (roomState.rematchWaiting) {
         this.gameActive = false;
@@ -973,7 +974,7 @@ export class OnlineWaitingRoom {
       pending.sentGeneration = null;
       this.onGameMessage({ type: 'game-connection-state', ready: false, message: '送信結果を確認できないため、同じ操作IDで再接続しています…' });
       this.setError('送信結果を確認できません。同じ操作IDで再接続して確認しています。');
-      this.setConnection('操作を確認できません。再接続しています…');
+      this.setConnection(t('online.connection.action_unconfirmed'));
       this.closeSocket();
       this.renderControls();
       this.scheduleReconnect();
@@ -1044,7 +1045,7 @@ export class OnlineWaitingRoom {
     this.onGameMessage({ type: 'game-connection-state', ready: false, message: '対局状態を同期しています。操作結果を確認するまでお待ちください。' });
     if (!socket || socket.readyState !== WebSocket.OPEN) {
       this.onGameMessage({ type: 'game-connection-state', ready: false, message: '対局状態を取得できません。再接続しています…' });
-      this.setConnection('対局状態を取得できません。再接続しています…');
+      this.setConnection(t('online.connection.game_unavailable'));
       this.closeSocket();
       this.scheduleReconnect();
       return;
@@ -1058,7 +1059,7 @@ export class OnlineWaitingRoom {
       this.gameStateSyncPending = false;
       diagnosticLog.record('ERROR', 'game_state_sync_timeout', { source, durationMs: 8_000 });
       this.onGameMessage({ type: 'game-connection-state', ready: false, message: '対局状態を再取得できません。再接続しています…' });
-      this.setConnection('対局状態を再取得できません。再接続しています…');
+      this.setConnection(t('online.connection.game_refresh_unavailable'));
       this.closeSocket();
       this.renderControls();
       this.scheduleReconnect();
@@ -1069,7 +1070,7 @@ export class OnlineWaitingRoom {
       this.gameStateSyncPending = false;
       this.clearGameStateSyncTimer();
       this.onGameMessage({ type: 'game-connection-state', ready: false, message: '対局状態を取得できません。再接続しています…' });
-      this.setConnection('対局状態を取得できません。再接続しています…');
+      this.setConnection(t('online.connection.game_unavailable'));
       this.closeSocket();
       this.scheduleReconnect();
     }
@@ -1077,7 +1078,7 @@ export class OnlineWaitingRoom {
 
   private reconnectAfterStaleGameState(): void {
     this.onGameMessage({ type: 'game-connection-state', ready: false, message: '古い対局状態を受信しました。再接続して最新状態を取得しています…' });
-    this.setConnection('古い対局状態を受信しました。再接続しています…');
+    this.setConnection(t('online.connection.stale_game'));
     this.closeSocket();
     this.renderControls();
     this.scheduleReconnect();
@@ -1284,7 +1285,7 @@ export class OnlineWaitingRoom {
     this.socket = null;
     if (socket && socket.readyState < WebSocket.CLOSING) socket.close(1000, 'Waiting dialog closed');
     this.reconnectButton.hidden = true;
-    this.setConnection('待機画面を閉じました。席は保持されます。');
+    this.setConnection(t('online.connection.room_closed_view'));
   }
 
   private closeSocket(invalidate = true): void {
@@ -1331,7 +1332,7 @@ export class OnlineWaitingRoom {
       const socket = this.socket!;
       const generation = this.connectGeneration;
       try {
-        this.setConnection('復帰後のルーム状態を確認しています…');
+        this.setConnection(t('online.connection.resume_check'));
         diagnosticLog.record('INFO', 'room_state_sync_requested', { source: 'page_resume' });
         this.stateSyncPending = true;
         socket.send(JSON.stringify({ type: 'request-state' }));
@@ -1345,7 +1346,7 @@ export class OnlineWaitingRoom {
         this.stateSyncTimer = null;
         if (!this.isCurrentSocket(socket, generation)) return;
         diagnosticLog.record('ERROR', 'state_sync_timeout', { source: 'page_resume', durationMs: 8000 });
-        this.setConnection('接続状態を確認できません。再接続します…');
+        this.setConnection(t('online.connection.resume_reconnect'));
         this.closeSocket();
         this.renderControls();
         this.scheduleReconnect();

@@ -1,3 +1,4 @@
+import { formatNumber, t } from '../i18n/index.ts';
 import type { YakuId } from '../analysis/yaku.ts';
 import type { ScoreTier } from '../analysis/score.ts';
 import { yakuDisplayName } from './yaku-names.ts';
@@ -40,7 +41,7 @@ export function renderRoundWinSummary(container: HTMLElement, winners: readonly 
       text('span', `${winner.winnerName} ${winner.method === 'tsumo' ? 'ツモ' : 'ロン'}・`),
       text('span', scoreLabel, 'round-summary-value'),
       text('span', '・'),
-      text('span', `${winner.points.toLocaleString('ja-JP')}点`, 'round-summary-points'),
+      text('span', t('result.score.points', { points: formatNumber(winner.points) }), 'round-summary-points'),
     );
     section.append(resultLine);
     const yaku = winner.yaku.map(entry => {
