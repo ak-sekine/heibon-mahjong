@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import {
   describeConfirmedRules, loadLastGameRules, normalizeGameRules, saveLastGameRules,
   type GameRules, type RulesStorage,
@@ -17,7 +18,7 @@ export class RulePreferences {
   }
 }
 
-export function renderRulesList(root: HTMLElement, rules: unknown, label = '現在のルール'): void {
+export function renderRulesList(root: HTMLElement, rules: unknown, label = t('rules.confirmed.current')): void {
   root.replaceChildren();
   const list = document.createElement('dl');
   list.className = 'confirmed-rules-list';
@@ -50,11 +51,11 @@ export class RuleEditor {
     this.formatOptions = document.createElement('fieldset');
     this.formatOptions.className = 'match-format-options';
     const legend = document.createElement('legend');
-    legend.textContent = '対局形式';
+    legend.textContent = t('rules.editor.matchFormat');
     this.formatOptions.append(legend);
     for (const [value, text] of [
-      ['tonpu', '東風戦（東1局〜東4局）'],
-      ['tonnan', '半荘戦（東場・南場）'],
+      ['tonpu', t('rules.format.tonpu')],
+      ['tonnan', t('rules.format.tonnan')],
     ]) {
       const label = document.createElement('label');
       const input = document.createElement('input');
@@ -73,12 +74,12 @@ export class RuleEditor {
     this.difficultyOptions = document.createElement('fieldset');
     this.difficultyOptions.className = 'cpu-difficulty-options';
     const difficultyLegend = document.createElement('legend');
-    difficultyLegend.textContent = 'CPUの強さ（全CPU共通）';
+    difficultyLegend.textContent = t('rules.editor.cpuDifficulty');
     this.difficultyOptions.append(difficultyLegend);
     for (const [value, title] of [
-      ['beginner', '初級'],
-      ['standard', '標準'],
-      ['advanced', '上級'],
+      ['beginner', t('rules.difficulty.beginner')],
+      ['standard', t('rules.difficulty.standard')],
+      ['advanced', t('rules.difficulty.advanced')],
     ] as const) {
       const label = document.createElement('label');
       const input = document.createElement('input');
@@ -92,26 +93,26 @@ export class RuleEditor {
     this.optionalRules = document.createElement('fieldset');
     this.optionalRules.className = 'optional-rule-options';
     const optionalLegend = document.createElement('legend');
-    optionalLegend.textContent = 'ローカルルール';
+    optionalLegend.textContent = t('rules.editor.optional');
     this.optionalRules.append(optionalLegend);
     const options = [
-      ['redDora', '赤ドラ', '赤5牌を使用し、ドラとして数えます'],
-      ['kuitan', '喰いタン', '副露した断么九を役として認めます'],
-      ['uraDora', '裏ドラ', 'リーチ和了時に裏ドラを数えます'],
-      ['ippatsu', '一発', '成立条件を満たす一発を役として数えます'],
-      ['kanDora', 'カンドラ', '槓成立時に表ドラと槓裏ドラを追加します'],
-      ['dealerTenpaiRenchan', '親テンパイ連荘', '通常流局で親がテンパイなら親を維持します'],
-      ['kyuushuKyuuhai', '九種九牌', '第一ツモ時の宣言による途中流局を認めます'],
-      ['fourWinds', '四風連打', '4人の第一打が同じ風牌なら途中流局します'],
-      ['fourRiichi', '四家立直', '4人全員がリーチしたら途中流局します'],
-      ['fourKans', '四開槓', '複数人の合計4回のカンで途中流局します'],
-      ['agariYame', 'アガリやめ', '最終局で親が和了し、精算後に単独トップなら終了します'],
-      ['tenpaiYame', 'テンパイやめ', '最終局で親テンパイ連荘となり、精算後に単独トップなら終了します'],
-      ['doubleYakuman', '特殊形ダブル役満', '四暗刻単騎・国士無双十三面待ち・純正九蓮宝燈・大四喜を2倍役満にします'],
-      ['renhou', '人和', '子の第一自摸前、局内に鳴きがない有効ロンを固定満貫にします'],
-      ['pao', 'パオ', '大三元・大四喜・四槓子の責任払いを適用します'],
-      ['multipleRon', '複数ロン', '複数人が宣言したロンをすべて認めます（OFFでは下家優先の頭ハネ）'],
-      ['tripleRonAbortiveDraw', '三家和流局', '同じロン機会に3人全員がロン宣言した場合、点数移動なしで途中流局します'],
+      ['redDora', t('rules.options.redDora.label'), t('rules.options.redDora.description')],
+      ['kuitan', t('rules.options.kuitan.label'), t('rules.options.kuitan.description')],
+      ['uraDora', t('rules.options.uraDora.label'), t('rules.options.uraDora.description')],
+      ['ippatsu', t('rules.options.ippatsu.label'), t('rules.options.ippatsu.description')],
+      ['kanDora', t('rules.options.kanDora.label'), t('rules.options.kanDora.description')],
+      ['dealerTenpaiRenchan', t('rules.options.dealerTenpaiRenchan.label'), t('rules.options.dealerTenpaiRenchan.description')],
+      ['kyuushuKyuuhai', t('rules.options.kyuushuKyuuhai.label'), t('rules.options.kyuushuKyuuhai.description')],
+      ['fourWinds', t('rules.options.fourWinds.label'), t('rules.options.fourWinds.description')],
+      ['fourRiichi', t('rules.options.fourRiichi.label'), t('rules.options.fourRiichi.description')],
+      ['fourKans', t('rules.options.fourKans.label'), t('rules.options.fourKans.description')],
+      ['agariYame', t('rules.options.agariYame.label'), t('rules.options.agariYame.description')],
+      ['tenpaiYame', t('rules.options.tenpaiYame.label'), t('rules.options.tenpaiYame.description')],
+      ['doubleYakuman', t('rules.options.doubleYakuman.label'), t('rules.options.doubleYakuman.description')],
+      ['renhou', t('rules.options.renhou.label'), t('rules.options.renhou.description')],
+      ['pao', t('rules.options.pao.label'), t('rules.options.pao.description')],
+      ['multipleRon', t('rules.options.multipleRon.label'), t('rules.options.multipleRon.description')],
+      ['tripleRonAbortiveDraw', t('rules.options.tripleRonAbortiveDraw.label'), t('rules.options.tripleRonAbortiveDraw.description')],
     ] as const;
     for (const [key, title, hint] of options) {
       const label = document.createElement('label');
@@ -132,7 +133,7 @@ export class RuleEditor {
     const fixedSection = document.createElement('section');
     fixedSection.className = 'rule-settings-fixed';
     const heading = document.createElement('h3');
-    heading.textContent = 'その他の固定ルール';
+    heading.textContent = t('rules.editor.fixed');
     this.fixedRules = document.createElement('div');
     this.fixedRules.className = 'rule-settings-fixed-list';
     fixedSection.append(heading, this.fixedRules);
@@ -162,7 +163,8 @@ export class RuleEditor {
   }
   private renderFixedRules(rules: GameRules): void {
     if (!this.fixedRules) return;
-    const rows = describeConfirmedRules(rules).filter(entry => !['対局形式', 'CPUの強さ', '赤ドラ', '喰いタン', '裏ドラ', '一発', 'カンドラ', '親テンパイ連荘', '九種九牌', '四風連打', '四家立直', '四開槓', 'アガリやめ', 'テンパイやめ', '特殊形ダブル役満', '人和', 'パオ', '複数ロン', '三家和流局'].includes(entry.label));
+    const editable = new Set(['matchFormat', 'cpuDifficulty', 'redDora', 'kuitan', 'uraDora', 'ippatsu', 'kanDora', 'dealerTenpaiRenchan', 'kyuushuKyuuhai', 'fourWinds', 'fourRiichi', 'fourKans', 'agariYame', 'tenpaiYame', 'doubleYakuman', 'renhou', 'pao', 'multipleRon', 'tripleRonAbortiveDraw']);
+    const rows = describeConfirmedRules(rules).filter(entry => !editable.has(entry.id));
     const list = document.createElement('dl');
     list.className = 'confirmed-rules-list';
     for (const entry of rows) {
@@ -182,10 +184,10 @@ export function openReadOnlyRules(trigger: HTMLButtonElement, rules: unknown, so
   if (dialog.open) return;
   const title = document.querySelector<HTMLElement>('#online-rules-readonly-label')!;
   title.textContent = source === 'offline'
-    ? '読み取り専用：現在の対局開始時に確定したルール'
-    : '読み取り専用：ホストがルーム作成時に確定したルール';
+    ? t('rules.readonly.offline')
+    : t('rules.readonly.online');
   const list = document.querySelector<HTMLElement>('#online-rules-list')!;
-  renderRulesList(list, rules, source === 'offline' ? '現在の対局で確定したルール' : 'サーバーで確定したルール');
+  renderRulesList(list, rules, source === 'offline' ? t('rules.accessibility.offline') : t('rules.accessibility.online'));
   const close = document.querySelector<HTMLButtonElement>('#online-rules-close')!;
   close.onclick = () => dialog.close();
   const focusTarget = source === 'offline'

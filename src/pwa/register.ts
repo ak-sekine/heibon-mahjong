@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 /**
  * PWA registration is kept outside game state and runs only for the real production
  * application, not the test/kan pages or local development server.
@@ -25,16 +26,16 @@ export function registerPwa(): void {
       notice.setAttribute('aria-live', 'polite');
       noticeText = document.createElement('p');
       noticeText.id = 'pwa-update-status';
-      noticeText.textContent = '新しいバージョンがあります。対局の区切りで更新してください。';
+      noticeText.textContent = t('pwa.update.notice');
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'ui-button ui-button--a';
-      button.textContent = '更新あり';
+      button.textContent = t('pwa.update.available');
       button.setAttribute('aria-describedby', 'pwa-update-status');
       button.addEventListener('click', () => {
         const waiting = registration.waiting;
         if (!waiting) return;
-        if (!window.confirm('更新すると現在の画面が再読み込みされ、進行中の対局は終了します。更新しますか？')) return;
+        if (!window.confirm(t('pwa.update.confirm'))) return;
         reloadRequested = true;
         waiting.postMessage({ type: 'ACTIVATE_UPDATE' });
       });
@@ -66,7 +67,7 @@ export function registerPwa(): void {
     navigator.serviceWorker.addEventListener('message', event => {
       if (event.source !== registration.waiting || event.data?.type !== 'UPDATE_BLOCKED') return;
       reloadRequested = false;
-      const message = '別のタブでも開かれています。ほかのタブを閉じてから更新してください。';
+      const message = t('pwa.update.otherTabs');
       if (noticeText) noticeText.textContent = message;
       window.alert(message);
     });

@@ -14,120 +14,120 @@
 <body>
 <main>
   <header class="app-header"><h1>Heibon Mahjong</h1><div class="main-menu-shell">
-    <button id="main-menu-toggle" class="main-menu-toggle" type="button" aria-label="メニューを開く" aria-expanded="false" aria-controls="main-menu-items">
+    <button id="main-menu-toggle" class="main-menu-toggle" type="button" aria-label="メニューを開く" aria-expanded="false" aria-controls="main-menu-items" data-i18n-aria-label="menu.accessibility.open">
       <span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>
     </button>
-    <nav id="main-menu-items" class="main-menu-items" aria-label="ゲームメニュー" hidden>
-      <button id="new-game" type="button" class="main-menu-item">オフラインで新規対局</button>
-      <button id="menu-offline-rules" type="button" aria-haspopup="dialog" aria-controls="online-rules-dialog" hidden class="main-menu-item">ルール確認</button>
-      <button id="river-test-open" type="button" hidden class="main-menu-item">河テスト</button>
-      <button id="online-create-open" type="button" aria-haspopup="dialog" aria-controls="online-create-dialog" class="main-menu-item">新しくルームを作る</button>
-      <button id="online-join-open" type="button" aria-haspopup="dialog" aria-controls="online-join-dialog" class="main-menu-item">ルームに参加する</button>
-      <button id="menu-room" type="button" aria-haspopup="dialog" aria-controls="online-dialog" hidden class="main-menu-item">ルーム操作</button>
-      <button id="menu-diagnostics" type="button" aria-haspopup="dialog" aria-controls="diagnostic-dialog" class="main-menu-item">診断ログ</button>
+    <nav id="main-menu-items" class="main-menu-items" aria-label="ゲームメニュー" hidden data-i18n-aria-label="menu.accessibility.navigation">
+      <button id="new-game" type="button" class="main-menu-item" data-i18n-text="menu.offline.new">オフラインで新規対局</button>
+      <button id="menu-offline-rules" type="button" aria-haspopup="dialog" aria-controls="online-rules-dialog" hidden class="main-menu-item" data-i18n-text="menu.offline.rules">ルール確認</button>
+      <button id="river-test-open" type="button" hidden class="main-menu-item" data-i18n-text="menu.river.test">河テスト</button>
+      <button id="online-create-open" type="button" aria-haspopup="dialog" aria-controls="online-create-dialog" class="main-menu-item" data-i18n-text="menu.online.create">新しくルームを作る</button>
+      <button id="online-join-open" type="button" aria-haspopup="dialog" aria-controls="online-join-dialog" class="main-menu-item" data-i18n-text="menu.online.join">ルームに参加する</button>
+      <button id="menu-room" type="button" aria-haspopup="dialog" aria-controls="online-dialog" hidden class="main-menu-item" data-i18n-text="menu.online.room">ルーム操作</button>
+      <button id="menu-diagnostics" type="button" aria-haspopup="dialog" aria-controls="diagnostic-dialog" class="main-menu-item" data-i18n-text="menu.diagnostics">診断ログ</button>
     </nav>
   </div></header>
   <dialog id="online-create-dialog" class="online-dialog online-form-dialog online-create-dialog" aria-labelledby="online-create-title">
-    <header class="online-dialog-header"><h2 id="online-create-title">新しくルームを作る</h2></header>
+    <header class="online-dialog-header"><h2 id="online-create-title" data-i18n-text="html.online-create-title.text">新しくルームを作る</h2></header>
     <form id="online-create-form" class="online-entry-form" novalidate>
       <div class="dialog-scroll-panel">
-        <div id="online-create-content" class="dialog-scroll-content" role="region" aria-label="ルーム設定">
+        <div id="online-create-content" class="dialog-scroll-content" role="region" aria-label="ルーム設定" data-i18n-aria-label="html.online-create-content.aria-label">
           <div class="online-create-fields">
-            <label for="online-create-name">プレイヤー名</label>
+            <label for="online-create-name" data-i18n-text="html.online-create-name.text">プレイヤー名</label>
             <input id="online-create-name" name="displayName" type="text" maxlength="24" autocomplete="nickname" aria-describedby="online-create-message" required>
-            <div id="online-create-rules-editor" class="rules-editor" aria-label="新しいルームのルール"></div>
+            <div id="online-create-rules-editor" class="rules-editor" aria-label="新しいルームのルール" data-i18n-aria-label="html.online-create-rules-editor.aria-label"></div>
             <p id="online-create-message" class="online-form-message" role="status" aria-live="polite" hidden></p>
           </div>
         </div>
         <div class="dialog-scroll-indicator" aria-hidden="true"><span></span></div>
       </div>
       <footer id="online-create-actions" class="new-game-actions">
-        <button id="online-create-cancel" type="button" class="ui-button ui-button--b">キャンセル</button>
-        <button id="online-create" type="submit" disabled class="ui-button ui-button--a">ルーム作成</button>
+        <button id="online-create-cancel" type="button" class="ui-button ui-button--b" data-i18n-text="html.online-create-cancel.text">キャンセル</button>
+        <button id="online-create" type="submit" disabled class="ui-button ui-button--a" data-i18n-text="html.online-create.text">ルーム作成</button>
       </footer>
     </form>
   </dialog>
   <dialog id="diagnostic-dialog" aria-labelledby="diagnostic-title">
-    <header class="diagnostic-header"><div><h2 id="diagnostic-title">診断ログ</h2><p id="diagnostic-count" aria-live="polite">0件</p><p id="diagnostic-build-info"></p></div><button id="diagnostic-close" type="button" class="ui-button ui-button--b">閉じる</button></header>
-    <section id="diagnostic-origin-info" aria-label="Origin診断情報"></section>
-    <div id="diagnostic-entries" tabindex="0" role="region" aria-label="診断ログ一覧"></div>
+    <header class="diagnostic-header"><div><h2 id="diagnostic-title" data-i18n-text="html.diagnostic-title.text">診断ログ</h2><p id="diagnostic-count" aria-live="polite" data-i18n-text="html.diagnostic-count.text">0件</p><p id="diagnostic-build-info"></p></div><button id="diagnostic-close" type="button" class="ui-button ui-button--b" data-i18n-text="html.diagnostic-close.text">閉じる</button></header>
+    <section id="diagnostic-origin-info" aria-label="Origin診断情報" data-i18n-aria-label="html.diagnostic-origin-info.aria-label"></section>
+    <div id="diagnostic-entries" tabindex="0" role="region" aria-label="診断ログ一覧" data-i18n-aria-label="html.diagnostic-entries.aria-label"></div>
     <p id="diagnostic-status" role="status" aria-live="polite"></p>
-    <footer class="diagnostic-footer"><button id="diagnostic-copy" type="button" class="ui-button ui-button--b">コピー</button><button id="diagnostic-clear" type="button" class="ui-button ui-button--d1">クリア</button></footer>
+    <footer class="diagnostic-footer"><button id="diagnostic-copy" type="button" class="ui-button ui-button--b" data-i18n-text="html.diagnostic-copy.text">コピー</button><button id="diagnostic-clear" type="button" class="ui-button ui-button--d1" data-i18n-text="html.diagnostic-clear.text">クリア</button></footer>
   </dialog>
   <dialog id="online-join-dialog" class="online-dialog online-form-dialog" aria-labelledby="online-join-title">
-    <header class="online-dialog-header"><h2 id="online-join-title">ルームに参加する</h2><button id="online-join-close" class="online-dialog-close ui-button ui-button--b" type="button" aria-label="ルーム参加を閉じる">閉じる</button></header>
+    <header class="online-dialog-header"><h2 id="online-join-title" data-i18n-text="html.online-join-title.text">ルームに参加する</h2><button id="online-join-close" class="online-dialog-close ui-button ui-button--b" type="button" aria-label="ルーム参加を閉じる" data-i18n-text="html.online-join-close.text" data-i18n-aria-label="html.online-join-close.aria-label">閉じる</button></header>
     <form id="online-join-form" class="online-entry-form" novalidate>
-      <label for="online-join-name">プレイヤー名</label>
+      <label for="online-join-name" data-i18n-text="html.online-join-name.text">プレイヤー名</label>
       <input id="online-join-name" name="displayName" type="text" maxlength="24" autocomplete="nickname" aria-describedby="online-join-message" required>
-      <label for="online-join-code">ルームコード</label>
+      <label for="online-join-code" data-i18n-text="html.online-join-code.text">ルームコード</label>
       <input id="online-join-code" name="roomCode" type="text" maxlength="6" pattern="[A-HJ-NP-Z2-9]{6}" autocapitalize="characters" autocomplete="off" aria-describedby="online-join-message" required>
       <p id="online-join-message" class="online-form-message" role="status" aria-live="polite" hidden></p>
-      <button id="online-join" type="submit" disabled class="ui-button ui-button--a">参加する</button>
+      <button id="online-join" type="submit" disabled class="ui-button ui-button--a" data-i18n-text="html.online-join.text">参加する</button>
     </form>
   </dialog>
   <dialog id="online-dialog" class="online-dialog" aria-labelledby="online-title">
-    <header class="online-dialog-header"><h2 id="online-title">オンライン待機</h2><button id="online-close" class="online-dialog-close online-waiting-operation ui-button ui-button--b" type="button" aria-label="オンライン待機を閉じる">閉じる</button></header>
+    <header class="online-dialog-header"><h2 id="online-title" data-i18n-text="html.online-title.text">オンライン待機</h2><button id="online-close" class="online-dialog-close online-waiting-operation ui-button ui-button--b" type="button" aria-label="オンライン待機を閉じる" data-i18n-text="html.online-close.text" data-i18n-aria-label="html.online-close.aria-label">閉じる</button></header>
     <p id="online-status" role="status" aria-live="polite" hidden></p>
-    <section id="online-room" aria-label="ルームの参加者" hidden>
+    <section id="online-room" aria-label="ルームの参加者" hidden data-i18n-aria-label="html.online-room.aria-label">
       <div id="online-room-content">
         <div class="online-room-info">
-          <p class="online-room-code-row"><span>ルームコード</span><strong id="online-room-code">—</strong><button id="online-copy-code" type="button" class="online-waiting-operation ui-button ui-button--b">コピー</button></p>
-          <p class="online-room-expiry-row">有効期限：<time id="online-room-expiry">—</time></p>
-          <div class="online-room-rule-row"><p id="online-room-format" class="online-room-expiry-row"></p><button id="online-confirm-rules" type="button" class="online-waiting-operation ui-button ui-button--b">ルール確認</button></div>
+          <p class="online-room-code-row"><span data-i18n-text="html.span.text">ルームコード</span><strong id="online-room-code">—</strong><button id="online-copy-code" type="button" class="online-waiting-operation ui-button ui-button--b" data-i18n-text="html.online-copy-code.text">コピー</button></p>
+          <p class="online-room-expiry-row" data-i18n-prefix="html.online-room-expiry.prefix">有効期限：<time id="online-room-expiry">—</time></p>
+          <div class="online-room-rule-row"><p id="online-room-format" class="online-room-expiry-row"></p><button id="online-confirm-rules" type="button" class="online-waiting-operation ui-button ui-button--b" data-i18n-text="html.online-confirm-rules.text">ルール確認</button></div>
         </div>
-        <p id="online-connection" role="status" aria-live="polite" hidden>接続状態を確認しています。</p>
-        <ol id="online-seats" aria-label="参加者とCPUの一覧"></ol>
-        <p id="online-finalized-message" role="status" hidden>座席が確定しました。ホストはオンライン対局を開始できます。</p>
+        <p id="online-connection" role="status" aria-live="polite" hidden data-i18n-text="html.online-connection.text">接続状態を確認しています。</p>
+        <ol id="online-seats" aria-label="参加者とCPUの一覧" data-i18n-aria-label="html.online-seats.aria-label"></ol>
+        <p id="online-finalized-message" role="status" hidden data-i18n-text="html.online-finalized-message.text">座席が確定しました。ホストはオンライン対局を開始できます。</p>
         <p id="online-error" role="alert" hidden></p>
       </div>
-      <div id="online-actions" aria-label="待機ルームの操作">
-        <button id="online-ready" type="button" hidden class="ui-button ui-button--a">準備完了</button>
-        <button id="online-finalize" type="button" hidden class="ui-button ui-button--a">席を確定</button>
-        <button id="online-start-game" type="button" hidden class="ui-button ui-button--a">対局開始</button>
-        <button id="online-reconnect" type="button" hidden class="ui-button ui-button--a">再接続</button>
-        <button id="online-leave" type="button" hidden class="ui-button ui-button--d1">ルームを退出</button>
+      <div id="online-actions" aria-label="待機ルームの操作" data-i18n-aria-label="html.online-actions.aria-label">
+        <button id="online-ready" type="button" hidden class="ui-button ui-button--a" data-i18n-text="html.online-ready.text">準備完了</button>
+        <button id="online-finalize" type="button" hidden class="ui-button ui-button--a" data-i18n-text="html.online-finalize.text">席を確定</button>
+        <button id="online-start-game" type="button" hidden class="ui-button ui-button--a" data-i18n-text="html.online-start-game.text">対局開始</button>
+        <button id="online-reconnect" type="button" hidden class="ui-button ui-button--a" data-i18n-text="html.online-reconnect.text">再接続</button>
+        <button id="online-leave" type="button" hidden class="ui-button ui-button--d1" data-i18n-text="html.online-leave.text">ルームを退出</button>
       </div>
     </section>
   </dialog>
   <p id="online-exit-notice" class="app-notice" role="status" aria-live="polite" hidden></p>
   <section id="app-idle" class="app-idle" role="status" aria-live="polite" hidden>
-    <h2>対局待機中</h2>
-    <p>メニューから対局を開始してください</p>
+    <h2 data-i18n-text="html.h2.text">対局待機中</h2>
+    <p data-i18n-text="html.p.text">メニューから対局を開始してください</p>
   </section>
-  <section id="online-match" aria-label="オンライン対局" hidden>
+  <section id="online-match" aria-label="オンライン対局" hidden data-i18n-aria-label="html.online-match.aria-label">
     <div id="online-score-strip-host"></div>
-    <section id="online-table" class="online-table" aria-label="オンライン四人麻雀卓">
+    <section id="online-table" class="online-table" aria-label="オンライン四人麻雀卓" data-i18n-aria-label="html.online-table.aria-label">
       <section class="online-seat online-seat-top" data-online-seat="top"><div class="online-concealed-hand" data-online-hand="top" role="img"></div><div class="online-open-melds" data-online-melds="top"></div></section>
       <section class="online-seat online-seat-right" data-online-seat="right"><div class="online-concealed-hand" data-online-hand="right" role="img"></div><div class="online-open-melds" data-online-melds="right"></div></section>
       <section class="online-seat online-seat-left" data-online-seat="left"><div class="online-concealed-hand" data-online-hand="left" role="img"></div><div class="online-open-melds" data-online-melds="left"></div></section>
-      <section class="online-rivers" data-online-rivers aria-label="4人の河">
+      <section class="online-rivers" data-online-rivers aria-label="4人の河" data-i18n-aria-label="html.online-rivers.aria-label">
         <div class="online-river online-river-top" data-online-river="top"></div>
         <div class="online-river online-river-right" data-online-river="right"></div>
         <div class="online-river online-river-bottom" data-online-river="bottom"></div>
         <div class="online-river online-river-left" data-online-river="left"></div>
         <div id="online-table-info-host"></div>
       </section>
-      <section class="online-seat online-seat-bottom" data-online-seat="bottom"><div class="online-concealed-hand" data-online-hand="bottom" hidden></div><div class="online-open-melds" data-online-melds="bottom"></div><ul id="online-player-hand" aria-label="自分の手牌"></ul></section>
+      <section class="online-seat online-seat-bottom" data-online-seat="bottom"><div class="online-concealed-hand" data-online-hand="bottom" hidden></div><div class="online-open-melds" data-online-melds="bottom"></div><ul id="online-player-hand" aria-label="自分の手牌" data-i18n-aria-label="html.online-player-hand.aria-label"></ul></section>
     </section>
     <section id="online-round-result" aria-live="polite" hidden></section>
     <div id="online-action-panel-host"></div>
   </section>
   <div id="local-game-layout">
     <div id="local-score-strip-host"></div>
-    <section id="local-table" class="table" aria-label="4人麻雀卓">
-      <section class="seat seat-top" data-player-id="2" aria-label="CPU2の席"><div class="concealed-hand" data-player-id="2" role="img"></div><div class="open-melds" data-player-id="2"></div></section>
-      <section class="seat seat-right" data-player-id="1" aria-label="CPU1の席"><div class="concealed-hand" data-player-id="1" role="img"></div><div class="open-melds" data-player-id="1"></div></section>
-      <section class="seat seat-left" data-player-id="3" aria-label="CPU3の席"><div class="concealed-hand" data-player-id="3" role="img"></div><div class="open-melds" data-player-id="3"></div></section>
-      <section class="rivers" aria-label="4人の河">
-        <div class="river river-top" data-player-id="2" aria-label="CPU2の河"></div>
-        <div class="river river-right" data-player-id="1" aria-label="CPU1の河"></div>
-        <div class="river river-bottom" data-player-id="0" aria-label="自分の河"></div>
-        <div class="river river-left" data-player-id="3" aria-label="CPU3の河"></div>
+    <section id="local-table" class="table" aria-label="4人麻雀卓" data-i18n-aria-label="html.local-table.aria-label">
+      <section class="seat seat-top" data-player-id="2" aria-label="CPU2の席" data-i18n-aria-label="html.seat.aria-label"><div class="concealed-hand" data-player-id="2" role="img"></div><div class="open-melds" data-player-id="2"></div></section>
+      <section class="seat seat-right" data-player-id="1" aria-label="CPU1の席" data-i18n-aria-label="html.seat.aria-label.2"><div class="concealed-hand" data-player-id="1" role="img"></div><div class="open-melds" data-player-id="1"></div></section>
+      <section class="seat seat-left" data-player-id="3" aria-label="CPU3の席" data-i18n-aria-label="html.seat.aria-label.3"><div class="concealed-hand" data-player-id="3" role="img"></div><div class="open-melds" data-player-id="3"></div></section>
+      <section class="rivers" aria-label="4人の河" data-i18n-aria-label="html.rivers.aria-label">
+        <div class="river river-top" data-player-id="2" aria-label="CPU2の河" data-i18n-aria-label="html.river.aria-label"></div>
+        <div class="river river-right" data-player-id="1" aria-label="CPU1の河" data-i18n-aria-label="html.river.aria-label.2"></div>
+        <div class="river river-bottom" data-player-id="0" aria-label="自分の河" data-i18n-aria-label="html.river.aria-label.3"></div>
+        <div class="river river-left" data-player-id="3" aria-label="CPU3の河" data-i18n-aria-label="html.river.aria-label.4"></div>
         <div id="local-table-info-host"></div>
       </section>
-      <section class="seat seat-bottom" data-player-id="0" aria-label="自分の席"><div class="open-melds" data-player-id="0"></div><ul id="player-hand" aria-label="自分の手牌"></ul></section>
+      <section class="seat seat-bottom" data-player-id="0" aria-label="自分の席" data-i18n-aria-label="html.seat.aria-label.4"><div class="open-melds" data-player-id="0"></div><ul id="player-hand" aria-label="自分の手牌" data-i18n-aria-label="html.player-hand.aria-label"></ul></section>
     </section>
-    <section id="round-result-summary" aria-label="局結果の概要" aria-live="polite" hidden></section>
+    <section id="round-result-summary" aria-label="局結果の概要" aria-live="polite" hidden data-i18n-aria-label="html.round-result-summary.aria-label"></section>
     <div id="local-action-panel-host"></div>
   </div>
   <template id="score-strip-template">
@@ -141,92 +141,92 @@
   <template id="table-info-template">
     <div class="center-info">
       <div class="round-summary"><div class="round-label" data-table-info-part="round"></div><div class="wall-count" data-table-info-part="wall" role="status" aria-live="polite"></div></div>
-      <section class="dora-area" aria-label="ドラ表示">
-        <div class="dora-indicators" data-table-info-part="dora" role="group" aria-label="ドラ表示牌と対応するドラ牌種"></div>
+      <section class="dora-area" aria-label="ドラ表示" data-i18n-aria-label="html.dora-area.aria-label">
+        <div class="dora-indicators" data-table-info-part="dora" role="group" aria-label="ドラ表示牌と対応するドラ牌種" data-i18n-aria-label="html.dora-indicators.aria-label"></div>
       </section>
       <div class="deposit-sticks" data-table-info-part="deposits" hidden></div>
     </div>
   </template>
   <template id="game-controls-template">
     <section class="discard-controls" data-panel-part="root">
-      <div class="decision-controls" data-panel-part="call-controls" role="group" aria-label="鳴き判断" hidden>
+      <div class="decision-controls" data-panel-part="call-controls" role="group" aria-label="鳴き判断" hidden data-i18n-aria-label="html.call-controls.aria-label">
         <p class="action-group-status" data-panel-part="call-status" role="status" aria-live="polite" hidden></p>
-        <div class="decision-buttons" role="group" aria-label="鳴き種類と判断操作">
-          <button class="control-action-button ui-button ui-button--a" data-panel-part="call-pon" type="button" hidden>ポン</button>
-          <button class="control-action-button ui-button ui-button--a" data-panel-part="call-kan" type="button" hidden>カン</button>
-          <button class="control-action-button ui-button ui-button--a" data-panel-part="call-chi" type="button" hidden>チー</button>
-          <button class="control-action-button ui-button ui-button--c" data-panel-part="pass-call" type="button">見送る</button>
+        <div class="decision-buttons" role="group" aria-label="鳴き種類と判断操作" data-i18n-aria-label="html.decision-buttons.aria-label">
+          <button class="control-action-button ui-button ui-button--a" data-panel-part="call-pon" type="button" hidden data-i18n-text="html.call-pon.text">ポン</button>
+          <button class="control-action-button ui-button ui-button--a" data-panel-part="call-kan" type="button" hidden data-i18n-text="html.call-kan.text">カン</button>
+          <button class="control-action-button ui-button ui-button--a" data-panel-part="call-chi" type="button" hidden data-i18n-text="html.call-chi.text">チー</button>
+          <button class="control-action-button ui-button ui-button--c" data-panel-part="pass-call" type="button" data-i18n-text="html.pass-call.text">見送る</button>
         </div>
       </div>
-      <div class="candidate-controls" data-panel-part="candidate-controls" role="group" aria-label="候補選択" hidden>
-        <div class="candidate-option-list" data-panel-part="candidate-options" role="group" aria-label="候補"></div>
-        <button class="candidate-back-button control-action-button ui-button ui-button--b" data-panel-part="candidate-back" type="button">戻る</button>
+      <div class="candidate-controls" data-panel-part="candidate-controls" role="group" aria-label="候補選択" hidden data-i18n-aria-label="html.candidate-controls.aria-label">
+        <div class="candidate-option-list" data-panel-part="candidate-options" role="group" aria-label="候補" data-i18n-aria-label="html.candidate-options.aria-label"></div>
+        <button class="candidate-back-button control-action-button ui-button ui-button--b" data-panel-part="candidate-back" type="button" data-i18n-text="html.candidate-back.text">戻る</button>
       </div>
-      <div class="decision-controls" data-panel-part="ron-controls" role="group" aria-label="ロン判断" hidden>
+      <div class="decision-controls" data-panel-part="ron-controls" role="group" aria-label="ロン判断" hidden data-i18n-aria-label="html.ron-controls.aria-label">
         <p class="action-group-status" data-panel-part="ron-status" hidden></p>
         <div class="decision-buttons">
-          <button class="control-action-button ui-button ui-button--a" data-panel-part="ron" type="button">ロン和了</button>
-          <button class="control-action-button ui-button ui-button--c" data-panel-part="pass-ron" type="button">見逃す</button>
+          <button class="control-action-button ui-button ui-button--a" data-panel-part="ron" type="button" data-i18n-text="html.ron.text">ロン和了</button>
+          <button class="control-action-button ui-button ui-button--c" data-panel-part="pass-ron" type="button" data-i18n-text="html.pass-ron.text">見逃す</button>
         </div>
       </div>
       <div class="normal-controls" data-panel-part="normal-controls">
       <p class="action-status" data-panel-part="action-status" role="status" aria-live="polite"></p>
       <div class="action-buttons">
-        <button class="control-action-button ui-button ui-button--a" data-panel-part="discard" type="button" disabled>打牌する</button>
-        <button class="control-action-button ui-button ui-button--a" data-panel-part="riichi" type="button" disabled>リーチ</button>
-        <button class="control-action-button ui-button ui-button--a" data-panel-part="kan-toggle" type="button" hidden>カン</button>
-        <button class="control-action-button ui-button ui-button--a" data-panel-part="tsumo" type="button" disabled>ツモ和了</button>
-        <button class="control-action-button ui-button ui-button--a" data-panel-part="kyuushu" type="button" hidden disabled>九種九牌</button>
-        <div class="round-result-actions" data-panel-part="round-actions" role="group" aria-label="局終了後の操作" hidden>
-          <button class="control-action-button ui-button ui-button--b" data-panel-part="show-result" type="button" hidden>局の結果</button>
-          <button class="control-action-button ui-button ui-button--b" data-panel-part="show-match-result" type="button" hidden>順位確認</button>
-          <button class="control-action-button ui-button ui-button--a" data-panel-part="next-round" type="button" hidden>次の局へ</button>
+        <button class="control-action-button ui-button ui-button--a" data-panel-part="discard" type="button" disabled data-i18n-text="html.discard.text">打牌する</button>
+        <button class="control-action-button ui-button ui-button--a" data-panel-part="riichi" type="button" disabled data-i18n-text="html.riichi.text">リーチ</button>
+        <button class="control-action-button ui-button ui-button--a" data-panel-part="kan-toggle" type="button" hidden data-i18n-text="html.kan-toggle.text">カン</button>
+        <button class="control-action-button ui-button ui-button--a" data-panel-part="tsumo" type="button" disabled data-i18n-text="html.tsumo.text">ツモ和了</button>
+        <button class="control-action-button ui-button ui-button--a" data-panel-part="kyuushu" type="button" hidden disabled data-i18n-text="html.kyuushu.text">九種九牌</button>
+        <div class="round-result-actions" data-panel-part="round-actions" role="group" aria-label="局終了後の操作" hidden data-i18n-aria-label="html.round-actions.aria-label">
+          <button class="control-action-button ui-button ui-button--b" data-panel-part="show-result" type="button" hidden data-i18n-text="html.show-result.text">局の結果</button>
+          <button class="control-action-button ui-button ui-button--b" data-panel-part="show-match-result" type="button" hidden data-i18n-text="html.show-match-result.text">順位確認</button>
+          <button class="control-action-button ui-button ui-button--a" data-panel-part="next-round" type="button" hidden data-i18n-text="html.next-round.text">次の局へ</button>
         </div>
       </div>
-      <p class="keyboard-help">Tabで牌とボタンへ移動、Enter／Spaceで選択・確定</p>
+      <p class="keyboard-help" data-i18n-text="html.keyboard-help.text">Tabで牌とボタンへ移動、Enter／Spaceで選択・確定</p>
       </div>
     </section>
   </template>
   <dialog id="result-dialog" aria-labelledby="result-title">
     <header class="result-header"><h2 id="result-title"></h2></header>
     <div class="dialog-scroll-panel">
-      <div id="result-body" class="dialog-scroll-content" tabindex="0" role="region" aria-label="結果の詳細">
+      <div id="result-body" class="dialog-scroll-content" tabindex="0" role="region" aria-label="結果の詳細" data-i18n-aria-label="html.result-body.aria-label">
         <section id="win-result" hidden></section>
         <section id="match-result" hidden></section>
-        <section id="online-result-content" aria-label="オンライン対局の結果" hidden></section>
+        <section id="online-result-content" aria-label="オンライン対局の結果" hidden data-i18n-aria-label="html.online-result-content.aria-label"></section>
       </div>
       <div class="dialog-scroll-indicator" aria-hidden="true"><span></span></div>
     </div>
     <footer class="result-footer">
-      <button id="view-table" type="button" autofocus class="ui-button ui-button--b">卓を見る</button>
+      <button id="view-table" type="button" autofocus class="ui-button ui-button--b" data-i18n-text="html.view-table.text">卓を見る</button>
     </footer>
   </dialog>
   <dialog id="match-result-dialog" aria-labelledby="match-result-title">
-    <header class="result-header"><h2 id="match-result-title">対局結果</h2></header>
+    <header class="result-header"><h2 id="match-result-title" data-i18n-text="html.match-result-title.text">対局結果</h2></header>
     <div class="dialog-scroll-panel">
-      <div id="match-result-body" class="dialog-scroll-content" tabindex="0" role="region" aria-label="対局結果の順位と持ち点"></div>
+      <div id="match-result-body" class="dialog-scroll-content" tabindex="0" role="region" aria-label="対局結果の順位と持ち点" data-i18n-aria-label="html.match-result-body.aria-label"></div>
       <div class="dialog-scroll-indicator" aria-hidden="true"><span></span></div>
     </div>
-    <footer class="result-footer"><button id="match-result-close" type="button" class="ui-button ui-button--b">閉じる</button><button id="match-result-new-game" type="button" hidden class="ui-button ui-button--a">次の対局を始める</button></footer>
+    <footer class="result-footer"><button id="match-result-close" type="button" class="ui-button ui-button--b" data-i18n-text="html.match-result-close.text">閉じる</button><button id="match-result-new-game" type="button" hidden class="ui-button ui-button--a" data-i18n-text="html.match-result-new-game.text">次の対局を始める</button></footer>
   </dialog>
   <dialog id="new-game-dialog" class="new-game-dialog" aria-labelledby="new-game-title">
-    <header class="new-game-header"><h2 id="new-game-title">オフラインで新規対局</h2><p id="new-game-question">新しい対局を開始しますか？</p></header>
+    <header class="new-game-header"><h2 id="new-game-title" data-i18n-text="html.new-game-title.text">オフラインで新規対局</h2><p id="new-game-question" data-i18n-text="html.new-game-question.text">新しい対局を開始しますか？</p></header>
     <div class="dialog-scroll-panel">
-      <div id="new-game-content" class="dialog-scroll-content" role="region" aria-label="対局形式とルール">
-        <div id="new-game-rules-editor" class="rules-editor" aria-label="新しい対局のルール"></div>
+      <div id="new-game-content" class="dialog-scroll-content" role="region" aria-label="対局形式とルール" data-i18n-aria-label="html.new-game-content.aria-label">
+        <div id="new-game-rules-editor" class="rules-editor" aria-label="新しい対局のルール" data-i18n-aria-label="html.new-game-rules-editor.aria-label"></div>
       </div>
       <div class="dialog-scroll-indicator" aria-hidden="true"><span></span></div>
     </div>
     <footer class="new-game-actions">
-      <button id="cancel-new-game" type="button" autofocus class="ui-button ui-button--b">キャンセル</button>
-      <button id="confirm-new-game" type="button" class="ui-button ui-button--a">対局開始</button>
+      <button id="cancel-new-game" type="button" autofocus class="ui-button ui-button--b" data-i18n-text="html.cancel-new-game.text">キャンセル</button>
+      <button id="confirm-new-game" type="button" class="ui-button ui-button--a" data-i18n-text="html.confirm-new-game.text">対局開始</button>
     </footer>
   </dialog>
   <dialog id="online-rules-dialog" class="online-dialog readonly-rules-dialog" aria-labelledby="online-rules-title">
-    <header class="online-dialog-header"><h2 id="online-rules-title">ルール確認</h2><button id="online-rules-close" class="online-dialog-close ui-button ui-button--b" type="button">閉じる</button></header>
-    <p id="online-rules-readonly-label" class="rule-settings-summary">読み取り専用</p>
+    <header class="online-dialog-header"><h2 id="online-rules-title" data-i18n-text="html.online-rules-title.text">ルール確認</h2><button id="online-rules-close" class="online-dialog-close ui-button ui-button--b" type="button" data-i18n-text="html.online-rules-close.text">閉じる</button></header>
+    <p id="online-rules-readonly-label" class="rule-settings-summary" data-i18n-text="html.online-rules-readonly-label.text">読み取り専用</p>
     <div class="dialog-scroll-panel">
-      <section id="online-rules-list" class="dialog-scroll-content" tabindex="0" role="region" aria-label="サーバーで確定したルール"></section>
+      <section id="online-rules-list" class="dialog-scroll-content" tabindex="0" role="region" aria-label="サーバーで確定したルール" data-i18n-aria-label="html.online-rules-list.aria-label"></section>
       <div class="dialog-scroll-indicator" aria-hidden="true"><span></span></div>
     </div>
   </dialog>

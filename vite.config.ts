@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 // @ts-ignore Node built-ins are available to Vite config execution; this project does not install @types/node.
 import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
+import { jaMessages } from './src/i18n/ja.ts';
 // @ts-ignore Node built-ins are available to Vite config execution; this project does not install @types/node.
 import process from 'node:process';
 
@@ -36,9 +37,65 @@ export default defineConfig(({ mode }) => {
     base: isItchBuild ? './' : isDevelopmentPages ? '/heibon-mahjong/dev/' : '/heibon-mahjong/',
     plugins: [{
       name: 'development-pages-identity',
-      transformIndexHtml: (html: string) => isDevelopmentPages
-        ? html.replace('<title>Heibon Mahjong</title>', '<meta name="apple-mobile-web-app-title" content="Heibon Mahjong DEV" /><title>Heibon Mahjong DEV</title>')
-        : html,
+      transformIndexHtml: (html, context) => {
+        if (!context.filename.endsWith('/index.html')) return html;
+        // Keep the checked-in initial HTML as a usable Japanese fallback; build output uses the resource.
+        const escapeAttribute = (value: string) => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
+        const escapeText = (value: string) => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+        const localized = html
+          .replace(/<html lang="[^"]*">/u, `<html lang="${escapeAttribute(jaMessages['metadata.html.lang'])}">`)
+          .replace(/(<meta name="description" content=")[^"]*("\s*\/>)/u, (_match, start: string, end: string) => `${start}${escapeAttribute(jaMessages['metadata.html.description'])}${end}`)
+          .replace(/<title>[^<]*<\/title>/u, `<title>${escapeText(jaMessages['metadata.html.title'])}</title>`);
+        const menuLabels = {
+          'new-game': jaMessages['menu.offline.new'],
+          'menu-offline-rules': jaMessages['menu.offline.rules'],
+          'river-test-open': jaMessages['menu.river.test'],
+          'online-create-open': jaMessages['menu.online.create'],
+          'online-join-open': jaMessages['menu.online.join'],
+          'menu-room': jaMessages['menu.online.room'],
+          'menu-diagnostics': jaMessages['menu.diagnostics'],
+        };
+        let rendered = localized;
+        for (const [id, label] of Object.entries(menuLabels)) {
+          const pattern = new RegExp(`(<button\\b[^>]*\\bid="${id}"[^>]*>)[^<]*(<\\/button>)`, 'u');
+          if (!pattern.test(rendered)) throw new Error(`Missing HTML menu item: ${id}`);
+          rendered = rendered.replace(pattern, (_match, start: string, end: string) => `${start}${escapeText(label)}${end}`);
+        }
+        for (const [id, label] of Object.entries({
+          'main-menu-toggle': jaMessages['menu.accessibility.open'],
+          'main-menu-items': jaMessages['menu.accessibility.navigation'],
+        })) {
+          const pattern = new RegExp(`(<[^>]*\\bid="${id}"[^>]*\\saria-label=")[^"]*(")`, 'u');
+          if (!pattern.test(rendered)) throw new Error(`Missing HTML accessible label: ${id}`);
+          rendered = rendered.replace(pattern, (_match, start: string, end: string) => `${start}${escapeAttribute(label)}${end}`);
+        }
+        // Annotated initial HTML remains readable without JavaScript. The checked-in
+        // text is a Japanese fallback; every annotation is validated in tests.
+        const resource = (key: string): string => {
+          if (!Object.hasOwn(jaMessages, key)) throw new Error(`Unknown HTML translation key: ${key}`);
+          return jaMessages[key as keyof typeof jaMessages];
+        };
+        rendered = rendered.replace(/<([a-z][\w-]*)([^<>]*\bdata-i18n-text="([^"]+)"[^<>]*)>([^<>]*)<\/\1>/giu,
+          (_match, tag: string, attrs: string, key: string) => `<${tag}${attrs}>${escapeText(resource(key))}</${tag}>`);
+        rendered = rendered.replace(/<([a-z][\w-]*)([^<>]*\bdata-i18n-prefix="([^"]+)"[^<>]*)>([^<>]*)/giu,
+          (_match, tag: string, attrs: string, key: string) => `<${tag}${attrs}>${escapeText(resource(key))}`);
+        rendered = rendered.replace(/<([a-z][\w-]*)([^<>]*\bdata-i18n-(?:aria-label|title|placeholder)="[^"]+"[^<>]*)>/giu,
+          (_match, tag: string, attrs: string) => {
+            const localizedAttrs = attrs.replace(/\bdata-i18n-(aria-label|title|placeholder)="([^"]+)"/gu,
+              (marker: string, name: string, key: string) => {
+                const pattern = new RegExp(`(\\s${name}=")([^"]*)(")`, 'u');
+                if (!pattern.test(attrs)) throw new Error(`Missing HTML attribute ${name}: ${key}`);
+                attrs = attrs.replace(pattern, (_old: string, start: string, _value: string, end: string) => `${start}${escapeAttribute(resource(key))}${end}`);
+                return marker;
+              });
+            // The first pass discovers markers; attrs holds the rewritten source.
+            void localizedAttrs;
+            return `<${tag}${attrs}>`;
+          });
+        return isDevelopmentPages
+          ? rendered.replace('<title>Heibon Mahjong</title>', '<meta name="apple-mobile-web-app-title" content="Heibon Mahjong DEV" /><title>Heibon Mahjong DEV</title>')
+          : rendered;
+      },
     }],
     define: { __APP_BUILD_INFO__: JSON.stringify(buildInfo), __HEIBON_ENV__: JSON.stringify(isDevelopmentPages ? 'development' : 'production') },
     build: {

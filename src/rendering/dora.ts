@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import type { PhysicalTile } from '../model/game.ts';
 import { ordinaryTile } from '../model/tile.ts';
 import { doraKindFromIndicator } from '../analysis/dora.ts';
@@ -9,8 +10,8 @@ export function createResultDoraRow(indicators: readonly PhysicalTile[], ura: bo
   if (indicators.length > 5) throw new RangeError('At most five dora indicators');
   const row = document.createElement('div');
   row.className = `result-dora ${ura ? 'ura-dora-result' : 'omote-dora-result'}`;
-  const name = ura ? '裏ドラ表示牌' : 'ドラ表示牌';
-  const bonus = ura ? '裏ドラ' : 'ドラ';
+  const name = ura ? t('dora.uraIndicator') : t('dora.indicator');
+  const bonus = ura ? t('dora.ura') : t('dora.bonus');
   const heading = document.createElement('h3');
   heading.textContent = name;
   const slots = document.createElement('div');
@@ -25,14 +26,14 @@ export function createResultDoraRow(indicators: readonly PhysicalTile[], ura: bo
       const indicatorName = tileLabel(indicator.tile);
       const doraName = tileLabel(ordinaryTile(doraKindFromIndicator(indicator.tile)));
       slot.dataset.tileId = indicator.id;
-      slot.setAttribute('aria-label', `${name}${index + 1}：${indicatorName}、${bonus}：${doraName}`);
+      slot.setAttribute('aria-label', t('dora.result.slot', { name, index: index + 1, indicator: indicatorName, bonus, dora: doraName }));
       const svg = createTileElement(indicator.tile);
       svg.setAttribute('aria-hidden', 'true');
       slot.append(svg);
-      descriptions.push(`表示牌${index + 1}：${indicatorName} → ${bonus}：${doraName}`);
+      descriptions.push(t('dora.result.description', { index: index + 1, indicator: indicatorName, bonus, dora: doraName }));
     } else {
       slot.className += ' result-dora-placeholder';
-      slot.setAttribute('aria-label', `${name}${index + 1}：未使用枠`);
+      slot.setAttribute('aria-label', t('dora.result.empty', { name, index: index + 1 }));
     }
     slots.append(slot);
   }
@@ -60,21 +61,21 @@ export function renderDoraIndicators(region: HTMLElement, exposed: readonly Phys
     if (!physical) {
       item.className += ' tile-back';
       item.setAttribute('role', 'img');
-      item.setAttribute('aria-label', `未公開の${isUra ? '裏ドラ' : 'ドラ'}表示牌${index + 1}`);
+      item.setAttribute('aria-label', t('dora.hidden', { bonus: isUra ? t('dora.ura') : t('dora.bonus'), index: index + 1 }));
       return item;
     }
     const indicatorName = tileLabel(physical.tile);
     const doraName = tileLabel(ordinaryTile(doraKindFromIndicator(physical.tile)));
     item.dataset.tileId = physical.id;
     item.setAttribute('role', 'group');
-    item.setAttribute('aria-label', isUra ? `裏ドラ表示牌${index + 1}：${indicatorName}` : `ドラ表示牌${index + 1}：${indicatorName}、ドラ：${doraName}`);
+    item.setAttribute('aria-label', isUra ? t('dora.ura.label', { index: index + 1, indicator: indicatorName }) : t('dora.visible.label', { index: index + 1, indicator: indicatorName, dora: doraName }));
     const label = document.createElement('span');
-    label.textContent = `${isUra ? '裏' : '表'}表示牌${index + 1}`;
+    label.textContent = t('dora.side.label', { side: isUra ? t('dora.side.ura') : t('dora.side.visible'), index: index + 1 });
     const svg = createTileElement(physical.tile);
-    svg.setAttribute('aria-label', `ドラ表示牌：${indicatorName}`);
+    svg.setAttribute('aria-label', t('dora.svg.label', { indicator: indicatorName }));
     const dora = document.createElement('span');
     dora.className = 'dora-kind';
-    dora.textContent = isUra ? '裏ドラ' : `ドラ：\n${doraName}`;
+    dora.textContent = isUra ? t('dora.ura') : t('dora.bonus.detail', { dora: doraName });
     item.append(label, svg, dora);
     return item;
   }));

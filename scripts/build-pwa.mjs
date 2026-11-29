@@ -1,3 +1,4 @@
+import { jaMessages } from '../src/i18n/ja.ts';
 // Generate a versioned, self-contained offline shell without adding build dependencies.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -162,7 +163,7 @@ export function buildPwa(distDir, environment = 'production') {
   }
   const manifestPath = path.join(distDir, 'manifest.webmanifest');
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-  Object.assign(manifest, { id: root, start_url: root, scope: root });
+  Object.assign(manifest, { id: root, start_url: root, scope: root, lang: jaMessages['metadata.manifest.lang'], description: jaMessages['metadata.manifest.description'] });
   if (environment === 'development') Object.assign(manifest, { name: 'Heibon Mahjong DEV', short_name: 'Heibon DEV' });
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
   const assets = filesUnder(path.join(distDir, 'assets'))

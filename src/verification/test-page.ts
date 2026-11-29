@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { controller, render, resetLocalActionChoices } from '../main.ts';
 import { startMatch } from '../game/match.ts';
 import { AutomaticTurnRunner, waitForTurn } from '../game/automatic-turns.ts';
@@ -34,18 +35,18 @@ function startRiverScenario(selection: string): void {
   try {
     controller.match = startMatch(createRiverTestState(count, cpu1 ? 1 : 0));
   } catch (error) {
-    document.querySelector('#test-status')!.textContent = error instanceof Error ? error.message : '局面を生成できませんでした。';
+    document.querySelector('#test-status')!.textContent = error instanceof Error ? error.message : t('verification.river.error');
     return;
   }
   resetLocalActionChoices();
   activeScenarioId = 'river-test';
   document.querySelector('#scenario-help')!.textContent =
     cpu1
-      ? '固定シード7の合法な一局から、CPU1（右）が河18枚で打牌待ちになる局面を再現しました。通常のCPU判断で19枚目を打ち、次のCPUの手番へ進みます。'
-      : `合法な一局の進行から、自分の河が${count}枚で打牌待ちになる局面を再現しました。打牌すると${count + 1}枚目が追加されます。${count === 23 ? '最後のツモ後のため、打牌後に荒牌します。' : ''}`;
+      ? t('verification.river.cpuHelp')
+      : t('verification.river.help', { count, next: count + 1, last: count === 23 ? t('verification.river.last') : '' });
   document.querySelector('#test-status')!.textContent = cpu1
-    ? 'CPU1が通常の思考・打牌処理を開始します。'
-    : '手牌を選び、「打牌する」を押してください。';
+    ? t('verification.river.cpuStart')
+    : t('verification.river.humanStart');
   render();
   if (cpu1) {
     cpu1InspectionDelay = true;
@@ -55,8 +56,8 @@ function startRiverScenario(selection: string): void {
       render,
     ).then(() => {
       document.querySelector('#test-status')!.textContent = controller.game.players[1].river.length >= 19
-        ? 'CPU1が19枚目を打牌し、対局が次の手番へ進みました。'
-        : 'CPU1の自動処理が終了しました。局面を再実行してください。';
+        ? t('verification.river.cpuDone')
+        : t('verification.cpuEnd');
     });
   }
 }
@@ -82,7 +83,7 @@ function startScenario(id: string): void {
     document.querySelector('#scenario-help')!.textContent = scenario.description;
     controller.declareTsumo();
     document.querySelector('#test-status')!.textContent =
-      '固定局面のツモ結果を表示しました。設定：特殊形ダブル役満' + (rules.doubleYakuman ? 'ON' : 'OFF') + '。';
+      t('verification.tsumo.done', { enabled: rules.doubleYakuman ? 'ON' : 'OFF' });
     render();
     return;
   }
@@ -94,8 +95,8 @@ function startScenario(id: string): void {
   activeScenarioId = scenario.id;
   document.querySelector('#scenario-help')!.textContent = scenario.description;
   document.querySelector('#test-status')!.textContent = scenario.targetPlayerId === 0
-    ? '局面を準備しました。九種九牌ボタンから宣言してください。'
-    : '局面を準備しました。CPUの第一ツモ処理を実行中です。';
+    ? t('verification.kyuushu.human')
+    : t('verification.kyuushu.cpu');
   render();
   if (scenario.targetPlayerId !== 0) {
     void scenarioCpuRunner.runMatch(
@@ -104,8 +105,8 @@ function startScenario(id: string): void {
       render,
     ).then(() => {
       document.querySelector('#test-status')!.textContent = controller.game.abortiveDrawPlayerId === scenario.targetPlayerId
-        ? `${scenario.displayName}の宣言が成立しました。結果画面で公開範囲を確認できます。`
-        : 'CPU自動処理が終了しました。局面を再実行してください。';
+        ? t('verification.kyuushu.done', { name: scenario.displayName })
+        : t('verification.otherCpuEnd');
     });
   }
 }

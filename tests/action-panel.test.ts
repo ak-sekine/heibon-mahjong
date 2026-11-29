@@ -9,6 +9,7 @@ import {
   type ActionPanelHandler,
   type ActionPanelOptions,
   type ActionChoiceOption,
+  actionChoicesForDisplay,
   type ActionPanelEvent,
   type ActionPanelState,
   type ActionPanelPart,
@@ -166,6 +167,7 @@ function state(overrides: Partial<ActionPanelState> = {}): ActionPanelState {
   return {
     buttons,
     actionStatus: '牌を選択してください。',
+    progressing: false,
     callGroup: { visible: false, status: '', options: [] },
     kanGroup: { visible: false, status: '', options: [] },
     ronGroup: { visible: false, status: '' },
@@ -224,7 +226,7 @@ for (const operation of ['ankan', 'kakan'] as const) {
       assert.equal(traces[0]!.candidateId, `${operation}-1`);
       assert.equal(JSON.stringify(diagnosticLog.all()).includes(option.id), false);
 
-      fixture.panel.update({ ...ready, actionStatus: 'サーバーで操作を確認しています…',
+      fixture.panel.update({ ...ready, progressing: true, actionStatus: 'server pending',
         buttons: { ...ready.buttons, 'kan-toggle': { visible: true, enabled: false, label: 'カン' } },
         kanGroup: { ...ready.kanGroup, options: [{ ...option, enabled: false }] } });
       click();
@@ -316,7 +318,7 @@ test('ActionPanel keeps one countdown in the decision group while it updates and
   const visibleCountdowns = () => ['call-status', 'ron-status', 'action-status']
     .filter(part => fixture.parts.get(part)!.textContent.includes(remaining));
   try {
-    const option: ActionChoiceOption = { id: 'chi-1', label: 'チー', tiles: [], enabled: true };
+    const option: ActionChoiceOption = { id: 'chi-1', label: 'チー', operationType: 'chi', tiles: [], enabled: true };
     fixture.panel.update(state({
       buttons: { ...state().buttons, 'pass-call': { visible: true, enabled: true, label: '見送る' } },
       callGroup: { visible: true, status: '鳴き判断の残り 10 秒です。', options: [option] },
@@ -359,7 +361,7 @@ test('ActionPanel delegates a single call candidate directly and locks duplicate
   const events: ActionPanelEvent[] = [];
   const fixture = panelFixture(event => events.push(event));
   try {
-    const option: ActionChoiceOption = { id: 'call-1', label: 'ポン', tiles: [], enabled: false };
+    const option: ActionChoiceOption = { id: 'call-1', label: 'ポン', operationType: 'pon', tiles: [], enabled: false };
     fixture.panel.update(state({
       buttons: {
         ...state().buttons,
@@ -396,8 +398,8 @@ test('single chi and pon choices are selected by the pressed type with mixed opt
   const fixture = panelFixture(event => events.push(event));
   try {
     fixture.panel.update(state({ callGroup: { visible: true, status: '', options: [
-      { id: 'pon-only', label: 'ポン', tiles: [], enabled: true },
-      { id: 'chi-only', label: 'チー', tiles: [], enabled: true },
+      { id: 'pon-only', label: 'ポン', operationType: 'pon', tiles: [], enabled: true },
+      { id: 'chi-only', label: 'チー', operationType: 'chi', tiles: [], enabled: true },
     ] } }));
     assert.deepEqual(events, [], 'candidates are not auto-selected before a button press');
     fixture.root.listeners.get('click')!({ target: fixture.parts.get('call-chi')! } as unknown as Event);
@@ -407,9 +409,9 @@ test('single chi and pon choices are selected by the pressed type with mixed opt
 
     fixture.panel.update(state());
     fixture.panel.update(state({ callGroup: { visible: true, status: '', options: [
-      { id: 'pon-only', label: 'ポン', tiles: [], enabled: true },
-      { id: 'chi-1', label: 'チー', tiles: [], enabled: true },
-      { id: 'chi-2', label: 'チー', tiles: [], enabled: true },
+      { id: 'pon-only', label: 'ポン', operationType: 'pon', tiles: [], enabled: true },
+      { id: 'chi-1', label: 'チー', operationType: 'chi', tiles: [], enabled: true },
+      { id: 'chi-2', label: 'チー', operationType: 'chi', tiles: [], enabled: true },
     ] } }));
     fixture.root.listeners.get('click')!({ target: fixture.parts.get('call-pon')! } as unknown as Event);
     assert.deepEqual(events, [
@@ -426,7 +428,7 @@ test('call candidate selection does not block a legal kan choice', () => {
   try {
     fixture.panel.update(state({
       kanGroup: { visible: true, status: 'カンする面子を選択', options: [
-        { id: 'ankan-1', label: '暗カン', tiles: [], enabled: true },
+        { id: 'ankan-1', label: '暗カン', operationType: 'ankan', tiles: [], enabled: true },
       ] },
     }));
     const kanChoice = fixture.parts.get('candidate-options')!.children[0] as FakeElement;
@@ -441,9 +443,9 @@ test('a multi-option call shows inline candidates for one type and Escape return
   const fixture = panelFixture(event => events.push(event));
   const face = (rank: 1 | 2) => ordinaryTile(TILE_KINDS.find(kind => kind.category === 'suited' && kind.suit === 'man' && kind.rank === rank)!);
   const options: ActionChoiceOption[] = [
-    { id: 'pon-1', label: 'ポン', tiles: [{ id: 'face-a', tile: face(1) }], enabled: true },
-    { id: 'pon-2', label: 'ポン', tiles: [{ id: 'face-b', tile: face(2) }], enabled: true },
-    { id: 'chi-1', label: 'チー', tiles: [], enabled: true },
+    { id: 'pon-1', label: 'ポン', operationType: 'pon', tiles: [{ id: 'face-a', tile: face(1) }], enabled: true },
+    { id: 'pon-2', label: 'ポン', operationType: 'pon', tiles: [{ id: 'face-b', tile: face(2) }], enabled: true },
+    { id: 'chi-1', label: 'チー', operationType: 'chi', tiles: [], enabled: true },
   ];
   try {
     fixture.panel.update(state({ callGroup: { visible: true, status: '', options } }));
@@ -491,8 +493,8 @@ test('inline candidate selection only shows back; returning restores pass withou
   const fixture = panelFixture(event => events.push(event));
   const face = (rank: 1 | 2) => ordinaryTile(TILE_KINDS.find(kind => kind.category === 'suited' && kind.suit === 'man' && kind.rank === rank)!);
   const options: ActionChoiceOption[] = [
-    { id: 'chi-1', label: 'チー', tiles: [{ id: 'one', tile: face(1) }], enabled: true },
-    { id: 'chi-2', label: 'チー', tiles: [{ id: 'two', tile: face(2) }], enabled: true },
+    { id: 'chi-1', label: 'チー', operationType: 'chi', tiles: [{ id: 'one', tile: face(1) }], enabled: true },
+    { id: 'chi-2', label: 'チー', operationType: 'chi', tiles: [{ id: 'two', tile: face(2) }], enabled: true },
   ];
   try {
     fixture.panel.clear();
@@ -519,7 +521,7 @@ test('inline candidate selection only shows back; returning restores pass withou
 test('ActionPanel marks pending static and dynamic actions busy, then clears the state on recovery', () => {
   let progressing = true;
   const fixture = panelFixture(() => {}, { getContext: () => ({ progressing }) });
-  const option: ActionChoiceOption = { id: 'call-1', label: 'ポン', tiles: [], enabled: false };
+  const option: ActionChoiceOption = { id: 'call-1', label: 'ポン', operationType: 'pon', tiles: [], enabled: false };
   try {
     fixture.panel.update(state({
       buttons: { ...state().buttons, discard: { visible: true, enabled: false, label: '打牌する' } },
@@ -548,7 +550,7 @@ test('ActionPanel marks pending static and dynamic actions busy, then clears the
 test('every legal call and kan candidate receives the same primary role', () => {
   const fixture = panelFixture();
   const choices = (prefix: string, labels: string[]): ActionChoiceOption[] => labels.map((label, index) => ({
-    id: `${prefix}-${index}`, label, tiles: [], enabled: true,
+    id: `${prefix}-${index}`, label, operationType: ({ 'ポン': 'pon', 'チー': 'chi', '大明カン': 'daiminkan', '暗カン': 'ankan', '加カン': 'kakan' } as const)[label as 'ポン' | 'チー' | '大明カン' | '暗カン' | '加カン'], tiles: [], enabled: true,
   }));
   try {
     fixture.panel.update(state({ callGroup: { visible: true, status: '', options: choices('call', ['ポン', 'チー', '大明カン']) } }));
@@ -573,9 +575,9 @@ test('call panel diagnostics correlate displayed choices and clicks without reta
   try {
     const face = (rank: 5 | 6) => ordinaryTile(TILE_KINDS.find(kind => kind.category === 'suited' && kind.suit === 'man' && kind.rank === rank)!);
     const options: ActionChoiceOption[] = [
-      { id: 'chi:man-5:private-tile-a', label: 'チー', tiles: [{ id: 'private-a', tile: face(5) }], enabled: true },
-      { id: 'chi:man-5:private-tile-b', label: 'チー', tiles: [{ id: 'private-b', tile: face(6) }], enabled: true },
-      { id: 'pon:man-5:private-tile-c', label: 'ポン', tiles: [], enabled: true },
+      { id: 'chi:man-5:private-tile-a', label: 'チー', operationType: 'chi', tiles: [{ id: 'private-a', tile: face(5) }], enabled: true },
+      { id: 'chi:man-5:private-tile-b', label: 'チー', operationType: 'chi', tiles: [{ id: 'private-b', tile: face(6) }], enabled: true },
+      { id: 'pon:man-5:private-tile-c', label: 'ポン', operationType: 'pon', tiles: [], enabled: true },
     ];
     fixture.panel.update(state({
       buttons: { ...state().buttons, 'pass-call': { visible: true, enabled: true, label: '見送る' } },
@@ -630,7 +632,7 @@ test('ActionPanel manages ron focus and result actions centrally', () => {
 test('ActionPanel clears stale operation state and can render the same choices again', () => {
   const fixture = panelFixture();
   try {
-    const options: ActionChoiceOption[] = [{ id: 'call-1', label: 'ポン', tiles: [], enabled: true }];
+    const options: ActionChoiceOption[] = [{ id: 'call-1', label: 'ポン', operationType: 'pon', tiles: [], enabled: true }];
     fixture.panel.update(state({
       buttons: { ...state().buttons, discard: { visible: true, enabled: true, label: '打牌する' } },
       callGroup: { visible: true, status: '鳴き判断です。', options },
@@ -683,4 +685,33 @@ test('all candidate operations capture the ordinary area once and release its ex
       assert.equal(fixture.root.styleValues.has('--candidate-anchor-height'), false);
     } finally { fixture.restore(); }
   }
+});
+
+test('call selection and pending state use identifiers rather than translated labels', () => {
+  const events: ActionPanelEvent[] = [];
+  const fixture = panelFixture(event => events.push(event));
+  try {
+    const choice: ActionChoiceOption = { id: 'opaque', label: 'localized call', operationType: 'pon', tiles: [], enabled: true };
+    const ready = state({ callGroup: { visible: true, status: '', options: [choice] } });
+    fixture.panel.update(ready);
+    assert.equal(fixture.parts.get('call-pon')!.hidden, false);
+    fixture.root.listeners.get('click')!({ target: fixture.parts.get('call-pon')! } as unknown as Event);
+    assert.deepEqual(events, [{ type: 'select-call', optionId: 'opaque' }]);
+    fixture.panel.update({ ...ready, progressing: true, actionStatus: 'localized pending', callGroup: { ...ready.callGroup, options: [{ ...choice, enabled: false }] } });
+    assert.equal(fixture.parts.get('call-pon')!.disabled, true);
+    assert.equal(events.length, 1);
+  } finally { fixture.restore(); }
+});
+
+
+test('call deduplication uses operation identifiers and keeps red tile variants', () => {
+  const kind = TILE_KINDS.find(kind => kind.category === 'suited' && kind.suit === 'man' && kind.rank === 5)!;
+  const ordinary = ordinaryTile(kind);
+  const red = { ...ordinary, isRed: true };
+  const option = (id: string, operationType: 'pon' | 'chi', label: string, tile: typeof ordinary): ActionChoiceOption => ({
+    id, operationType, label, enabled: true, tiles: [{ id, tile }],
+  });
+  const all = [option('a', 'pon', 'same', ordinary), option('b', 'pon', 'different', ordinary),
+    option('c', 'pon', 'same', red), option('d', 'chi', 'same', ordinary)];
+  assert.deepEqual(actionChoicesForDisplay('call', all).map(choice => choice.id), ['a', 'c', 'd']);
 });

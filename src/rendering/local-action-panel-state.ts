@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import type { ActionButtonState, ActionChoiceOption, ActionPanelState } from '../ui/action-panel.ts';
 import { choiceAccessibleLabel } from '../ui/action-panel.ts';
 import type { MatchState } from '../model/match.ts';
@@ -14,7 +15,7 @@ import { getCallOptions } from '../game/calls.ts';
 import { actionChoicesForDisplay } from '../ui/action-panel.ts';
 import { tileLabel } from './tile-svg.ts';
 
-const defaultSeatNames = ['自分', 'CPU1', 'CPU2', 'CPU3'] as const;
+const defaultSeatNames = [t('player.self'), 'CPU1', 'CPU2', 'CPU3'] as const;
 const button = (visible: boolean, enabled: boolean, label: string): ActionButtonState => ({ visible, enabled, label });
 
 /** Convert the local match state and existing rule helpers into the shared panel contract. */
@@ -45,7 +46,7 @@ export function createLocalActionPanelState(
     ? game.players[callOptions[0].fromPlayerId].river.find(tile => tile.id === callOptions[0].calledTileId)?.tile ?? null
     : null;
   const allCallChoices: ActionChoiceOption[] = callOptions.map(option => {
-    const label = option.type === 'pon' ? 'ポン' : option.type === 'daiminkan' ? '大明カン' : 'チー';
+    const label = option.type === 'pon' ? t('action.pon') : option.type === 'daiminkan' ? t('action.daiminkan') : t('action.chi');
     return {
       id: option.id,
       label,
@@ -56,49 +57,50 @@ export function createLocalActionPanelState(
     };
   });
   const callChoices = actionChoicesForDisplay('call', allCallChoices);
-  const callCount = (label: string): number => callChoices.filter(option => option.label === label).length;
+  const callCount = (operation: 'pon' | 'chi' | 'daiminkan'): number => callChoices.filter(option => option.operationType === operation).length;
   const kanChoices: ActionChoiceOption[] = kanOptions.map(option => ({
     id: option.id,
-    label: option.meld.type === 'ankan' ? '暗カン' : '加カン',
+    label: option.meld.type === 'ankan' ? t('action.ankan') : t('action.kakan'),
     operationType: option.meld.type,
     tiles: option.meld.tiles,
     enabled: !progressing,
   }));
 
   let actionStatus: string;
-  if (progressing) actionStatus = '局を進めています。';
-  else if (match.status === 'round-ended') actionStatus = '局が終了しました。結果を確認してください。';
-  else if (match.status === 'match-ended') actionStatus = `${match.format === 'tonnan' ? '半荘戦' : '東風戦'}が終了しました。最終結果を確認できます。`;
-  else if (game.phase === 'wall-exhausted') actionStatus = '牌山がなくなりました。';
-  else if (game.phase === 'awaiting-call') actionStatus = '鳴き判断を待っています。';
-  else if (game.phase === 'awaiting-ron') actionStatus = 'ロン判断を待っています。';
-  else if (!ownTurn) actionStatus = `${seatNames[game.turnPlayerId]}の手番です。`;
-  else if (player.riichi) actionStatus = 'リーチ中：ツモ和了 または ツモ切り';
+  if (progressing) actionStatus = t('status.progress.round');
+  else if (match.status === 'round-ended') actionStatus = t('status.round.ended');
+  else if (match.status === 'match-ended') actionStatus = t('status.match.ended', { format: match.format === 'tonnan' ? t('result.match.tonnan') : t('result.match.tonpu') });
+  else if (game.phase === 'wall-exhausted') actionStatus = t('status.wall.exhausted');
+  else if (game.phase === 'awaiting-call') actionStatus = t('status.decision.call');
+  else if (game.phase === 'awaiting-ron') actionStatus = t('status.decision.ron');
+  else if (!ownTurn) actionStatus = t('status.turn.other', { player: seatNames[game.turnPlayerId] });
+  else if (player.riichi) actionStatus = t('status.riichi');
   else if (forbiddenDiscard) actionStatus = KUIKAE_DISCARD_NOTICE;
-  else if (selected) actionStatus = `選択：${tileLabel(selected.tile)}`;
-  else actionStatus = 'あなたの手番：牌を選択して「打牌する」で確定';
+  else if (selected) actionStatus = t('status.selected.tile', { tile: tileLabel(selected.tile) });
+  else actionStatus = t('status.turn.choose');
 
   const roundResultAvailable = match.lastSettlement !== null;
 
   return {
     buttons: {
-      discard: button(discardVisible, discardVisible && !progressing && Boolean(discardTile) && !forbiddenDiscard, player.riichi ? 'ツモ切り' : '打牌する'),
-      riichi: button(canRiichi, canRiichi && !progressing, 'リーチ'),
-      tsumo: button(canTsumo, canTsumo && !progressing, 'ツモ和了'),
-      kyuushu: button(kyuushu, kyuushu && !progressing, '九種九牌'),
-      'kan-toggle': button(kanOptions.length > 0, kanOptions.length > 0 && !progressing, 'カン'),
-      'call-pon': button(callCount('ポン') > 0, callCount('ポン') > 0 && !progressing, 'ポン'),
-      'call-kan': button(callCount('大明カン') > 0, callCount('大明カン') > 0 && !progressing, 'カン'),
-      'call-chi': button(callCount('チー') > 0, callCount('チー') > 0 && !progressing, 'チー'),
-      ron: button(canRon, canRon && !progressing, 'ロン和了'),
-      'pass-ron': button(canRon, canRon && !progressing, '見逃す'),
-      'pass-call': button(callChoices.length > 0, callChoices.length > 0 && !progressing, '見送る'),
-      'next-round': button(match.status === 'round-ended', match.status === 'round-ended' && !progressing, '次の局へ'),
-      'show-result': button(roundResultAvailable, roundResultAvailable, '局の結果'),
+      discard: button(discardVisible, discardVisible && !progressing && Boolean(discardTile) && !forbiddenDiscard, player.riichi ? t('action.discard.drawn') : t('action.discard')),
+      riichi: button(canRiichi, canRiichi && !progressing, t('action.riichi')),
+      tsumo: button(canTsumo, canTsumo && !progressing, t('action.tsumo')),
+      kyuushu: button(kyuushu, kyuushu && !progressing, t('action.kyuushu')),
+      'kan-toggle': button(kanOptions.length > 0, kanOptions.length > 0 && !progressing, t('action.kan')),
+      'call-pon': button(callCount('pon') > 0, callCount('pon') > 0 && !progressing, t('action.pon')),
+      'call-kan': button(callCount('daiminkan') > 0, callCount('daiminkan') > 0 && !progressing, t('action.kan')),
+      'call-chi': button(callCount('chi') > 0, callCount('chi') > 0 && !progressing, t('action.chi')),
+      ron: button(canRon, canRon && !progressing, t('action.ron')),
+      'pass-ron': button(canRon, canRon && !progressing, t('action.pass.ron')),
+      'pass-call': button(callChoices.length > 0, callChoices.length > 0 && !progressing, t('action.pass.call')),
+      'next-round': button(match.status === 'round-ended', match.status === 'round-ended' && !progressing, t('action.nextRound')),
+      'show-result': button(roundResultAvailable, roundResultAvailable, t('action.roundResult')),
       'show-match-result': button(match.status === 'match-ended' && Boolean(match.lastSettlement?.matchEnded),
-        match.status === 'match-ended' && Boolean(match.lastSettlement?.matchEnded), '順位確認'),
+        match.status === 'match-ended' && Boolean(match.lastSettlement?.matchEnded), t('action.matchResult')),
     },
     actionStatus,
+    progressing: progressing,
     callGroup: { visible: callChoices.length > 0, status: '', options: callChoices, target: callTarget },
     kanGroup: {
       visible: kanChoicesOpen && kanChoices.length > 0,

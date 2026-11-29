@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { getCallOptions, resolveCallResponses } from '../game/calls.ts';
 import { discardTile } from '../game/discard.ts';
 import { drawOrStop } from '../game/draw.ts';
@@ -21,7 +22,7 @@ const river23PlayerOneDiscards = [
 ] as const;
 
 export const riverTestUnsupportedReason =
-  '24・25枚の河で打牌待ちになる局面は、合法な局進行から生成できません。自分の河23枚が打牌待ちになる局面が上限です。';
+  t('verification.fixture.unsupported');
 
 function seeded(seed: number): () => number {
   return () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
@@ -31,7 +32,7 @@ function takeTiles(available: PhysicalTile[], kind: string, count = 1): Physical
   const result: PhysicalTile[] = [];
   for (let index = 0; index < count; index++) {
     const tileIndex = available.findIndex(tile => tileKindKey(tile.tile) === kind);
-    if (tileIndex < 0) throw new RangeError(`テスト用配牌に${kind}が不足しています。`);
+    if (tileIndex < 0) throw new RangeError(t('verification.fixture.missingInitialTile', { kind }));
     result.push(available.splice(tileIndex, 1)[0]);
   }
   return result;
@@ -62,7 +63,7 @@ function buildRiver23WallOrder(): PhysicalTile[] {
   ];
   const hands = [p0, p1, p2, p3];
   if (hands.some(hand => hand.length !== 13) || new Set(hands.flat().map(tile => tile.id)).size !== 52) {
-    throw new RangeError('河23テストの初期配牌が不正です。');
+    throw new RangeError(t('verification.fixture.invalidInitialHand'));
   }
 
   // The fixed 136-tile permutation deals four legal 13-tile hands, a dealer
@@ -86,14 +87,14 @@ function buildRiver23WallOrder(): PhysicalTile[] {
       continue;
     }
     const filler = liveRemainder[fillerIndex++];
-    if (!filler) throw new RangeError('河23テストの牌山が不足しています。');
+    if (!filler) throw new RangeError(t('verification.fixture.missingWall'));
     liveWall.push(filler);
   }
   const usedIds = new Set([...dealt, dealerExtra, ...liveWall].map(tile => tile.id));
   const deadWall = createWall().filter(tile => !usedIds.has(tile.id));
   const order = [...dealt, dealerExtra, ...liveWall, ...deadWall];
   if (order.length !== 136 || new Set(order.map(tile => tile.id)).size !== 136) {
-    throw new RangeError('河23テストの136枚の牌山が不正です。');
+    throw new RangeError(t('verification.fixture.invalidWallSize'));
   }
   return order;
 }
@@ -104,16 +105,16 @@ function randomForWallOrder(order: readonly PhysicalTile[]): () => number {
   const choices = new Array<number>(working.length);
   for (let index = working.length - 1; index > 0; index--) {
     const swapIndex = working.findIndex((tile, candidate) => candidate <= index && tile.id === order[index].id);
-    if (swapIndex < 0) throw new RangeError('河23テストの牌山順を作成できません。');
+    if (swapIndex < 0) throw new RangeError(t('verification.fixture.wallOrderBuild'));
     choices[index] = swapIndex;
     [working[index], working[swapIndex]] = [working[swapIndex], working[index]];
   }
   if (working.some((tile, index) => tile.id !== order[index].id)) {
-    throw new RangeError('河23テストの牌山順を検証できません。');
+    throw new RangeError(t('verification.fixture.wallOrderCheck'));
   }
   let index = choices.length - 1;
   return () => {
-    if (index < 1) throw new RangeError('河23テストの固定乱数列を使い切りました。');
+    if (index < 1) throw new RangeError(t('verification.fixture.randomSequence'));
     const value = (choices[index] + 0.25) / (index + 1);
     index--;
     return value;
@@ -123,7 +124,7 @@ function randomForWallOrder(order: readonly PhysicalTile[]): () => number {
 function chooseRiver23Call(game: GameState): ReturnType<typeof getCallOptions>[number] | null {
   const sourceId = game.ronWindow!.discarderId;
   const sourceTile = game.players[sourceId].river.at(-1);
-  if (!sourceTile) throw new RangeError('河23テストの鳴き元牌がありません。');
+  if (!sourceTile) throw new RangeError(t('verification.fixture.missingCalledTile'));
   const kind = tileKindKey(sourceTile.tile);
   let callerId: PlayerId | null = null;
   if (sourceId === 1 && (river23CallTypes.playerOne as readonly string[]).includes(kind)) callerId = 3;
@@ -132,7 +133,7 @@ function chooseRiver23Call(game: GameState): ReturnType<typeof getCallOptions>[n
   else if (sourceId === 1 && (river23CallTypes.playerZero as readonly string[]).includes(kind)) callerId = 0;
   if (callerId === null) return null;
   const option = getCallOptions(game, callerId).find(candidate => candidate.calledTileId === sourceTile.id);
-  if (!option) throw new RangeError(`河23テストで${kind}を鳴けません。`);
+  if (!option) throw new RangeError(t('verification.fixture.invalidCall', { kind }));
   return option;
 }
 
@@ -158,7 +159,7 @@ function chooseRiver23Discard(
   } else if (player.id === 1 && player.drawnTile && p1DrawIndex < river23PlayerOneDiscards.length) {
     const targetKind = river23PlayerOneDiscards[p1DrawIndex];
     selected = candidates.find(tile => tileKindKey(tile.tile) === targetKind);
-    if (!selected) throw new RangeError(`河23テストで${targetKind}を打牌できません。`);
+    if (!selected) throw new RangeError(t('verification.fixture.missingDiscard', { targetKind }));
     nextP1DrawIndex++;
   }
 
@@ -171,7 +172,7 @@ function chooseRiver23Discard(
     ]);
     selected = candidates.find(tile => !protectedKinds.has(tileKindKey(tile.tile))) ?? candidates[0];
   }
-  if (!selected) throw new RangeError('河23テストで打牌候補がありません。');
+  if (!selected) throw new RangeError(t('verification.fixture.noDiscardChoice'));
   return { tileId: selected.id, nextP1DrawIndex, nextP2CallDiscardCount };
 }
 
@@ -217,15 +218,15 @@ function createRiver23State(): GameState {
     p2CallDiscardCount = discard.nextP2CallDiscardCount;
     game = discardTile(game, game.turnPlayerId, discard.tileId);
   }
-  throw new RangeError('合法な河23テスト局面を固定進行から再現できませんでした。');
+  throw new RangeError(t('verification.fixture.cannotGenerate23'));
 }
 
 export function createRiverTestState(discardCount: number, targetPlayerId: PlayerId = 0): GameState {
   if (targetPlayerId === 1 && discardCount !== 18) {
-    throw new RangeError('CPU1の河テストは18枚の打牌待ち局面のみ生成できます。');
+    throw new RangeError(t('verification.fixture.unsupportedCpu'));
   }
   if (targetPlayerId !== 0 && targetPlayerId !== 1) {
-    throw new RangeError('河テストの対象席が不正です。');
+    throw new RangeError(t('verification.fixture.invalidSeat'));
   }
   if (discardCount === 23) return createRiver23State();
   const seed = targetPlayerId === 1 ? cpu1River18Seed : fixtureSeeds[discardCount];
@@ -270,5 +271,5 @@ export function createRiverTestState(discardCount: number, targetPlayerId: Playe
     if (!candidates.length) break;
     game = discardTile(game, player.id, candidates[Math.floor(choice() * candidates.length)].id);
   }
-  throw new RangeError(`合法な${discardCount}枚開始局面を固定シードで再現できませんでした。`);
+  throw new RangeError(t('verification.fixture.cannotGenerateCount', { discardCount }));
 }

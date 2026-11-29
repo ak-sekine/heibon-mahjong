@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 export type TableComponentMode = 'local' | 'online';
 
 const SCORE_IDS: Readonly<Record<string, string>> = {
@@ -24,7 +25,7 @@ function cloneTemplate(selector: string): HTMLElement {
 export function mountScoreStrip(host: HTMLElement, mode: TableComponentMode): HTMLElement {
   const root = cloneTemplate('#score-strip-template');
   root.id = mode === 'local' ? 'local-table-summary' : 'online-table-summary';
-  root.setAttribute('aria-label', mode === 'local' ? '点数と席情報' : 'オンライン卓の点数と席情報');
+  root.setAttribute('aria-label', mode === 'local' ? t('accessibility.table.local') : t('accessibility.table.online'));
   if (mode === 'online') root.dataset.onlineSummary = '';
   const scoreStrip = root.querySelector<HTMLElement>('.score-strip');
   if (!scoreStrip) throw new Error('Score strip is missing');

@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { createTileElement, tileLabel } from '../rendering/tile-svg.ts';
 import { tileKindKey, type Tile } from '../model/tile.ts';
 
@@ -6,7 +7,7 @@ export type CandidateTile = Readonly<{ id: string; tile: Tile }>;
 export type CandidateOption = Readonly<{
   id: string;
   label: string;
-  operationType?: CandidateOperation;
+  operationType: CandidateOperation;
   tiles: readonly CandidateTile[];
   accessibleLabel?: string;
   enabled: boolean;
@@ -53,7 +54,7 @@ export class CandidateSelection {
     this.busy = busy;
     if (!busy) this.selectionPending = false;
     if (singleCandidate === 'select' && options.length === 1 && options[0]!.enabled && !busy) {
-      this.commit(options[0]!, 0, null, operationFor(options[0]!) ?? operation);
+      this.commit(options[0]!, 0, null, operationFor(options[0]!));
       return;
     }
     this.renderButtons();
@@ -120,7 +121,7 @@ export class CandidateSelection {
     const signature = JSON.stringify([
       operation, this.busy, this.selectionPending,
       this.options.map((option, index) => [
-        `${operationFor(option) ?? operation}-${index + 1}`, option.label, option.accessibleLabel ?? '', option.enabled,
+        `${operationFor(option)}-${index + 1}`, option.label, option.accessibleLabel ?? '', option.enabled,
         option.tiles.map(tile => [tileKindKey(tile.tile), tile.tile.isRed]),
       ]),
     ]);
@@ -128,7 +129,7 @@ export class CandidateSelection {
     this.list.dataset.signature = signature;
     this.optionByButton = new WeakMap();
     this.list.replaceChildren(...this.options.map((option, index) => {
-      const operationType = operationFor(option) ?? operation;
+      const operationType = operationFor(option);
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'candidate-option-button ui-button ui-button--a';
@@ -149,24 +150,16 @@ export class CandidateSelection {
   }
 }
 
-export function operationFor(option: CandidateOption): CandidateOperation | null {
-  if (option.operationType) return option.operationType;
-  switch (option.label) {
-    case 'ポン': return 'pon';
-    case 'チー': return 'chi';
-    case '大明カン': return 'daiminkan';
-    case '暗カン': return 'ankan';
-    case '加カン': return 'kakan';
-    default: return null;
-  }
+export function operationFor(option: CandidateOption): CandidateOperation {
+  return option.operationType;
 }
 
 function operationName(operation: CandidateOperation): string {
   switch (operation) {
-    case 'pon': return 'ポン';
-    case 'chi': return 'チー';
-    case 'daiminkan': return '大明カン';
-    case 'ankan': return '暗カン';
-    case 'kakan': return '加カン';
+    case 'pon': return t('action.pon');
+    case 'chi': return t('action.chi');
+    case 'daiminkan': return t('action.daiminkan');
+    case 'ankan': return t('action.ankan');
+    case 'kakan': return t('action.kakan');
   }
 }

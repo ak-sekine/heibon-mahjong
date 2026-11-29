@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { environmentStorageKey } from '../environment.ts';
 import type { MatchFormat, MatchState } from './match.ts';
 
@@ -170,32 +171,32 @@ export function saveLastGameRules(value: unknown, storage: RulesStorage | null =
 }
 
 /** Rules confirmed for the active match and shown in read-only rule summaries. */
-export function describeConfirmedRules(rulesValue: unknown): readonly Readonly<{ label: string; value: string }>[] {
+export function describeConfirmedRules(rulesValue: unknown): readonly Readonly<{ id: string; label: string; value: string }>[] {
   const rules = normalizeGameRules(rulesValue);
   return [
-    { label: '対局形式', value: rules.matchFormat === 'tonnan' ? '半荘戦（東南戦）' : '東風戦' },
-    { label: 'CPUの強さ', value: rules.cpuDifficulty === 'beginner' ? '初級' : rules.cpuDifficulty === 'advanced' ? '上級' : '標準' },
-    { label: '赤ドラ', value: rules.redDora ? 'あり（各色の五に1枚）' : 'なし（赤牌を使わない）' },
-    { label: '喰いタン', value: rules.kuitan ? 'あり' : 'なし（門前の断么九は有効）' },
-    { label: '和了条件', value: rules.renhou === 'mangan' ? '通常は役が必要（人和成立時は固定満貫で和了可）' : '役が必要（ドラのみでは和了不可）' },
-    { label: '後付け', value: '完成した手牌に役があれば和了可' },
-    { label: 'リーチ', value: 'あり（ダブル立直を含む）' },
-    { label: '一発', value: rules.ippatsu ? 'あり' : 'なし' },
-    { label: '裏ドラ', value: rules.uraDora ? 'リーチ和了時にあり' : 'なし' },
-    { label: 'カンドラ', value: rules.kanDora ? 'カン成立ごとに追加' : 'なし（槓裏も追加しない）' },
-    { label: '通常流局', value: 'テンパイ・ノーテンを精算' },
-    { label: '親テンパイ連荘', value: rules.dealerTenpaiRenchan ? 'あり' : 'なし（通常流局では親交代）' },
-    { label: '九種九牌', value: rules.kyuushuKyuuhai ? 'あり（途中流局）' : 'なし（通常進行）' },
-    { label: '四風連打', value: rules.fourWinds ? 'あり（途中流局）' : 'なし（通常進行）' },
-    { label: '四家立直', value: rules.fourRiichi ? 'あり（途中流局）' : 'なし（通常進行）' },
-    { label: '四開槓', value: rules.fourKans ? 'あり（途中流局）' : 'なし（通常進行）' },
-    { label: 'アガリやめ', value: rules.agariYame ? '最終局に親が単独トップなら終了' : 'なし' },
-    { label: 'テンパイやめ', value: rules.tenpaiYame ? '最終局、親テンパイ連荘時に単独トップなら終了' : 'なし' },
-    { label: '特殊形ダブル役満', value: rules.doubleYakuman ? 'あり（四暗刻単騎・国士十三面・純正九蓮・大四喜）' : 'なし' },
-    { label: '人和', value: rules.renhou === 'mangan' ? 'あり（子の第一自摸前・鳴きなしの有効ロン、固定満貫）' : 'なし' },
-    { label: 'パオ', value: rules.pao ? 'あり（大三元・大四喜・四槓子）' : 'なし' },
-    { label: '複数ロン', value: rules.multipleRon ? 'あり（宣言者全員が和了）' : 'なし（頭ハネ）' },
-    { label: '三家和流局', value: rules.tripleRonAbortiveDraw ? 'あり（3人全員の有効ロン宣言時）' : 'なし' },
-    { label: '対局終了', value: rules.matchFormat === 'tonnan' ? '南4局後、終了条件を満たしたとき' : '東4局後、終了条件を満たしたとき' },
+    { id: 'matchFormat', label: t('rules.confirmed.matchFormat.label'), value: rules.matchFormat === 'tonnan' ? t('rules.confirmed.matchFormat.value1') : t('rules.confirmed.matchFormat.value2') },
+    { id: 'cpuDifficulty', label: t('rules.confirmed.cpuDifficulty.label'), value: rules.cpuDifficulty === 'beginner' ? t('rules.confirmed.cpuDifficulty.value1') : rules.cpuDifficulty === 'advanced' ? t('rules.confirmed.cpuDifficulty.value2') : t('rules.confirmed.cpuDifficulty.value3') },
+    { id: 'redDora', label: t('rules.confirmed.redDora.label'), value: rules.redDora ? t('rules.confirmed.redDora.value1') : t('rules.confirmed.redDora.value2') },
+    { id: 'kuitan', label: t('rules.confirmed.kuitan.label'), value: rules.kuitan ? t('rules.confirmed.kuitan.value1') : t('rules.confirmed.kuitan.value2') },
+    { id: 'winCondition', label: t('rules.confirmed.winCondition.label'), value: rules.renhou === 'mangan' ? t('rules.confirmed.winCondition.value1') : t('rules.confirmed.winCondition.value2') },
+    { id: 'atozuke', label: t('rules.confirmed.atozuke.label'), value: t('rules.confirmed.atozuke.value1') },
+    { id: 'riichi', label: t('rules.confirmed.riichi.label'), value: t('rules.confirmed.riichi.value1') },
+    { id: 'ippatsu', label: t('rules.confirmed.ippatsu.label'), value: rules.ippatsu ? t('rules.confirmed.ippatsu.value1') : t('rules.confirmed.ippatsu.value2') },
+    { id: 'uraDora', label: t('rules.confirmed.uraDora.label'), value: rules.uraDora ? t('rules.confirmed.uraDora.value1') : t('rules.confirmed.uraDora.value2') },
+    { id: 'kanDora', label: t('rules.confirmed.kanDora.label'), value: rules.kanDora ? t('rules.confirmed.kanDora.value1') : t('rules.confirmed.kanDora.value2') },
+    { id: 'normalDraw', label: t('rules.confirmed.normalDraw.label'), value: t('rules.confirmed.normalDraw.value1') },
+    { id: 'dealerTenpaiRenchan', label: t('rules.confirmed.dealerTenpaiRenchan.label'), value: rules.dealerTenpaiRenchan ? t('rules.confirmed.dealerTenpaiRenchan.value1') : t('rules.confirmed.dealerTenpaiRenchan.value2') },
+    { id: 'kyuushuKyuuhai', label: t('rules.confirmed.kyuushuKyuuhai.label'), value: rules.kyuushuKyuuhai ? t('rules.confirmed.kyuushuKyuuhai.value1') : t('rules.confirmed.kyuushuKyuuhai.value2') },
+    { id: 'fourWinds', label: t('rules.confirmed.fourWinds.label'), value: rules.fourWinds ? t('rules.confirmed.fourWinds.value1') : t('rules.confirmed.fourWinds.value2') },
+    { id: 'fourRiichi', label: t('rules.confirmed.fourRiichi.label'), value: rules.fourRiichi ? t('rules.confirmed.fourRiichi.value1') : t('rules.confirmed.fourRiichi.value2') },
+    { id: 'fourKans', label: t('rules.confirmed.fourKans.label'), value: rules.fourKans ? t('rules.confirmed.fourKans.value1') : t('rules.confirmed.fourKans.value2') },
+    { id: 'agariYame', label: t('rules.confirmed.agariYame.label'), value: rules.agariYame ? t('rules.confirmed.agariYame.value1') : t('rules.confirmed.agariYame.value2') },
+    { id: 'tenpaiYame', label: t('rules.confirmed.tenpaiYame.label'), value: rules.tenpaiYame ? t('rules.confirmed.tenpaiYame.value1') : t('rules.confirmed.tenpaiYame.value2') },
+    { id: 'doubleYakuman', label: t('rules.confirmed.doubleYakuman.label'), value: rules.doubleYakuman ? t('rules.confirmed.doubleYakuman.value1') : t('rules.confirmed.doubleYakuman.value2') },
+    { id: 'renhou', label: t('rules.confirmed.renhou.label'), value: rules.renhou === 'mangan' ? t('rules.confirmed.renhou.value1') : t('rules.confirmed.renhou.value2') },
+    { id: 'pao', label: t('rules.confirmed.pao.label'), value: rules.pao ? t('rules.confirmed.pao.value1') : t('rules.confirmed.pao.value2') },
+    { id: 'multipleRon', label: t('rules.confirmed.multipleRon.label'), value: rules.multipleRon ? t('rules.confirmed.multipleRon.value1') : t('rules.confirmed.multipleRon.value2') },
+    { id: 'tripleRonAbortiveDraw', label: t('rules.confirmed.tripleRonAbortiveDraw.label'), value: rules.tripleRonAbortiveDraw ? t('rules.confirmed.tripleRonAbortiveDraw.value1') : t('rules.confirmed.tripleRonAbortiveDraw.value2') },
+    { id: 'matchEnd', label: t('rules.confirmed.matchEnd.label'), value: rules.matchFormat === 'tonnan' ? t('rules.confirmed.matchEnd.value1') : t('rules.confirmed.matchEnd.value2') },
   ];
 }

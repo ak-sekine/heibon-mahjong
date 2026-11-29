@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { environmentStorageKey } from '../environment.ts';
 export type DiagnosticLevel = 'INFO' | 'WARN' | 'ERROR';
 export type DiagnosticEntry = {
@@ -332,21 +333,21 @@ export function getOriginDiagnosticInfo(options: {
   buildInfo?: AppBuildInfo;
 }): OriginDiagnosticInfo {
   const buildInfo = options.buildInfo ?? getBuildInfo();
-  let apiOrigin = '未設定';
+  let apiOrigin = t('diagnostics.unset');
   try {
     if (options.apiUrl) {
       const parsedApiUrl = new URL(options.apiUrl);
       if (!['http:', 'https:'].includes(parsedApiUrl.protocol) || parsedApiUrl.origin === 'null') throw new TypeError('Unsupported API URL scheme');
       apiOrigin = parsedApiUrl.origin;
     }
-  } catch { apiOrigin = '取得できません'; }
+  } catch { apiOrigin = t('diagnostics.unavailable'); }
   const buildMode = options.mode === 'itch' ? 'itch' : options.mode === 'development' ? 'development' : 'Pages';
   const executionOrigin = options.origin === 'null'
-    ? 'null（Opaque Originの可能性があります）'
+    ? t('diagnostics.opaqueOrigin')
     : options.origin;
   return {
     executionOrigin,
-    executionHost: options.hostname || '（なし）',
+    executionHost: options.hostname || t('diagnostics.noHost'),
     insideIframe: options.insideIframe,
     buildMode,
     apiOrigin,
@@ -356,8 +357,8 @@ export function getOriginDiagnosticInfo(options: {
 }
 
 export function describeIframeContext(self: unknown, readTop: () => unknown): string {
-  try { return self !== readTop() ? 'はい' : 'いいえ'; }
-  catch { return '判定できません（SecurityError）'; }
+  try { return self !== readTop() ? t('diagnostics.yes') : t('diagnostics.no'); }
+  catch { return t('diagnostics.iframeSecurityError'); }
 }
 
 function readInsideIframe(): string { return describeIframeContext(window.self, () => window.top); }
@@ -373,8 +374,8 @@ function currentOriginDiagnosticInfo(runtime: { mode?: string; apiUrl?: string }
     });
   } catch {
     return getOriginDiagnosticInfo({
-      origin: '取得できません', hostname: '取得できません',
-      insideIframe: '判定できません', mode: runtime.mode ?? getBuildInfo().mode,
+      origin: t('diagnostics.unavailable'), hostname: t('diagnostics.unavailable'),
+      insideIframe: t('diagnostics.iframeUnknown'), mode: runtime.mode ?? getBuildInfo().mode,
       apiUrl: runtime.apiUrl,
     });
   }
@@ -408,26 +409,26 @@ export function mountDiagnosticDialog(
   const originInfo = document.querySelector<HTMLElement>('#diagnostic-origin-info');
   if (!dialog || !list || !count || !status) return;
   const buildInfo = getBuildInfo();
-  if (build) build.textContent = `ビルド ${buildInfo.gitSha} · ${buildInfo.buildTimeUtc} · v${buildInfo.appVersion} · ${buildInfo.mode} · schema ${buildInfo.schemaVersion}`;
+  if (build) build.textContent = t('diagnostics.build', { sha: buildInfo.gitSha, time: buildInfo.buildTimeUtc, version: buildInfo.appVersion, mode: buildInfo.mode, schema: buildInfo.schemaVersion });
   const originDiagnostics = currentOriginDiagnosticInfo(runtime);
   try {
     if (originInfo) {
       originInfo.replaceChildren();
       const title = document.createElement('h3');
-      title.textContent = '実行Origin（ブラウザーJavaScript）';
+      title.textContent = t('diagnostics.originTitle');
       const executionOrigin = document.createElement('strong');
       executionOrigin.id = 'diagnostic-execution-origin';
       executionOrigin.textContent = originDiagnostics.executionOrigin;
       const details = document.createElement('pre');
       details.textContent = [
-        `実行ホスト: ${originDiagnostics.executionHost}`,
-        `iframe内実行: ${originDiagnostics.insideIframe}`,
-        `配布モード: ${originDiagnostics.buildMode}`,
+        t('diagnostics.host', { value: originDiagnostics.executionHost }),
+        t('diagnostics.iframe', { value: originDiagnostics.insideIframe }),
+        t('diagnostics.mode', { value: originDiagnostics.buildMode }),
         `API Origin: ${originDiagnostics.apiOrigin}`,
         `Build SHA: ${originDiagnostics.buildSha}`,
         `Build ID: ${originDiagnostics.buildId}`,
-        'HTTP Request Origin: 未確認（実際のHTTPヘッダー）',
-        'WebSocket Request Origin: 未確認（実際のHandshakeヘッダー）',
+        t('diagnostics.httpUnknown'),
+        t('diagnostics.wsUnknown'),
       ].join('\n');
       originInfo.append(title, executionOrigin, details);
     }
@@ -449,7 +450,7 @@ export function mountDiagnosticDialog(
       fragment.append(row);
     }
     list.replaceChildren(fragment);
-    count.textContent = `${entries.length}件`;
+    count.textContent = t('diagnostics.count', { count: entries.length });
     if (wasAtBottom) list.scrollTop = list.scrollHeight;
   };
   let unsub: (() => void) | null = null;
@@ -462,7 +463,7 @@ export function mountDiagnosticDialog(
   dialog.addEventListener('close', () => document.querySelector<HTMLButtonElement>('#main-menu-toggle')?.focus({ preventScroll: true }));
   dialog.addEventListener('cancel', event => { event.preventDefault(); dialog.close(); });
   document.querySelector<HTMLButtonElement>('#diagnostic-clear')?.addEventListener('click', () => {
-    if (window.confirm('保存されている診断ログをすべて消去しますか？')) { log.clear(); status.textContent = 'ログを消去しました。'; }
+    if (window.confirm(t('diagnostics.clear.confirm'))) { log.clear(); status.textContent = t('diagnostics.clear.done'); }
   });
   document.querySelector<HTMLButtonElement>('#diagnostic-copy')?.addEventListener('click', () => {
     const safeEntries = log.all().map(entry => {
@@ -472,7 +473,7 @@ export function mountDiagnosticDialog(
       return `${entry.timestamp} ${entry.level} ${entry.event} ${JSON.stringify(details)}`;
     }).join('\n');
     const text = `${formatOriginDiagnosticInfo(originDiagnostics)}\n\n${safeEntries}`;
-    void copyText(text).then(ok => { status.textContent = ok ? 'コピーしました。' : 'コピーできませんでした。'; });
+    void copyText(text).then(ok => { status.textContent = ok ? t('diagnostics.copy.done') : t('diagnostics.copy.failed'); });
   });
 }
 

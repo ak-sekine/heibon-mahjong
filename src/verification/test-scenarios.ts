@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { deal } from '../game/deal.ts';
 import { reserveDeadWall, createWall } from '../game/wall.ts';
 import type { GameState, PhysicalTile, PlayerId } from '../model/game.ts';
@@ -40,30 +41,30 @@ function createKyuushuGame(dealerId: PlayerId): GameState {
   return deal(reserveDeadWall(ordered), dealerId);
 }
 
-const targetNames = ['自分', 'CPU1', 'CPU2', 'CPU3'] as const;
+const targetNames = [t('player.self'), 'CPU1', 'CPU2', 'CPU3'] as const;
 
 const kyuushuScenarios: readonly TestScenario[] = targetNames.map((name, targetPlayerId) => ({
   id: `kyuushu-${targetPlayerId === 0 ? 'self' : `cpu${targetPlayerId}`}`,
-  displayName: `九種九牌（${name}）`,
+  displayName: t('verification.kyuushu.name', { name }),
   description: targetPlayerId === 0
-    ? '自分が親の第一ツモ状態です。「九種九牌」を押して宣言します。'
-    : `${name}を親の第一ツモ状態にし、既存のCPU自動宣言処理を確認します。`,
+    ? t('verification.kyuushu.selfDescription')
+    : t('verification.kyuushu.cpuDescription', { name }),
   targetPlayerId: targetPlayerId as PlayerId,
   generateInitialGameState: () => createKyuushuGame(targetPlayerId as PlayerId),
 }));
 
 const issue37Scenarios: readonly TestScenario[] = ([
-  ['issue37-suuankou-tanki', '四暗刻単騎', ISSUE37_TEST_HANDS.suuankouTanki],
-  ['issue37-kokushi-thirteen', '国士無双十三面待ち', ISSUE37_TEST_HANDS.kokushiThirteen],
-  ['issue37-kokushi-single', '国士無双単騎（対照）', ISSUE37_TEST_HANDS.kokushiSingle],
-  ['issue37-chuuren-pure', '純正九蓮宝燈', ISSUE37_TEST_HANDS.chuurenPure],
-  ['issue37-chuuren-normal', '九蓮宝燈（対照）', ISSUE37_TEST_HANDS.chuurenNormal],
-  ['issue37-daisuushii', '大四喜', ISSUE37_TEST_HANDS.daisuushii],
-  ['issue37-shousuushii', '小四喜（対照）', ISSUE37_TEST_HANDS.shousuushii],
+  ['issue37-suuankou-tanki', t('verification.issue37.issue37-suuankou-tanki'), ISSUE37_TEST_HANDS.suuankouTanki],
+  ['issue37-kokushi-thirteen', t('verification.issue37.issue37-kokushi-thirteen'), ISSUE37_TEST_HANDS.kokushiThirteen],
+  ['issue37-kokushi-single', t('verification.issue37.issue37-kokushi-single'), ISSUE37_TEST_HANDS.kokushiSingle],
+  ['issue37-chuuren-pure', t('verification.issue37.issue37-chuuren-pure'), ISSUE37_TEST_HANDS.chuurenPure],
+  ['issue37-chuuren-normal', t('verification.issue37.issue37-chuuren-normal'), ISSUE37_TEST_HANDS.chuurenNormal],
+  ['issue37-daisuushii', t('verification.issue37.issue37-daisuushii'), ISSUE37_TEST_HANDS.daisuushii],
+  ['issue37-shousuushii', t('verification.issue37.issue37-shousuushii'), ISSUE37_TEST_HANDS.shousuushii],
 ] as const).map(([id, displayName, fixture]) => ({
   id,
   displayName,
-  description: '役・設定・倍率・支払いを確認するための固定ツモ局面です。',
+  description: t('verification.issue37.description'),
   targetPlayerId: 0 as PlayerId,
   immediateTsumo: true,
   generateInitialGameState: (targetPlayerId = 0 as PlayerId) =>

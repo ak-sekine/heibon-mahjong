@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 export type DepositDenomination = 1000 | 5000 | 10000;
 export interface DepositDisplayStick {
   readonly points: DepositDenomination;
@@ -34,7 +35,7 @@ export function renderDepositSticks(element: HTMLElement, depositSticks: number)
   const sticks = getDepositDisplaySticks(depositSticks);
   element.hidden = sticks.length === 0;
   element.setAttribute('role', 'img');
-  element.setAttribute('aria-label', `供託合計 ${depositSticks * 1000}点。${sticks.map(s => `${s.points}点棒${s.count}本`).join('、')}`);
+  element.setAttribute('aria-label', t('accessibility.deposit.total', { points: depositSticks * 1000, sticks: sticks.map(s => t('accessibility.deposit.stick', { points: s.points, count: s.count })).join('、') }));
   const children: HTMLElement[] = [];
   for (const stick of sticks) for (let i = 0; i < stick.count; i++) {
     const item = document.createElement('span');

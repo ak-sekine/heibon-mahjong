@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { controller, render, resetLocalActionChoices } from '../main.ts';
 import { startMatch } from '../game/match.ts';
 import { declareKan, getKanOptions } from '../game/kan.ts';
@@ -36,7 +37,7 @@ function startFromCallTest() {
 }
 if (callTestSettings) {
   const updateSettingsToggle = () => {
-    if (callTestSettingsToggle) callTestSettingsToggle.textContent = callTestSettings.open ? '設定を閉じる' : 'シナリオを変更';
+    if (callTestSettingsToggle) callTestSettingsToggle.textContent = callTestSettings.open ? t('verification.settings.close') : t('verification.settings.change');
   };
   callTestSettingsToggle?.addEventListener('click', () => {
     callTestSettings.open = !callTestSettings.open;

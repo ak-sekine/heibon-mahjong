@@ -1,3 +1,5 @@
+import { t } from '../i18n/index.ts';
+import { formatNumber } from '../i18n/index.ts';
 import type { GameActionPayload } from './protocol.ts';
 import type { PlayerGameView, PublicMeld, PublicTile } from './game-view.ts';
 import { createTileElement, tileLabel, wrapRiverTileFace } from '../rendering/tile-svg.ts';
@@ -71,7 +73,7 @@ export class OnlineGameController {
   private actionRequestId: string | null = null;
   private actionResultRevision: number | null = null;
   private gameConnectionReady = false;
-  private connectionNotice = '対局サーバーの状態を確認しています。';
+  private connectionNotice = t('online.game.checking');
   private decisionPending = false;
   private actionNotice = '';
   private roomNotice = '';
@@ -169,7 +171,7 @@ export class OnlineGameController {
       this.actionRequestId = null;
       this.actionResultRevision = null;
       this.gameConnectionReady = false;
-      this.connectionNotice = '対局サーバーの状態を確認しています。';
+      this.connectionNotice = t('online.game.checking');
       this.decisionPending = false;
       this.actionNotice = '';
       this.root.hidden = true;
@@ -192,7 +194,7 @@ export class OnlineGameController {
       this.actionRequestId = null;
       this.actionResultRevision = null;
       this.gameConnectionReady = false;
-      this.connectionNotice = '対局サーバーの状態を確認しています。';
+      this.connectionNotice = t('online.game.checking');
       this.decisionPending = false;
       this.actionNotice = '';
       this.kanChoicesOpen = false;
@@ -208,10 +210,10 @@ export class OnlineGameController {
     if (message.type === 'seat-taken-over') {
       if (typeof message.departedName === 'string' && typeof message.cpuName === 'string') {
         const hostNotice = message.hostChanged === true && typeof message.hostName === 'string'
-          ? ` 新ホストは${message.hostName}です。`
+          ? t('online.game.hostChanged', { host: message.hostName })
           : '';
         this.clearRoomNotice();
-        this.roomNotice = `${message.departedName}が退出し、${message.cpuName}が席を引き継ぎました。${hostNotice}`;
+        this.roomNotice = t('online.game.playerLeft', { departed: message.departedName, cpu: message.cpuName, hostNotice });
         this.roomNoticeTimer = window.setTimeout(() => {
           this.roomNotice = '';
           this.roomNoticeTimer = null;
@@ -244,7 +246,7 @@ export class OnlineGameController {
         this.actionPending = false;
         this.actionRequestId = null;
         this.actionResultRevision = null;
-        this.actionNotice = '操作が受け付けられませんでした。最新状態を確認してください。';
+        this.actionNotice = t('online.game.actionRejected');
       } else {
         const revision = Number.isSafeInteger(message.gameRevision) ? message.gameRevision as number : null;
         this.actionResultRevision = revision;
@@ -253,7 +255,7 @@ export class OnlineGameController {
           this.actionRequestId = null;
           this.actionResultRevision = null;
         }
-        this.actionNotice = revision === null ? '操作結果を受け取りました。対局状態を同期しています。' : '';
+        this.actionNotice = revision === null ? t('online.action.receivedSync') : '';
       }
       this.render();
       return;
@@ -357,7 +359,7 @@ export class OnlineGameController {
       this.actionPending = false;
       this.actionRequestId = null;
       this.decisionPending = false;
-      this.actionNotice = '接続がありません。再接続してから操作してください。';
+      this.actionNotice = t('online.action.noConnection');
       this.render();
     }
   }
@@ -487,7 +489,7 @@ export class OnlineGameController {
         continue;
       }
       const tiles = visible ?? Array.from({ length: seat.concealedCount }, () => null);
-      handNode.setAttribute('aria-label', `${onlinePlayerName(view, seat.seat)}の${visible ? '公開手牌' : '裏向き手牌'} ${tiles.length}枚`);
+      handNode.setAttribute('aria-label', t('accessibility.hand.named', { player: onlinePlayerName(view, seat.seat), hand: visible ? t('accessibility.hand.visible') : t('accessibility.hand.hidden'), count: tiles.length }));
       for (const tile of tiles) {
         if (!tile) {
           const back = document.createElement('span');
@@ -535,7 +537,7 @@ export class OnlineGameController {
       const item = document.createElement('span');
       if (!tile) {
         item.className = 'concealed-kan-back';
-        item.setAttribute('aria-label', '裏向き牌');
+        item.setAttribute('aria-label', t('accessibility.tile.back'));
       } else {
         if (tile.id === meld.calledTileId) item.className = 'called-tile';
         item.append(face(tile));
@@ -592,33 +594,33 @@ export class OnlineGameController {
     if (!result) return;
     if (renderOnlineWinSummary(section, view)) return;
     if (result.reason === 'draw') {
-      section.append(text('h2', `${result.roundWind === 'south' ? '南' : '東'}${result.roundNumber}局 ${result.honba}本場・流局`, 'round-summary-winner'));
+      section.append(text('h2', t('result.draw.heading', { wind: result.roundWind === 'south' ? t('wind.south') : t('wind.east'), round: result.roundNumber, honba: result.honba }), 'round-summary-winner'));
       const tenpai = result.tenpai?.map((ready, seat) => ready ? onlinePlayerName(view, seat) : null).filter(Boolean) ?? [];
-      section.append(text('p', `テンパイ：${tenpai.length === 0 ? 'なし' : tenpai.join('、')}`, 'round-summary-tenpai'));
+      section.append(text('p', t('result.tenpai.list', { names: tenpai.length === 0 ? t('result.none') : tenpai.join('、') }), 'round-summary-tenpai'));
       return;
     }
     const abortiveNames = {
-      'four-kans': '四開槓',
-      'kyuushu-kyuuhai': '九種九牌',
-      'four-winds': '四風連打',
-      'four-riichi': '四家立直',
-      'triple-ron': '三家和',
+      'four-kans': t('result.abort.four-kans'),
+      'kyuushu-kyuuhai': t('result.abort.kyuushu-kyuuhai'),
+      'four-winds': t('result.abort.four-winds'),
+      'four-riichi': t('result.abort.four-riichi'),
+      'triple-ron': t('result.abort.triple-ron'),
     } as const;
     if (result.reason in abortiveNames) {
-      section.append(text('h2', `途中流局（${abortiveNames[result.reason as keyof typeof abortiveNames]}）`, 'round-summary-winner'));
+      section.append(text('h2', t('result.abort.title', { reason: abortiveNames[result.reason as keyof typeof abortiveNames] }), 'round-summary-winner'));
       return;
     }
-    section.append(text('h2', `${result.roundWind === 'south' ? '南' : '東'}${result.roundNumber}局 ${result.honba}本場 · ${result.reason === 'nagashi-mangan' ? '流し満貫' : result.reason === 'ron' ? 'ロン' : 'ツモ'}`));
-    section.append(text('p', `点数：${result.after.map((points, seat) => `${onlinePlayerName(view, seat)} ${points.toLocaleString('ja-JP')}点 (${result.deltas[seat] >= 0 ? '+' : ''}${result.deltas[seat].toLocaleString('ja-JP')})`).join(' · ')}`));
+    section.append(text('h2', t('result.round.heading', { wind: result.roundWind === 'south' ? t('wind.south') : t('wind.east'), round: result.roundNumber, honba: result.honba, title: result.reason === 'nagashi-mangan' ? t('result.title.nagashi') : result.reason === 'ron' ? t('result.title.ron') : t('result.title.tsumo') })));
+    section.append(text('p', t('result.online.scores', { scores: result.after.map((points, seat) => t('result.online.score', { name: onlinePlayerName(view, seat), points: formatNumber(points), delta: `${result.deltas[seat] >= 0 ? '+' : ''}${formatNumber(result.deltas[seat])}` })).join(t('result.online.rankSeparator')) })));
     for (const payment of result.payments) {
-      section.append(text('p', `${onlinePlayerName(view, payment.payerId)} → ${onlinePlayerName(view, payment.recipientId)}：${payment.points.toLocaleString('ja-JP')}点`));
+      section.append(text('p', t('result.online.payment', { payer: onlinePlayerName(view, payment.payerId), recipient: onlinePlayerName(view, payment.recipientId), points: formatNumber(payment.points) })));
     }
-    if (result.tenpai) section.append(text('p', `テンパイ：${result.tenpai.map((tenpai, seat) => tenpai ? onlinePlayerName(view, seat) : null).filter(Boolean).join('・') || 'なし'}`));
+    if (result.tenpai) section.append(text('p', t('result.tenpai.list', { names: result.tenpai.map((tenpai, seat) => tenpai ? onlinePlayerName(view, seat) : null).filter(Boolean).join(t('result.online.tenpaiSeparator')) || t('result.none') })));
     if (view.status === 'match-ended') {
       const ranks = this.finalRanks ?? view.round.points.map((points, playerId) => ({ playerId, points, rank: 0 }))
         .sort((a, b) => b.points - a.points || a.playerId - b.playerId)
         .map((player, index) => ({ ...player, rank: index + 1 }));
-      section.append(text('h3', `${view.format === 'tonnan' ? '半荘戦' : '東風戦'}終了 · ${ranks.map(player => `${player.rank}位 ${onlinePlayerName(view, player.playerId)} ${player.points.toLocaleString('ja-JP')}点`).join(' · ')}`));
+      section.append(text('h3', t('result.online.matchEnd', { format: view.format === 'tonnan' ? t('result.match.tonnan') : t('result.match.tonpu'), ranks: ranks.map(player => t('result.match.fullRank', { rank: player.rank, name: onlinePlayerName(view, player.playerId), points: formatNumber(player.points) })).join(t('result.online.rankSeparator')) })));
     }
   }
 

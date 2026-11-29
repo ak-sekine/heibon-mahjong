@@ -1,3 +1,4 @@
+import { t, formatNumber } from '../i18n/index.ts';
 import type { SeatWind } from '../model/game.ts';
 
 export type SeatLabelView = Readonly<{
@@ -13,10 +14,10 @@ export type SeatLabelView = Readonly<{
 }>;
 
 const WIND_LABELS: Readonly<Record<SeatWind, string>> = {
-  east: '東',
-  south: '南',
-  west: '西',
-  north: '北',
+  east: t('wind.east'),
+  south: t('wind.south'),
+  west: t('wind.west'),
+  north: t('wind.north'),
 };
 
 function span(className: string, content: string): HTMLSpanElement {
@@ -39,9 +40,9 @@ export function renderSeatLabel(label: HTMLElement, view: SeatLabelView): void {
   const details = document.createElement('span');
   details.className = 'seat-details';
   details.append(span('seat-wind', WIND_LABELS[view.wind]));
-  if (view.isDealer) details.append(span('seat-role', '・親'));
+  if (view.isDealer) details.append(span('seat-role', t('table.seat.dealer')));
 
-  const score = span('seat-points', `${view.points.toLocaleString('ja-JP')}点`);
+  const score = span('seat-points', t('result.score.points', { points: formatNumber(view.points) }));
   label.replaceChildren(name, details, score);
 
   // DOM order also carries the screen-reader order: viewer/self first, then
@@ -63,17 +64,17 @@ export type TableRoundView = Readonly<{
 }>;
 
 export function renderRoundLabel(roundLabel: HTMLElement, view: Pick<TableRoundView, 'roundNumber' | 'honba'> & { roundWind?: 'east' | 'south' }): void {
-  const wind = view.roundWind === 'south' ? '南' : '東';
-  roundLabel.textContent = `${wind}${view.roundNumber}局${view.honba > 0 ? ` ${view.honba}本場` : ''}`;
+  const wind = view.roundWind === 'south' ? t('wind.south') : t('wind.east');
+  roundLabel.textContent = view.honba > 0 ? t('table.round.honba', { wind, round: view.roundNumber, honba: view.honba }) : t('table.round.basic', { wind, round: view.roundNumber });
   roundLabel.setAttribute('aria-label', roundLabel.textContent);
   roundLabel.title = roundLabel.textContent;
 }
 
 export function renderWallCount(wallCount: HTMLElement, view: Pick<TableRoundView, 'liveWallCount' | 'deadWallCount'>): void {
-  const live = span('wall-live-count', `山${view.liveWallCount}枚`);
+  const live = span('wall-live-count', t('table.wall.live', { count: view.liveWallCount }));
   const dead = view.deadWallCount === undefined
     ? null
-    : span('wall-dead-count', `王牌 ${view.deadWallCount}枚`);
+    : span('wall-dead-count', t('table.wall.dead', { count: view.deadWallCount }));
   wallCount.replaceChildren(live, ...(dead ? [dead] : []));
 }
 

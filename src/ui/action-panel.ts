@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import type { Tile } from '../model/tile.ts';
 import { tileLabel } from '../rendering/tile-svg.ts';
 import { diagnosticLog } from '../online/diagnostics.ts';
@@ -22,6 +23,7 @@ export type ActionChoiceOption = CandidateOption;
 export type ActionPanelState = Readonly<{
   buttons: Readonly<Record<ActionPanelPart, ActionButtonState>>;
   actionStatus: string;
+  progressing: boolean;
   callGroup: Readonly<{
     visible: boolean;
     status: string;
@@ -146,7 +148,7 @@ export function mountActionPanel(host: HTMLElement, mode: ActionPanelMode): HTML
     if (!node) throw new Error(`Game controls part is missing: ${part}`);
     node.id = id;
   }
-  root.setAttribute('aria-label', mode === 'online' ? 'オンライン対局の操作' : '打牌操作');
+  root.setAttribute('aria-label', mode === 'online' ? t('accessibility.controls.online') : t('accessibility.controls.local'));
   host.replaceWith(root);
   return root;
 }
@@ -193,7 +195,7 @@ export class ActionPanel {
     this.part('call-kan').dataset.diagnosticActionType = 'daiminkan';
     this.part('call-chi').dataset.diagnosticActionType = 'chi';
     const candidateBack = this.part('candidate-back') as HTMLButtonElement;
-    candidateBack.textContent = '戻る';
+    candidateBack.textContent = t('action.candidate.back');
     candidateBack.dataset.panelAction = 'candidate-back';
     candidateBack.dataset.diagnosticActionType = 'candidate-back';
     const candidateList = this.part('candidate-options');
@@ -261,7 +263,7 @@ export class ActionPanel {
       const button = this.part(part) as HTMLButtonElement;
       button.hidden = true;
       button.disabled = true;
-      button.textContent = part === 'candidate-back' ? '戻る' : '';
+      button.textContent = part === 'candidate-back' ? t('action.candidate.back') : '';
       button.removeAttribute('aria-busy');
     }
     for (const part of ['call-controls', 'candidate-controls', 'normal-controls', 'ron-controls', 'round-actions']) this.part(part).hidden = true;
@@ -271,7 +273,7 @@ export class ActionPanel {
 
   update(state: ActionPanelState): void {
     this.state = state;
-    const progressing = this.context().progressing === true || /送信しています|送信中|操作を確認しています/u.test(state.actionStatus);
+    const progressing = this.context().progressing === true || state.progressing;
     const wasHidden = {
       call: this.part('call-controls').hidden,
       candidate: this.part('candidate-controls').hidden,
@@ -298,7 +300,7 @@ export class ActionPanel {
     callStatus.hidden = state.callGroup.status === '';
     for (const [type, part] of [['pon', 'call-pon'], ['daiminkan', 'call-kan'], ['chi', 'call-chi']] as const) {
       const button = this.part(part) as HTMLButtonElement;
-      const candidates = this.activeCallOptions.filter(option => callTypeForLabel(option.label) === type);
+      const candidates = this.activeCallOptions.filter(option => option.operationType === type);
       button.hidden = !state.callGroup.visible || candidates.length === 0 || this.callSelectionPending;
       button.disabled = candidates.length === 0 || this.callSelectionPending || !candidates.some(option => option.enabled);
       if (this.callSelectionPending || (progressing && candidates.length > 0 && !candidates.some(option => option.enabled))) button.setAttribute('aria-busy', 'true');
@@ -310,7 +312,7 @@ export class ActionPanel {
 
     const candidateMode = this.callType !== null || state.kanGroup.visible;
     const selectedOptions = this.callType ? this.optionsForSelection() : state.kanGroup.options;
-    const selectedOperation = this.callType ?? operationFor(selectedOptions[0] ?? { id: '', label: '', tiles: [], enabled: false }) ?? 'ankan';
+    const selectedOperation = this.callType ?? selectedOptions[0]?.operationType ?? 'ankan';
     const candidatePanel = this.part('candidate-controls');
     const candidateBack = this.part('candidate-back') as HTMLButtonElement;
     // Render the ordinary operation area before the single candidate-entry path
@@ -364,7 +366,7 @@ export class ActionPanel {
     const callType = button.dataset.panelAction === 'call-pon' ? 'pon'
       : button.dataset.panelAction === 'call-kan' ? 'daiminkan'
         : button.dataset.panelAction === 'call-chi' ? 'chi' : null;
-    const candidates = callType ? this.activeCallOptions.filter(option => callTypeForLabel(option.label) === callType) : [];
+    const candidates = callType ? this.activeCallOptions.filter(option => option.operationType === callType) : [];
     return {
       operationId: Date.now() * 1000 + (++nextOperationId % 1000),
       panelId: this.visiblePanelIds.get(button.closest('[data-panel-part="candidate-controls"]') ? 'candidate'
@@ -449,7 +451,7 @@ export class ActionPanel {
 
   private chooseCallType(type: 'pon' | 'daiminkan' | 'chi', trace: ActionPanelTrace): void {
     if (this.callSelectionPending) return;
-    const candidates = this.activeCallOptions.filter(option => callTypeForLabel(option.label) === type && option.enabled);
+    const candidates = this.activeCallOptions.filter(option => option.operationType === type && option.enabled);
     if (candidates.length > 0) {
       if (this.selectSingleCandidate(candidates, trace)) {
         this.callType = null;
@@ -482,7 +484,7 @@ export class ActionPanel {
   }
 
   private optionsForSelection(): readonly ActionChoiceOption[] {
-    return this.callType ? this.activeCallOptions.filter(option => callTypeForLabel(option.label) === this.callType) : [];
+    return this.callType ? this.activeCallOptions.filter(option => option.operationType === this.callType) : [];
   }
 
   private returnToCallTypes(focus = true): void {
@@ -495,7 +497,7 @@ export class ActionPanel {
     this.part('call-controls').hidden = false;
     this.part('normal-controls').hidden = false;
     for (const [type, part] of [['pon', 'call-pon'], ['daiminkan', 'call-kan'], ['chi', 'call-chi']] as const) {
-      const candidates = this.activeCallOptions.filter(option => callTypeForLabel(option.label) === type);
+      const candidates = this.activeCallOptions.filter(option => option.operationType === type);
       (this.part(part) as HTMLButtonElement).hidden = candidates.length === 0;
     }
     (this.part('candidate-back') as HTMLButtonElement).hidden = true;
@@ -545,7 +547,7 @@ export class ActionPanel {
     const back = this.part('candidate-back') as HTMLButtonElement;
     back.hidden = false;
     back.dataset.diagnosticActionType = operation;
-    back.setAttribute('aria-label', '戻る');
+    back.setAttribute('aria-label', t('action.candidate.back'));
     this.candidates.show(options, operation, busy);
     if (busy) panel.setAttribute('aria-busy', 'true');
     else panel.removeAttribute('aria-busy');
@@ -646,15 +648,11 @@ export class ActionPanel {
 /** Collapse visually identical physical call combinations while retaining an executable server/local option. */
 export function actionChoicesForDisplay(action: 'call' | 'kan', options: readonly ActionChoiceOption[]): readonly ActionChoiceOption[] {
   if (action !== 'call') return options;
-  return uniqueCallOptionsByDisplay(options, option => option.label);
+  return uniqueCallOptionsByDisplay(options, option => option.operationType);
 }
 
 export function choiceAccessibleLabel(label: string, tiles: readonly ActionTile[], suffix = ''): string {
-  return `${label}：${tiles.map(tile => tileLabel(tile.tile)).join('・')}${suffix ? `（${suffix}）` : ''}`;
-}
-
-function callTypeForLabel(label: string): 'pon' | 'daiminkan' | 'chi' | null {
-  return label === 'ポン' ? 'pon' : label === 'チー' ? 'chi' : label === '大明カン' ? 'daiminkan' : null;
+  return t('accessibility.choice.label', { label, tiles: tiles.map(tile => tileLabel(tile.tile)).join(t('accessibility.choice.separator')), suffix: suffix ? t('accessibility.choice.suffix', { suffix }) : '' });
 }
 
 function callButtonPart(type: 'pon' | 'daiminkan' | 'chi'): 'call-pon' | 'call-kan' | 'call-chi' {

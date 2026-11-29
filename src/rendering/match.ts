@@ -1,17 +1,19 @@
+import { t } from '../i18n/index.ts';
+import { formatNumber } from '../i18n/index.ts';
 import type { MatchState } from '../model/match.ts';
 import { rankPlayers } from '../game/match.ts';
 import { createTileElement } from './tile-svg.ts';
 import { renderDepositSticks } from './deposit-sticks.ts';
 import { HONORS, SUITS, type Tile } from '../model/tile.ts';
 import { renderRoundLabel } from './shared-table-components.ts';
-const defaultNames = ['自分','CPU1','CPU2','CPU3'];
+const defaultNames = [t('player.self'),'CPU1','CPU2','CPU3'];
 const renderedSettlements = new WeakMap<HTMLElement, MatchState['lastSettlement']>();
 const abortiveNames = {
-  'four-kans': '四開槓',
-  'kyuushu-kyuuhai': '九種九牌',
-  'four-winds': '四風連打',
-  'four-riichi': '四家立直',
-  'triple-ron': '三家和',
+  'four-kans': t('result.abort.four-kans'),
+  'kyuushu-kyuuhai': t('result.abort.kyuushu-kyuuhai'),
+  'four-winds': t('result.abort.four-winds'),
+  'four-riichi': t('result.abort.four-riichi'),
+  'triple-ron': t('result.abort.triple-ron'),
 } as const;
 function tileOrder(tile: Tile): number {
   return tile.category === 'suited' ? SUITS.indexOf(tile.suit) * 9 + tile.rank - 1 : 27 + HONORS.indexOf(tile.honor);
@@ -29,22 +31,22 @@ export function renderMatch(match: MatchState, names: readonly string[] = defaul
   const result = match.lastSettlement;
   if (!result) return;
   const text = (tag: string, textContent: string) => Object.assign(document.createElement(tag),{textContent});
-  const title = result.reason === 'draw' ? '荒牌流局'
-    : result.reason === 'nagashi-mangan' ? '流し満貫'
-      : result.reason in abortiveNames ? `途中流局（${abortiveNames[result.reason as keyof typeof abortiveNames]}）`
-        : result.reason === 'ron' ? 'ロン和了' : 'ツモ和了';
-  panel.append(text('h2',`${result.roundWind === 'south' ? '南' : '東'}${result.roundNumber}局 ${result.honba}本場 ${title}`));
+  const title = result.reason === 'draw' ? t('result.title.draw')
+    : result.reason === 'nagashi-mangan' ? t('result.title.nagashi')
+      : result.reason in abortiveNames ? t('result.abort.title', { reason: abortiveNames[result.reason as keyof typeof abortiveNames] })
+        : result.reason === 'ron' ? t('result.title.ron') : t('result.title.tsumo');
+  panel.append(text('h2',t('result.round.plainHeading', { wind: result.roundWind === 'south' ? t('wind.south') : t('wind.east'), round: result.roundNumber, honba: result.honba, title })));
   if (result.reason === 'nagashi-mangan') {
     const winners = result.nagashiManganWinners ?? [];
-    panel.append(text('p',`成立者：${winners.map(id=>names[id]).join('・')}`));
-    panel.append(text('p',`満貫相当・${result.honba}本場（支払者1人につき100点を加算）`));
+    panel.append(text('p',t('result.winners', { names: winners.map(id=>names[id]).join(t('result.summary.separator')) })));
+    panel.append(text('p',t('result.nagashi.detail', { honba: result.honba })));
   }
   if (result.reason === 'kyuushu-kyuuhai' && match.game.abortiveDrawPlayerId !== undefined) {
     const player = match.game.players[match.game.abortiveDrawPlayerId];
-    panel.append(text('p', `宣言者：${names[player.id]}`));
+    panel.append(text('p', t('result.declarer', { name: names[player.id] })));
     const hand = document.createElement('ol');
     hand.className = 'winning-hand';
-    hand.setAttribute('aria-label', `${names[player.id]}の九種九牌公開手牌`);
+    hand.setAttribute('aria-label', t('accessibility.abortHand', { name: names[player.id] }));
     const tiles = [...player.hand, ...(player.drawnTile ? [player.drawnTile] : [])]
       .sort((a, b) => tileOrder(a.tile) - tileOrder(b.tile) || a.id.localeCompare(b.id));
     for (const tile of tiles) {
@@ -56,33 +58,33 @@ export function renderMatch(match: MatchState, names: readonly string[] = defaul
   }
   if (result.tenpai) {
     for (const player of match.game.players) {
-      panel.append(text('p',`${names[player.id]}：${result.tenpai[player.id] ? 'テンパイ' : 'ノーテン'}`));
+      panel.append(text('p',t('result.tenpai.player', { name: names[player.id], status: result.tenpai[player.id] ? t('result.tenpai.yes') : t('result.tenpai.no') })));
       if (result.tenpai[player.id]) {
-        const hand = document.createElement('ol'); hand.className = 'winning-hand'; hand.setAttribute('aria-label',`${names[player.id]}の流局手牌`);
+        const hand = document.createElement('ol'); hand.className = 'winning-hand'; hand.setAttribute('aria-label',t('accessibility.drawHand', { name: names[player.id] }));
         const tiles = [...player.hand, ...(player.drawnTile ? [player.drawnTile] : [])]
           .sort((a, b) => tileOrder(a.tile) - tileOrder(b.tile) || a.id.localeCompare(b.id));
         for (const tile of tiles) { const item = document.createElement('li'); item.append(createTileElement(tile.tile)); hand.append(item); }
         panel.append(hand);
       }
     }
-    panel.append(text('p','ノーテン罰符（合計3,000点・0人／4人テンパイでは移動なし）'));
+    panel.append(text('p',t('result.noten.explanation')));
   }
-  for (const payment of result.payments) panel.append(text('p',`${names[payment.payerId]} → ${names[payment.recipientId]} ${payment.points.toLocaleString('ja-JP')}点（${result.reason === 'nagashi-mangan' ? '満貫相当' : '基本'}${payment.basePoints}点・本場${payment.honbaPoints}点${payment.notenPoints ? `・ノーテン罰符${payment.notenPoints}点` : ''}）`));
-  if (result.deposits) panel.append(text('p',`供託：${names[result.deposits.recipientId]} ＋${result.deposits.points}点`));
+  for (const payment of result.payments) panel.append(text('p',t('result.payment.detail', { payer: names[payment.payerId], recipient: names[payment.recipientId], points: formatNumber(payment.points), reason: result.reason === 'nagashi-mangan' ? t('result.payment.mangan') : t('result.payment.base'), base: payment.basePoints, honba: payment.honbaPoints, noten: payment.notenPoints ? t('result.payment.notenSuffix', { points: payment.notenPoints }) : '' })));
+  if (result.deposits) panel.append(text('p',t('result.deposit.recipient', { name: names[result.deposits.recipientId], points: result.deposits.points })));
   else if (['four-kans','kyuushu-kyuuhai','four-winds','four-riichi','triple-ron','draw'].includes(result.reason)) {
-    panel.append(text('p',`供託：${match.depositSticks}本を次局へ持ち越し`));
+    panel.append(text('p',t('result.deposit.carry', { count: match.depositSticks })));
   }
-  panel.append(text('h3','局終了後の持ち点'));
-  for (let id=0;id<4;id++) panel.append(text('p',`${names[id]} ${result.after[id].toLocaleString('ja-JP')}点（${result.deltas[id]>=0 ? '＋' : '－'}${Math.abs(result.deltas[id]).toLocaleString('ja-JP')}点）`));
+  panel.append(text('h3',t('result.after.heading')));
+  for (let id=0;id<4;id++) panel.append(text('p',t('result.after.player', { name: names[id], points: formatNumber(result.after[id]), sign: result.deltas[id]>=0 ? '＋' : '－', delta: formatNumber(Math.abs(result.deltas[id])) })));
   if (result.reason === 'nagashi-mangan') {
     const repeated = (result.nagashiManganWinners ?? []).includes(result.dealerId);
-    panel.append(text('p', repeated ? '親：連荘' : '親：交代'));
-  } else if (result.reason in abortiveNames) panel.append(text('p','親：連荘 · 本場＋1'));
-  if (result.next) panel.append(text('p',`次局：${result.next.roundWind === 'south' ? '南' : '東'}${result.next.roundNumber}局 ${result.next.honba}本場 · 親：${names[result.next.dealerId]}`));
+    panel.append(text('p', repeated ? t('result.next.dealerContinue') : t('result.next.dealerChange')));
+  } else if (result.reason in abortiveNames) panel.append(text('p',t('result.next.dealerHonba')));
+  if (result.next) panel.append(text('p',t('result.next.detail', { wind: result.next.roundWind === 'south' ? t('wind.south') : t('wind.east'), round: result.next.roundNumber, honba: result.next.honba, dealer: names[result.next.dealerId] })));
   if (result.matchEnded) {
-    panel.append(text('h2', `${match.format === 'tonnan' ? '半荘戦' : '東風戦'}終了`));
+    panel.append(text('h2', t('result.match.end', { format: match.format === 'tonnan' ? t('result.match.tonnan') : t('result.match.tonpu') })));
     const ranking = document.createElement('ol');
-    for (const player of rankPlayers(match)) ranking.append(text('li',`${player.rank}位 ${names[player.playerId]} ${player.points.toLocaleString('ja-JP')}点`));
+    for (const player of rankPlayers(match)) ranking.append(text('li',t('result.match.fullRank', { rank: player.rank, name: names[player.playerId], points: formatNumber(player.points) })));
     panel.append(ranking);
   }
 }

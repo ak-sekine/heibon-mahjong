@@ -1,9 +1,10 @@
+import { t } from '../i18n/index.ts';
 import type { Tile, Honor, Rank } from '../model/tile.ts';
 
 const HONOR_LABELS: Record<Honor, string> = {
-  east: '東', south: '南', west: '西', north: '北', white: '白', green: '發', red: '中',
+  east: t('tile.honor.east'), south: t('tile.honor.south'), west: t('tile.honor.west'), north: t('tile.honor.north'), white: t('tile.honor.white'), green: t('tile.honor.green'), red: t('tile.honor.red'),
 };
-const SUIT_LABELS = { man: '萬', pin: '筒', sou: '索' } as const;
+const SUIT_LABELS = { man: t('tile.suit.man'), pin: t('tile.suit.pin'), sou: t('tile.suit.sou') } as const;
 const INK = '#304641';
 const BLUE = '#316482';
 const GREEN = '#277451';
@@ -11,7 +12,7 @@ const RED = '#c64246';
 
 export function tileLabel(tile: Tile): string {
   return tile.category === 'honor' ? HONOR_LABELS[tile.honor]
-    : `${tile.isRed ? '赤' : ''}${tile.rank}${SUIT_LABELS[tile.suit]}`;
+    : t('tile.suited', { red: tile.isRed ? t('tile.red') : '', rank: tile.rank, suit: SUIT_LABELS[tile.suit] });
 }
 
 type Point = readonly [number, number];

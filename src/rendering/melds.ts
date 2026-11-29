@@ -1,13 +1,14 @@
+import { t } from '../i18n/index.ts';
 import type { GameState, PlayerState } from '../model/game.ts';
 import { createTileElement, tileLabel } from './tile-svg.ts';
-const defaultSeatNames=['自分','CPU1','CPU2','CPU3'];
+const defaultSeatNames=[t('player.self'),'CPU1','CPU2','CPU3'];
 export function renderMelds(container: HTMLElement, player: PlayerState, game?: GameState, seatNames: readonly string[] = defaultSeatNames): void {
-  container.setAttribute('aria-label', `${seatNames[player.id]}の公開副露面子`);
+  container.setAttribute('aria-label', t('accessibility.openMelds', { name: seatNames[player.id] }));
   container.replaceChildren(...(player.melds ?? []).map((meld, index) => {
     const group=document.createElement('div');group.className='open-meld';group.setAttribute('role','group');
     const direction=(meld.fromPlayerId-player.id+4)%4;
     group.dataset.fromDirection=String(direction);
-    group.setAttribute('aria-label',`${({pon:'ポン',chi:'チー',ankan:'暗カン',daiminkan:'大明カン',kakan:'加カン'})[meld.type]}${meld.type==='ankan'?'':`・${seatNames[meld.fromPlayerId]}から`}`);
+    group.setAttribute('aria-label',meld.type === 'ankan' ? t('action.ankan') : t('accessibility.meldFrom', { meld: ({pon:t('action.pon'),chi:t('action.chi'),daiminkan:t('action.daiminkan'),kakan:t('action.kakan')})[meld.type], name: seatNames[meld.fromPlayerId] }));
     // Source-relative called tile position: shimocha right, toimen middle, kamicha left.
     group.dataset.meldType=meld.type;
     if(meld.type==='ankan') {
@@ -16,7 +17,7 @@ export function renderMelds(container: HTMLElement, player: PlayerState, game?: 
       if(red!==-1) [concealedTiles[1],concealedTiles[red]]=[concealedTiles[red],concealedTiles[1]];
       concealedTiles.forEach((physical,index)=>{
         const item=document.createElement('span');
-        if(index===0 || index===3) {item.className='concealed-kan-back';item.setAttribute('aria-label','裏向き牌');}
+        if(index===0 || index===3) {item.className='concealed-kan-back';item.setAttribute('aria-label',t('accessibility.tileBack'));}
         else {item.dataset.tileId=physical.id;item.append(createTileElement(physical.tile));}
         group.append(item);
       });return group;
@@ -50,12 +51,12 @@ export function renderMelds(container: HTMLElement, player: PlayerState, game?: 
       preview.setAttribute('role', 'img');
       preview.className = 'added-kan-tile pending-kan-tile';
       // Preview only: never expose a concealed physical ID or mutate the meld.
-      preview.setAttribute('aria-label', `加カン宣言中：${tileLabel(pending.tile.tile)}`);
+      preview.setAttribute('aria-label', t('accessibility.kanPreview', { tile: tileLabel(pending.tile.tile) }));
       const svg = createTileElement(pending.tile.tile);
       svg.setAttribute('aria-hidden', 'true');
       preview.append(svg);
       calledItem!.append(preview);
-      group.append(previewText('small', '加カン宣言中'));
+      group.append(previewText('small', t('game.kanPreview')));
     }
     return group;
   }));

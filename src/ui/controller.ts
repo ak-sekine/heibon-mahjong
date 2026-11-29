@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { declareKan, getKanOptions } from '../game/kan.ts';
 import { declareCall, passCalls } from '../game/calls.ts';
 import { isForbiddenDiscard } from '../game/melds.ts';
@@ -29,18 +30,18 @@ export class GameController {
     const humanSeat = match.game.players.find(player => player.control === 'human')?.id;
     if (humanSeat !== undefined && humanSeat !== this.playerSeat) {
       this.playerSeat = humanSeat;
-      this.playerNames = match.game.players.map((player, seat) => player.id === humanSeat ? '自分' : `CPU${seat < humanSeat ? seat + 1 : seat}`);
+      this.playerNames = match.game.players.map((player, seat) => player.id === humanSeat ? t('player.self') : `CPU${seat < humanSeat ? seat + 1 : seat}`);
     }
   }
   get game(): GameState { return this.match.game; }
   set game(game: GameState) { this.match = updateMatchGame(this.match, game); }
   selectedTileId: string | null = null;
   playerSeat: PlayerId = 0;
-  playerNames: readonly string[] = ['自分', 'CPU1', 'CPU2', 'CPU3'];
+  playerNames: readonly string[] = [t('player.self'), 'CPU1', 'CPU2', 'CPU3'];
   private readonly start: (dealerId?: PlayerId, rules?: GameRules) => GameState;
   private readonly random: RandomSource;
   private participants: readonly [MatchParticipant, MatchParticipant, MatchParticipant, MatchParticipant] = [
-    { id: 'human', control: 'human', name: '自分' },
+    { id: 'human', control: 'human', name: t('player.self') },
     { id: 'cpu1', control: 'cpu', name: 'CPU1' },
     { id: 'cpu2', control: 'cpu', name: 'CPU2' },
     { id: 'cpu3', control: 'cpu', name: 'CPU3' },
@@ -70,7 +71,7 @@ export class GameController {
   private beginMatch(rules: MatchFormat | GameRules): void {
     const snapshot = normalizeGameRules(typeof rules === 'string' ? { ...rulesForMatch({ format: rules }), matchFormat: rules } : rules);
     if (this.randomizeSeating) this.participants = drawSeatAssignment([
-      { id: 'human', control: 'human', name: '自分' },
+      { id: 'human', control: 'human', name: t('player.self') },
       { id: 'cpu1', control: 'cpu', name: 'CPU1' },
       { id: 'cpu2', control: 'cpu', name: 'CPU2' },
       { id: 'cpu3', control: 'cpu', name: 'CPU3' },

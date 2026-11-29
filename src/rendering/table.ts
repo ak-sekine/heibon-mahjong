@@ -1,3 +1,6 @@
+import { formatNumber } from '../i18n/index.ts';
+import { t } from '../i18n/index.ts';
+import { fuEntryLabel } from '../rendering/fu-label.ts';
 import { renderMelds } from './melds.ts';
 import { uraDoraIndicators } from '../game/dora.ts';
 import { ordinaryTile } from '../model/tile.ts';
@@ -19,8 +22,8 @@ import { pendingDiscardTarget } from './pending-discard.ts';
 import { riichiRiverReference } from './riichi-river-reference.ts';
 export { yakuDisplayName } from './yaku-names.ts';
 
-const winds: Record<SeatWind, string> = { east: '東', south: '南', west: '西', north: '北' };
-const defaultSeatNames = ['自分', 'CPU1', 'CPU2', 'CPU3'] as const;
+const winds: Record<SeatWind, string> = { east: t('wind.east'), south: t('wind.south'), west: t('wind.west'), north: t('wind.north') };
+const defaultSeatNames = [t('player.self'), 'CPU1', 'CPU2', 'CPU3'] as const;
 
 function tileOrder(tile: Tile): number {
   return tile.category === 'suited' ? SUITS.indexOf(tile.suit) * 9 + tile.rank - 1 : 27 + HONORS.indexOf(tile.honor);
@@ -99,7 +102,7 @@ export function renderTable(game: GameState, points?: readonly number[], settlem
     const displayId = (id - viewerSeat + 4) % 4;
     const label = document.querySelector<HTMLElement>(`#label-${displayId}`)!;
     const section = document.querySelector<HTMLElement>(`.seat[data-player-id="${displayId}"]`);
-    if (section) section.setAttribute('aria-label', `${seatNames[id]}の席`);
+    if (section) section.setAttribute('aria-label', t('accessibility.playerSeat', { name: seatNames[id] }));
     renderSeatLabel(label, {
       name: seatNames[id],
       wind: player.wind,
@@ -126,7 +129,7 @@ export function renderTable(game: GameState, points?: readonly number[], settlem
         else if (player.control === 'cpu' && settlement?.reason === 'draw' && settlement.tenpai?.[id]) {
           renderPublicCpuDrawHand(backHand, player, seatNames);
         } else {
-          backHand.setAttribute('aria-label', `${seatNames[id]}の非公開手牌 ${count}枚`);
+          backHand.setAttribute('aria-label', t('accessibility.hiddenHand', { name: seatNames[id], count }));
           backHand.replaceChildren(...Array.from({length:count},()=>{
             const back=document.createElement('span'); back.className='tile-back';
             back.setAttribute('aria-hidden','true'); return back;
@@ -137,7 +140,7 @@ export function renderTable(game: GameState, points?: readonly number[], settlem
     const melds = document.querySelector<HTMLElement>(`.open-melds[data-player-id="${displayId}"]`);
     if (melds) renderMelds(melds, player, game, seatNames);
     const river = document.querySelector<HTMLElement>(`.river[data-player-id="${displayId}"]`)!;
-    river.setAttribute('aria-label', `${seatNames[id]}の河`);
+    river.setAttribute('aria-label', t('accessibility.river', { name: seatNames[id] }));
     const layout = riverLayouts.get(id)!;
     applyRiverLayout(river, layout);
     river.replaceChildren(...player.river.map((physical, index) => {
@@ -151,7 +154,7 @@ export function renderTable(game: GameState, points?: readonly number[], settlem
       applyRiverTilePlacement(item, position);
       const tile = createTileElement(physical.tile);
       if (item.dataset.riichiDeclaration === 'true') {
-        const description = `${tileLabel(physical.tile)} リーチ宣言牌`;
+        const description = t('accessibility.riichiTile', { tile: tileLabel(physical.tile) });
         tile.setAttribute('aria-label', description);
         tile.querySelector('title')!.textContent = description;
       }
@@ -209,28 +212,28 @@ function renderRoundSummary(game: GameState, settlement: RoundSettlement | null,
   if (settlement?.reason === 'draw' && settlement.tenpai) {
     summary.hidden = false;
     const ready = settlement.tenpai.flatMap((isTenpai, id) => isTenpai ? [seatNames[id]] : []);
-    summary.append(text('p', `${settlement.roundWind === 'south' ? '南' : '東'}${settlement.roundNumber}局 ${settlement.honba}本場・流局`, 'round-summary-winner'));
-    summary.append(text('p', `テンパイ：${ready.length === 0 ? 'なし' : ready.join('、')}`, 'round-summary-tenpai'));
+    summary.append(text('p', t('result.draw.heading', { wind: settlement.roundWind === 'south' ? t('wind.south') : t('wind.east'), round: settlement.roundNumber, honba: settlement.honba }), 'round-summary-winner'));
+    summary.append(text('p', t('result.tenpai.list', { names: ready.length === 0 ? t('result.none') : ready.join('、') }), 'round-summary-tenpai'));
     return;
   }
   if (settlement?.reason === 'nagashi-mangan') {
     summary.hidden = false;
     const winners = settlement.nagashiManganWinners ?? [];
-    summary.append(text('p', '流し満貫', 'round-summary-winner'));
-    summary.append(text('p', `成立：${winners.map(id => seatNames[id]).join('・')}`, 'round-summary-tenpai'));
-    summary.append(text('p', `${settlement.honba}本場 · ${settlement.deposits ? `供託 ${settlement.deposits.points.toLocaleString('ja-JP')}点は${seatNames[settlement.deposits.recipientId]}へ` : '供託なし'}`, 'round-summary-payments'));
+    summary.append(text('p', t('result.title.nagashi'), 'round-summary-winner'));
+    summary.append(text('p', t('result.summary.winners', { names: winners.map(id => seatNames[id]).join(t('result.summary.separator')) }), 'round-summary-tenpai'));
+    summary.append(text('p', t('result.summary.honbaDeposit', { honba: settlement.honba, deposit: settlement.deposits ? t('result.summary.depositWinner', { points: formatNumber(settlement.deposits.points), name: seatNames[settlement.deposits.recipientId] }) : t('result.deposit.none') }), 'round-summary-payments'));
     for (const payment of settlement.payments) {
-      summary.append(text('p', `${seatNames[payment.payerId]} → ${seatNames[payment.recipientId]} ${payment.points.toLocaleString('ja-JP')}点（満貫${payment.basePoints}点・本場${payment.honbaPoints}点）`, 'round-summary-payments'));
+      summary.append(text('p', t('result.summary.manganPayment', { payer: seatNames[payment.payerId], recipient: seatNames[payment.recipientId], points: formatNumber(payment.points), base: payment.basePoints, honba: payment.honbaPoints }), 'round-summary-payments'));
     }
-    summary.append(text('p', winners.includes(settlement.dealerId) ? '親の流し満貫：親連荘' : '親の流し満貫なし：親交代', 'round-summary-next'));
+    summary.append(text('p', winners.includes(settlement.dealerId) ? t('result.nagashi.dealerContinues') : t('result.nagashi.dealerChanges'), 'round-summary-next'));
     return;
   }
   const abortiveLabels = {
-    'four-kans': '途中流局（四開槓）',
-    'kyuushu-kyuuhai': '途中流局（九種九牌）',
-    'four-winds': '途中流局（四風連打）',
-    'four-riichi': '途中流局（四家立直）',
-    'triple-ron': '途中流局（三家和）',
+    'four-kans': t('result.abortive.fourKans'),
+    'kyuushu-kyuuhai': t('result.abortive.kyuushu'),
+    'four-winds': t('result.abortive.fourWinds'),
+    'four-riichi': t('result.abortive.fourRiichi'),
+    'triple-ron': t('result.abortive.tripleRon'),
   } as const;
   if (settlement && settlement.reason in abortiveLabels) {
     summary.hidden = false;
@@ -272,7 +275,7 @@ function renderPublicCpuDrawHand(container: HTMLElement, player: PlayerState, se
 function renderRevealedOwnHand(container: HTMLUListElement, player: PlayerState): void {
   const tiles = [...player.hand, ...(player.drawnTile ? [player.drawnTile] : [])]
     .sort((a, b) => tileOrder(a.tile) - tileOrder(b.tile) || a.id.localeCompare(b.id));
-  container.setAttribute('aria-label', `自分の公開手牌 ${tiles.map(tile => tileLabel(tile.tile)).join('・')}`);
+  container.setAttribute('aria-label', t('accessibility.ownOpenHand', { tiles: tiles.map(tile => tileLabel(tile.tile)).join(t('result.summary.separator')) }));
   container.replaceChildren(...tiles.map(physical => {
     const item = document.createElement('li');
     const tile = document.createElement('span');
@@ -285,7 +288,7 @@ function renderRevealedOwnHand(container: HTMLUListElement, player: PlayerState)
 }
 
 function renderRevealedCpuHand(container: HTMLElement, player: PlayerState, tiles: readonly PhysicalTile[], seatNames: readonly string[], winningTileId?: string): void {
-  container.setAttribute('aria-label', `${seatNames[player.id]}の公開手牌 ${tiles.map(tile => tileLabel(tile.tile)).join('・')}`);
+  container.setAttribute('aria-label', t('accessibility.playerOpenHand', { name: seatNames[player.id], tiles: tiles.map(tile => tileLabel(tile.tile)).join(t('result.summary.separator')) }));
   container.replaceChildren(...tiles.map(physical => {
     const tile = document.createElement('span');
     tile.className = physical.id === winningTileId ? 'revealed-tile winning-tile' : 'revealed-tile';
@@ -311,17 +314,17 @@ function renderWinResult(game: GameState, settlement: RoundSettlement | null, se
     panel.append(section);
     const text = (tag: string, textContent: string) => Object.assign(document.createElement(tag), { textContent });
     const player = game.players[result.winnerId];
-    section.append(text('h2', result.winMethod === 'ron' ? 'ロン和了！' : 'ツモ和了！'));
-    section.append(text('p', `${result.winMethod === 'ron' ? '和了者：' : ''}${seatNames[player.id]}（${winds[player.wind]}）`));
+    section.append(text('h2', result.winMethod === 'ron' ? t('result.win.ronHeading') : t('result.win.tsumoHeading')));
+    section.append(text('p', `${result.winMethod === 'ron' ? t('result.win.winnerPrefix') : ''}${seatNames[player.id]}（${winds[player.wind]}）`));
     if (result.winMethod === 'ron') {
       const discarder = game.players[result.discarderId];
-      section.append(text('p', `放銃者：${seatNames[discarder.id]}（${winds[discarder.wind]}）`));
+      section.append(text('p', t('result.detail.discarder', { name: seatNames[discarder.id], wind: winds[discarder.wind] })));
     }
     {
-      section.append(text('p', '和了手牌：'));
+      section.append(text('p', t('result.win.handLabel')));
       const hand = document.createElement('ol');
       hand.className = 'winning-hand';
-      hand.setAttribute('aria-label', '和了手牌');
+      hand.setAttribute('aria-label', t('result.win.handAria'));
       const tiles = sortedWinningTiles(game, result);
       for (const physical of tiles) {
         const item = document.createElement('li');
@@ -331,29 +334,29 @@ function renderWinResult(game: GameState, settlement: RoundSettlement | null, se
       }
       section.append(hand);
       if(player.melds?.length) {
-        section.append(text('p','公開副露面子：'));
+        section.append(text('p',t('result.win.meldsLabel')));
         const open=document.createElement('div');open.className='result-melds';renderMelds(open,player,undefined,seatNames);section.append(open);
       }
     }
-    section.append(text('p', '今回対応している役の判定結果'));
+    section.append(text('p', t('result.win.yakuHeading')));
     const list = document.createElement('ul');
-    for (const yaku of result.candidate.yaku) list.append(text('li', yaku.id === 'renhou' ? '人和（固定満貫）' :
-      `${yakuDisplayName(yaku.id)} ${yaku.yakuman > 0 ? yakumanMultiplierName(yaku.yakuman) : `${yaku.han}翻`}`));
+    for (const yaku of result.candidate.yaku) list.append(text('li', yaku.id === 'renhou' ? t('result.win.renhouFixed') :
+      `${yakuDisplayName(yaku.id)} ${yaku.yakuman > 0 ? yakumanMultiplierName(yaku.yakuman) : t('result.score.han', { han: yaku.han })}`));
     section.append(list);
     const paoBreakdown = result.yakumanBreakdown?.filter(entry => entry.responsiblePlayerId !== undefined);
     if (paoBreakdown?.length) {
       const details = document.createElement('details');
       details.className = 'pao-details';
-      details.append(text('summary', 'パオ・役満別の支払い内訳'));
+      details.append(text('summary', t('result.win.paoHeading')));
       const breakdown = document.createElement('ul');
       for (const entry of result.yakumanBreakdown!) {
         const name = yakuDisplayName(entry.yakuId);
         const role = entry.responsiblePlayerId === undefined
-          ? `${name}：通常精算`
-          : `${name}：責任者 ${seatNames[entry.responsiblePlayerId]}`;
+          ? t('result.payment.settlementDetail', { name, details: t('result.payment.normalSettlement') })
+          : t('result.payment.settlementDetail', { name, details: t('result.payment.responsibleName', { name: seatNames[entry.responsiblePlayerId] }) });
         breakdown.append(text('li', `${role}（${yakumanMultiplierName(entry.yakuman)}）`));
         for (const share of entry.payerShares) breakdown.append(text('li',
-          `　${seatNames[share.playerId]} → ${seatNames[result.winnerId]} ${share.points.toLocaleString('ja-JP')}点（${share.pao ? '責任払い' : '通常払い'}）`));
+          t('result.payment.share', { payer: seatNames[share.playerId], winner: seatNames[result.winnerId], points: formatNumber(share.points), kind: share.pao ? t('result.payment.responsibility') : t('result.payment.normal') })));
       }
       details.append(breakdown);
       section.append(details);
@@ -364,9 +367,9 @@ function renderWinResult(game: GameState, settlement: RoundSettlement | null, se
     } else {
       const bonuses = document.createElement('div');
       bonuses.className = 'win-bonuses';
-      bonuses.append(text('p', `通常ドラ：${result.doraCount}枚（${result.doraHan}翻）`));
-      bonuses.append(text('p', `裏ドラ：${result.uraDoraCount}枚（${result.uraDoraHan}翻）`));
-      bonuses.append(text('p', `赤ドラ：${result.redDoraCount}枚（${result.redDoraHan}翻）`));
+      bonuses.append(text('p', t('result.detail.normalDora', { count: result.doraCount, han: result.doraHan })));
+      bonuses.append(text('p', t('result.detail.uraDora', { count: result.uraDoraCount, han: result.uraDoraHan })));
+      bonuses.append(text('p', t('result.detail.redDora', { count: result.redDoraCount, han: result.redDoraHan })));
       section.append(bonuses);
       section.append(text('p', winTotalLabel(result.yakumanCount, result.totalHanIncludingDora)));
     }
@@ -375,61 +378,47 @@ function renderWinResult(game: GameState, settlement: RoundSettlement | null, se
     if (game.rules?.uraDora !== false && game.phase === 'won' && player.riichi) {
       section.append(createResultDoraRow(uraDoraIndicators(game, game.rules), true));
     }
-    if (result.fu !== null) section.append(text('p', `符：${result.fu}符`));
+    if (result.fu !== null) section.append(text('p', t('result.detail.fu', { fu: result.fu })));
     const tier = scoreTierNames[result.scoreTier];
-    const method = `${result.winnerId === game.dealerId ? '親' : '子'}の${result.winMethod === 'ron' ? 'ロン' : 'ツモ'}`;
+    const method = t('result.detail.method', { seat: result.winnerId === game.dealerId ? t('result.seat.dealer') : t('result.seat.child'), method: result.winMethod === 'ron' ? t('result.win.ron') : t('result.win.tsumo') });
     const settledPayments = settlement?.payments.filter(payment => payment.recipientId === result.winnerId) ?? [];
     const depositPoints = settlement?.deposits?.recipientId === result.winnerId ? settlement.deposits.points : 0;
     const receivedPoints = result.yakumanCount > 0 && settledPayments.length
       ? settledPayments.reduce((sum, payment) => sum + payment.points, 0) + depositPoints
       : result.totalPoints;
-    const score = text('p', `獲得点数：${tier ? `${tier} ` : ''}${receivedPoints}点（${method}）`);
+    const score = text('p', t('result.detail.received', { tier: tier ? `${tier} ` : '', points: receivedPoints, method }));
     score.className = 'win-score';
-    section.append(score, text('p', '支払い：'));
+    section.append(score, text('p', t('result.payment.heading')));
     const payments = document.createElement('ul');
     payments.className = 'win-payments';
     if (result.yakumanCount > 0 && settledPayments.length) {
       for (const payment of settledPayments) payments.append(text('li',
-        `${seatNames[payment.payerId]}（${payment.payerId === game.dealerId ? '親' : '子'}） → ${seatNames[result.winnerId]} ${payment.points}点（基本${payment.basePoints}点＋本場${payment.honbaPoints}点）`));
+        t('result.payment.seatedDetailed', { payer: seatNames[payment.payerId], seat: payment.payerId === game.dealerId ? t('result.seat.dealer') : t('result.seat.child'), winner: seatNames[result.winnerId], points: payment.points, base: payment.basePoints, honba: payment.honbaPoints, noten: '' })));
     } else {
       for (const payment of result.payments) payments.append(text('li',
-        `${seatNames[payment.playerId]}（${payment.playerId === game.dealerId ? '親' : '子'}） → ${seatNames[result.winnerId]} ${payment.points}点`));
+        t('result.payment.seated', { payer: seatNames[payment.playerId], seat: payment.playerId === game.dealerId ? t('result.seat.dealer') : t('result.seat.child'), winner: seatNames[result.winnerId], points: payment.points })));
     }
     section.append(payments);
     if (result.yakumanCount > 0 && settledPayments.length) {
-      section.append(text('p', `本場：${settlement!.honba}本場`));
-      if (depositPoints > 0) section.append(text('p', `供託：${depositPoints.toLocaleString('ja-JP')}点を獲得`));
+      section.append(text('p', t('result.honba.detail', { honba: settlement!.honba })));
+      if (depositPoints > 0) section.append(text('p', t('result.detail.deposit', { points: formatNumber(depositPoints) })));
     }
     section.append(text('p', game.winResult &&
       (game.winResult.winMethod === 'ron' ? game.winResult.winners : [game.winResult]).some(winner => winner.winnerId === game.dealerId)
-      ? '局進行：親連荘' : '局進行：親交代'));
+      ? t('result.progress.continue') : t('result.progress.change')));
     if (result.fu !== null) {
       const details = document.createElement('details');
       details.className = 'fu-details';
-      details.append(text('summary', '符の内訳'));
+      details.append(text('summary', t('result.fu.heading')));
       const breakdown = document.createElement('ul');
-      for (const entry of result.fuBreakdown) breakdown.append(text('li', `${fuEntryLabel(entry)}：${entry.fu}符`));
-      details.append(breakdown, text('p', `切り上げ前：${result.rawFu}符`), text('p', `最終：${result.fu}符`));
+      for (const entry of result.fuBreakdown) breakdown.append(text('li', t('result.detail.fuEntry', { name: fuEntryLabel(entry), fu: entry.fu })));
+      details.append(breakdown, text('p', t('result.detail.rawFu', { fu: result.rawFu ?? '' })), text('p', t('result.detail.finalFu', { fu: result.fu ?? '' })));
       section.append(details);
     }
   }
 }
 
 const scoreTierNames: Record<ScoreTier, string> = {
-  normal: '', mangan: '満貫', haneman: '跳満', baiman: '倍満', sanbaiman: '三倍満',
-  'kazoe-yakuman': '数え役満', yakuman: '役満',
+  normal: '', mangan: t('score.mangan'), haneman: t('score.haneman'), baiman: t('score.baiman'), sanbaiman: t('score.sanbaiman'),
+  'kazoe-yakuman': t('score.kazoe-yakuman'), yakuman: t('score.yakuman'),
 };
-function fuEntryLabel(entry: FuEntry): string {
-  switch (entry.type) {
-    case 'open-ron-minimum': return '副露ロン最低符';
-    case 'base': return '基本符';
-    case 'menzen-ron': return '門前ロン';
-    case 'tsumo': return 'ツモ';
-    case 'pinfu-tsumo': return '平和ツモ（20符固定）';
-    case 'seven-pairs': return '七対子（25符固定）';
-    case 'kan': return `${entry.concealed?'暗カン':'明カン'}（${tileLabel(ordinaryTile(entry.tile))}）`;
-    case 'triplet': return `${entry.concealed ? '暗刻' : '明刻'}（${tileLabel(ordinaryTile(entry.tile))}・${entry.terminalOrHonor ? '么九牌・字牌' : '中張牌'}）`;
-    case 'pair': return `雀頭（${tileLabel(ordinaryTile(entry.tile))}${entry.dragon ? '・三元牌' : ''}${entry.seatWind ? '・自風' : ''}${entry.roundWind ? '・場風' : ''}）`;
-    case 'wait': return `${({ ryanmen: '両面', shanpon: 'シャンポン', kanchan: '嵌張', penchan: '辺張', tanki: '単騎' })[entry.wait]}待ち`;
-  }
-}

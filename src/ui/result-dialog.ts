@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import type { MatchState } from '../model/match.ts';
 import type { PlayerGameView } from '../online/game-view.ts';
 import { onlineResultTitle, renderOnlineResultContent } from '../online/result-content.ts';
@@ -36,17 +37,17 @@ export class ResultDialog {
     this.resultAvailable = result !== null;
     if (!result) { this.close(); return; }
     const abortiveNames = {
-      'four-kans': '四開槓',
-      'kyuushu-kyuuhai': '九種九牌',
-      'four-winds': '四風連打',
-      'four-riichi': '四家立直',
-      'triple-ron': '三家和',
+      'four-kans': t('result.abort.four-kans'),
+      'kyuushu-kyuuhai': t('result.abort.kyuushu-kyuuhai'),
+      'four-winds': t('result.abort.four-winds'),
+      'four-riichi': t('result.abort.four-riichi'),
+      'triple-ron': t('result.abort.triple-ron'),
     } as const;
-    this.title.textContent = match.status === 'match-ended' ? `${match.format === 'tonnan' ? '半荘戦' : '東風戦'}終了`
-      : result.reason === 'nagashi-mangan' ? '流し満貫'
-        : result.reason in abortiveNames ? `途中流局（${abortiveNames[result.reason as keyof typeof abortiveNames]}）`
-          : result.reason === 'draw' ? '荒牌流局'
-            : match.game.winResult?.winMethod === 'ron' ? 'ロン和了' : 'ツモ和了';
+    this.title.textContent = match.status === 'match-ended' ? t('result.title.matchEnded', { format: match.format === 'tonnan' ? t('result.match.tonnan') : t('result.match.tonpu') })
+      : result.reason === 'nagashi-mangan' ? t('result.title.nagashi')
+        : result.reason in abortiveNames ? t('result.title.abortive', { reason: abortiveNames[result.reason as keyof typeof abortiveNames] })
+          : result.reason === 'draw' ? t('result.title.draw')
+            : match.game.winResult?.winMethod === 'ron' ? t('result.title.ron') : t('result.title.tsumo');
     this.body.scrollTop = 0;
   }
   updateOnline(view: PlayerGameView | null): void {

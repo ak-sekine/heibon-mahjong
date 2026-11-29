@@ -1,13 +1,14 @@
+import { t } from '../i18n/index.ts';
 import type { ScoreTier } from '../analysis/score.ts';
 
 /** Return the user-facing label for a yakuman multiplier. */
 export function yakumanMultiplierName(multiplier: number): string {
   switch (multiplier) {
-    case 1: return '役満';
-    case 2: return 'ダブル役満';
-    case 3: return 'トリプル役満';
-    case 4: return '4倍役満';
-    default: return `${multiplier}倍役満`;
+    case 1: return t('score.yakuman');
+    case 2: return t('score.yakuman.double');
+    case 3: return t('score.yakuman.triple');
+    case 4: return t('score.yakuman.multiple', { count: 4 });
+    default: return t('score.yakuman.multiple', { count: multiplier });
   }
 }
 
@@ -16,18 +17,18 @@ export function scoreTierDisplayName(scoreTier: ScoreTier, yakumanCount: number)
   if (yakumanCount > 0) return yakumanMultiplierName(yakumanCount);
   switch (scoreTier) {
     case 'normal': return '';
-    case 'mangan': return '満貫';
-    case 'haneman': return '跳満';
-    case 'baiman': return '倍満';
-    case 'sanbaiman': return '三倍満';
-    case 'kazoe-yakuman': return '数え役満';
-    case 'yakuman': return '役満';
+    case 'mangan': return t('score.mangan');
+    case 'haneman': return t('score.haneman');
+    case 'baiman': return t('score.baiman');
+    case 'sanbaiman': return t('score.sanbaiman');
+    case 'kazoe-yakuman': return t('score.kazoe-yakuman');
+    case 'yakuman': return t('score.yakuman');
   }
 }
 
 /** Return the final total line shared by offline, CPU, and online result details. */
 export function winTotalLabel(yakumanCount: number, totalHanIncludingDora: number, fixedMangan = false): string {
-  return fixedMangan ? '合計：満貫' : yakumanCount > 0
-    ? `合計：${yakumanMultiplierName(yakumanCount)}`
-    : `合計：${totalHanIncludingDora}翻`;
+  return fixedMangan ? t('score.total.fixed') : yakumanCount > 0
+    ? t('score.total.yakuman', { score: yakumanMultiplierName(yakumanCount) })
+    : t('score.total.han', { han: totalHanIncludingDora });
 }

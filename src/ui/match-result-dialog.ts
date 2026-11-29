@@ -1,3 +1,4 @@
+import { t, formatNumber } from '../i18n/index.ts';
 import { rankPlayers } from '../game/match.ts';
 import type { MatchState, MatchFormat } from '../model/match.ts';
 import type { PlayerGameView } from '../online/game-view.ts';
@@ -39,10 +40,10 @@ export class MatchResultDialog {
       return;
     }
     this.newGameButton.hidden = false;
-    this.newGameButton.textContent = '次の対局を始める';
+    this.newGameButton.textContent = t('result.match.nextLocal');
     const standings = rankPlayers(match).map(player => ({
       rank: player.rank,
-      name: names[player.playerId] ?? `プレイヤー${player.playerId + 1}`,
+      name: names[player.playerId] ?? t('result.match.playerFallback', { number: player.playerId + 1 }),
       points: player.points,
     }));
     this.setResult({ format: match.format ?? 'tonpu', standings });
@@ -60,7 +61,7 @@ export class MatchResultDialog {
       return;
     }
     this.newGameButton.hidden = this.onlineRematch === null;
-    this.newGameButton.textContent = '新しい対局を始める';
+    this.newGameButton.textContent = t('result.match.nextOnline');
     const standings = [...view.seats]
       .sort((a, b) => b.points - a.points || a.seat - b.seat)
       .map((seat, index) => ({ rank: index + 1, name: seat.name, points: seat.points }));
@@ -96,21 +97,21 @@ export class MatchResultDialog {
 
     const format = document.createElement('p');
     format.className = 'match-result-format';
-    format.textContent = result.format === 'tonnan' ? '半荘戦' : '東風戦';
+    format.textContent = result.format === 'tonnan' ? t('result.match.tonnan') : t('result.match.tonpu');
     const list = document.createElement('ol');
     list.className = 'match-result-standings';
-    list.setAttribute('aria-label', '最終順位');
+    list.setAttribute('aria-label', t('result.match.standings'));
     for (const standing of result.standings) {
       const row = document.createElement('li');
       const rank = document.createElement('span');
       rank.className = 'match-result-rank';
-      rank.textContent = `${standing.rank}位`;
+      rank.textContent = t('result.match.rank', { rank: standing.rank });
       const name = document.createElement('span');
       name.className = 'match-result-name';
       name.textContent = standing.name;
       const points = document.createElement('span');
       points.className = 'match-result-points';
-      points.textContent = `${standing.points.toLocaleString('ja-JP')}点`;
+      points.textContent = t('result.score.points', { points: formatNumber(standing.points) });
       row.append(rank, name, points);
       list.append(row);
     }

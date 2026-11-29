@@ -51,7 +51,7 @@ const SESSION_KEY = environmentStorageKey('heibon-mahjong-online-session');
 // Allow the following WebSocket frame to arrive before asking for a snapshot.
 const GAME_STATE_CONFIRMATION_GRACE_MS = 250;
 const ROOM_CODE_PATTERN = /^[A-HJ-NP-Z2-9]{6}$/u;
-const SEAT_NAMES = ['東', '南', '西', '北'] as const;
+const SEAT_NAMES = [t('wind.east'), t('wind.south'), t('wind.west'), t('wind.north')] as const;
 const roomErrorMessages: Record<string, string> = {
   invalid_display_name: t('errors.http.invalid_display_name'),
   invalid_room_code: t('errors.http.invalid_room_code'),
@@ -136,10 +136,11 @@ export class OnlineWaitingRoom {
   private readonly confirmRulesButton = document.querySelector<HTMLButtonElement>('#online-confirm-rules')!;
   private readonly roomMenuItem = document.querySelector<HTMLButtonElement>('#menu-room')!;
   private readonly apiUrl: string;
-  private readonly onlineUnavailableMessage: string;
+  private readonly onlineConfigIssue: 'missing' | 'invalid' | null;
   private session: RoomSession | null = null;
   private displayName = '';
   private roomRequestPending = false;
+  private readonly restrictedFormMessages = new WeakSet<HTMLElement>();
   private state: RoomState | null = null;
   private readonly gameRevisions = new GameRevisionTracker();
   private socket: WebSocket | null = null;
@@ -172,9 +173,7 @@ export class OnlineWaitingRoom {
     this.rulePreferences = rulePreferences;
     if (rulePreferences) this.ruleEditor = new RuleEditor('#online-create-rules-editor', rulePreferences);
     this.apiUrl = (apiUrl ?? '').replace(/\/+$/u, '');
-    this.onlineUnavailableMessage = !this.apiUrl
-      ? 'オンライン接続先はまだ設定されていません。'
-      : !this.isSecureApiUrl(this.apiUrl) ? 'オンライン接続先の設定を確認してください。' : '';
+    this.onlineConfigIssue = !this.apiUrl ? 'missing' : !this.isSecureApiUrl(this.apiUrl) ? 'invalid' : null;
     this.onGameMessage = onGameMessage;
     document.querySelector<HTMLButtonElement>('#online-create-open')!.addEventListener('click', () => {
       this.rulePreferences?.resetToLastStarted();
@@ -255,7 +254,7 @@ export class OnlineWaitingRoom {
       }
     });
 
-    if (this.onlineUnavailableMessage) {
+    if (this.onlineConfigIssue) {
       this.updateFormAvailability();
       return;
     }
@@ -285,22 +284,21 @@ export class OnlineWaitingRoom {
     const validName = this.isValidDisplayName(this.displayName);
     const code = this.joinCodeInput.value.trim();
     const validCode = ROOM_CODE_PATTERN.test(code.toUpperCase());
-    const blocked = Boolean(this.onlineUnavailableMessage || this.session || this.roomRequestPending);
+    const blocked = Boolean(this.onlineConfigIssue || this.session || this.roomRequestPending);
     this.createButton.disabled = !validName || blocked;
     this.createCancelButton.disabled = this.roomRequestPending;
-    this.ruleEditor?.setDisabled(Boolean(this.onlineUnavailableMessage || this.session || this.roomRequestPending));
+    this.ruleEditor?.setDisabled(Boolean(this.onlineConfigIssue || this.session || this.roomRequestPending));
     this.joinButton.disabled = !validName || !validCode || blocked;
 
-    const message = this.onlineUnavailableMessage || (this.session
-      ? 'すでにルームに参加しています。「ルーム操作」から退出してから利用してください。'
-      : this.roomRequestPending ? '処理中です。しばらくお待ちください。' : '');
-    if (message) {
-      this.setFormMessage(this.createMessage, message);
-      this.setFormMessage(this.joinMessage, message);
+    const restricted = Boolean(this.onlineConfigIssue || this.session || this.roomRequestPending);
+    const message = this.onlineConfigIssue ? t(`online.config.${this.onlineConfigIssue}`) : this.session
+      ? this.getActiveSessionMessage() : this.roomRequestPending ? t('online.form.pending') : '';
+    if (restricted) {
+      this.setFormMessage(this.createMessage, message, true);
+      this.setFormMessage(this.joinMessage, message, true);
     } else {
-      const restrictions = [this.onlineUnavailableMessage, this.getActiveSessionMessage(), '処理中です。しばらくお待ちください。'];
-      if (restrictions.includes(this.createMessage.textContent ?? '')) this.setFormMessage(this.createMessage, '');
-      if (restrictions.includes(this.joinMessage.textContent ?? '')) this.setFormMessage(this.joinMessage, '');
+      if (this.restrictedFormMessages.has(this.createMessage)) this.setFormMessage(this.createMessage, '');
+      if (this.restrictedFormMessages.has(this.joinMessage)) this.setFormMessage(this.joinMessage, '');
     }
   }
 
@@ -309,7 +307,9 @@ export class OnlineWaitingRoom {
     return length >= 1 && length <= 24;
   }
 
-  private setFormMessage(element: HTMLElement, message: string): void {
+  private setFormMessage(element: HTMLElement, message: string, restricted = false): void {
+    if (restricted) this.restrictedFormMessages.add(element);
+    else this.restrictedFormMessages.delete(element);
     element.textContent = message;
     element.hidden = !message;
   }
@@ -341,14 +341,15 @@ export class OnlineWaitingRoom {
     this.clearExitNotice();
     this.syncDisplayNameFields(this.displayName);
     this.updateFormAvailability();
-    if (dialog === this.createDialog) this.setFormMessage(this.createMessage, this.onlineUnavailableMessage || (this.session ? this.getActiveSessionMessage() : ''));
-    else this.setFormMessage(this.joinMessage, this.onlineUnavailableMessage || (this.session ? this.getActiveSessionMessage() : ''));
+    const restrictedMessage = this.onlineConfigIssue ? t(`online.config.${this.onlineConfigIssue}`) : this.session ? this.getActiveSessionMessage() : '';
+    if (dialog === this.createDialog) this.setFormMessage(this.createMessage, restrictedMessage, Boolean(this.onlineConfigIssue || this.session));
+    else this.setFormMessage(this.joinMessage, restrictedMessage, Boolean(this.onlineConfigIssue || this.session));
     if (!dialog.open) dialog.showModal();
     closeButton.focus({ preventScroll: true });
   }
 
   private getActiveSessionMessage(): string {
-    return 'すでにルームに参加しています。「ルーム操作」から退出してから利用してください。';
+    return t('online.form.activeSession');
   }
 
   private closeEntryDialog(dialog: HTMLDialogElement): void {
@@ -372,7 +373,7 @@ export class OnlineWaitingRoom {
   private validatedDisplayName(input: HTMLInputElement, message: HTMLElement): string | null {
     const name = input.value.trim();
     if (!this.isValidDisplayName(name)) {
-      this.setFormMessage(message, 'プレイヤー名を1〜24文字で入力してください。');
+      this.setFormMessage(message, t('online.form.nameInvalid'));
       input.focus({ preventScroll: true });
       return null;
     }
@@ -388,7 +389,7 @@ export class OnlineWaitingRoom {
     try {
       response = await fetch(`${this.apiUrl}${path}`, { ...init, cache: 'no-store' });
     } catch {
-      throw new RoomApiError('オンラインサーバーに接続できません。時間をおいて再試行してください。', 'network_error', 0);
+      throw new RoomApiError(t('online.http.network'), 'network_error', 0);
     }
     let body: Record<string, unknown> = {};
     try { body = await response.json() as Record<string, unknown>; } catch { /* Use a generic failure message. */ }
@@ -398,7 +399,7 @@ export class OnlineWaitingRoom {
       const retryAfterMs = Number.isFinite(body.retryAfterMs)
         ? Number(body.retryAfterMs)
         : Number.isFinite(retryHeader) && retryHeader > 0 ? retryHeader * 1000 : undefined;
-      throw new RoomApiError(roomErrorMessages[code] ?? 'オンラインサーバーが要求を処理できませんでした。', code, response.status, retryAfterMs);
+      throw new RoomApiError(roomErrorMessages[code] ?? t('online.http.unknown'), code, response.status, retryAfterMs);
     }
     return body as T;
   }
@@ -406,13 +407,13 @@ export class OnlineWaitingRoom {
   private async createRoom(): Promise<void> {
     const name = this.validatedDisplayName(this.createNameInput, this.createMessage);
     if (name === null) return;
-    if (this.onlineUnavailableMessage || this.session || this.roomRequestPending) {
+    if (this.onlineConfigIssue || this.session || this.roomRequestPending) {
       this.updateFormAvailability();
       return;
     }
     this.roomRequestPending = true;
     const selectedRules = this.rulePreferences?.current ?? DEFAULT_GAME_RULES;
-    this.setFormMessage(this.createMessage, 'ルームを作成しています…');
+    this.setFormMessage(this.createMessage, t('online.room.creating'));
     this.updateFormAvailability();
     try {
       const result = await this.request<ApiRoomResponse>('/api/rooms', {
@@ -425,7 +426,7 @@ export class OnlineWaitingRoom {
       this.setSession(result, name, '');
       await this.connect();
     } catch (error) {
-      this.setFormMessage(this.createMessage, error instanceof Error ? error.message : 'ルームを作成できませんでした。');
+      this.setFormMessage(this.createMessage, error instanceof Error ? error.message : t('online.room.createFailed'));
     } finally {
       this.roomRequestPending = false;
       this.updateFormAvailability();
@@ -437,16 +438,16 @@ export class OnlineWaitingRoom {
     if (name === null) return;
     const code = this.joinCodeInput.value.trim().toUpperCase();
     if (!ROOM_CODE_PATTERN.test(code)) {
-      this.setFormMessage(this.joinMessage, 'ルームコードを確認してください。');
+      this.setFormMessage(this.joinMessage, t('online.form.codeInvalid'));
       this.joinCodeInput.focus({ preventScroll: true });
       return;
     }
-    if (this.onlineUnavailableMessage || this.session || this.roomRequestPending) {
+    if (this.onlineConfigIssue || this.session || this.roomRequestPending) {
       this.updateFormAvailability();
       return;
     }
     this.roomRequestPending = true;
-    this.setFormMessage(this.joinMessage, 'ルームに参加しています…');
+    this.setFormMessage(this.joinMessage, t('online.room.joining'));
     this.updateFormAvailability();
     try {
       const result = await this.request<ApiRoomResponse>(`/api/rooms/${encodeURIComponent(code)}/join`, {
@@ -455,10 +456,10 @@ export class OnlineWaitingRoom {
         body: JSON.stringify({ displayName: name }),
       });
       this.closeEntryDialog(this.joinDialog);
-      this.setSession(result, name, 'ルームに参加しました。');
+      this.setSession(result, name, t('online.room.joined'));
       await this.connect();
     } catch (error) {
-      this.setFormMessage(this.joinMessage, error instanceof Error ? error.message : 'ルームに参加できませんでした。');
+      this.setFormMessage(this.joinMessage, error instanceof Error ? error.message : t('online.room.joinFailed'));
     } finally {
       this.roomRequestPending = false;
       this.updateFormAvailability();
@@ -537,7 +538,7 @@ export class OnlineWaitingRoom {
     const session = this.session;
     if (!session) return;
     if (session.expiresAt <= Date.now()) {
-      this.finishSession('ルームの有効期限が切れました。新しいルームを作成してください。');
+      this.finishSession(t('online.room.expired'));
       return;
     }
     const generation = ++this.connectGeneration;
@@ -575,7 +576,7 @@ export class OnlineWaitingRoom {
         }, 30_000);
         this.reconnectButton.hidden = true;
         this.setConnection(t('online.connection.syncing'));
-        this.onGameMessage({ type: 'game-connection-state', ready: false, message: '対局状態を同期しています。' });
+        this.onGameMessage({ type: 'game-connection-state', ready: false, message: t('online.game.syncing') });
         if (this.pendingGameAction?.resultReceived) {
           if (this.pendingGameAction.syncAttempts < 2) this.armPendingGameStateConfirmation(this.pendingGameAction, 'reconnected_action_confirmation');
         } else if (this.pendingGameAction && this.pendingGameActionTimer === null) this.armPendingGameActionTimer();
@@ -592,7 +593,7 @@ export class OnlineWaitingRoom {
         this.clearGameActionStateTimer();
         this.gameStateSyncPending = false;
         this.socket = null;
-        this.onGameMessage({ type: 'game-connection-state', ready: false, message: '対局サーバーとの接続が切れました。再接続しています…' });
+        this.onGameMessage({ type: 'game-connection-state', ready: false, message: t('online.game.connectionLost') });
         diagnosticLog.record('WARN', 'websocket_disconnected', { connectionGeneration: generation, closeCode: event.code });
         if (event.code === 4001) {
           this.automaticReconnectAllowed = false;
@@ -602,11 +603,11 @@ export class OnlineWaitingRoom {
           return;
         }
         if (event.code === 4002) {
-          this.finishSession('ルームが終了または期限切れになりました。');
+          this.finishSession(t('online.room.closedOrExpired'));
           return;
         }
         if (event.code === 4003) {
-          this.finishSession('ルームを退出しました。');
+          this.finishSession(t('online.room.left'));
           return;
         }
         this.setConnection(t('online.connection.disconnected'));
@@ -617,7 +618,7 @@ export class OnlineWaitingRoom {
         diagnosticLog.record('ERROR', 'websocket_error', { connectionGeneration: generation });
         if (this.isCurrentSocket(socket, generation)) {
           this.setConnection(t('online.connection.retrying'));
-          this.onGameMessage({ type: 'game-connection-state', ready: false, message: '対局サーバーとの接続に問題があります。再接続しています…' });
+          this.onGameMessage({ type: 'game-connection-state', ready: false, message: t('online.game.connectionProblem') });
         }
       });
     } catch (error) {
@@ -627,7 +628,7 @@ export class OnlineWaitingRoom {
         this.finishSession(error.message);
         return;
       }
-      this.setConnection(error instanceof Error ? error.message : '再接続できませんでした。');
+      this.setConnection(error instanceof Error ? error.message : t('online.connection.retryFailed'));
       const retryAfter = error instanceof RoomApiError ? error.retryAfterMs : undefined;
       this.scheduleReconnect(retryAfter);
     }
@@ -663,7 +664,7 @@ export class OnlineWaitingRoom {
         if (!this.dialog.open) this.dialog.showModal();
       }
       if (this.pendingAction) this.sendPendingAction(socket, generation);
-      if (roomState.status === 'closed') this.finishSession('ルームが終了しました。');
+      if (roomState.status === 'closed') this.finishSession(t('online.room.closed'));
       return;
     }
     if (message.type === 'game-started' || message.type === 'game-state' ||
@@ -743,7 +744,7 @@ export class OnlineWaitingRoom {
       return;
     }
     if (message.type === 'room-closed') {
-      this.finishSession('ルームが終了しました。');
+      this.finishSession(t('online.room.closed'));
       return;
     }
     if (message.type === 'error') this.receiveSocketError(message as unknown as SocketError);
@@ -797,30 +798,30 @@ export class OnlineWaitingRoom {
       content.className = 'online-seat-content';
       if (participant.kind === 'empty') {
         content.classList.add('is-empty');
-        content.textContent = '空席';
+        content.textContent = t('online.seat.empty');
       } else {
         const playerLine = document.createElement('div');
         playerLine.className = 'online-seat-player-line';
         const name = document.createElement('span');
         name.className = 'online-seat-name';
-        name.textContent = participant.name ?? (participant.kind === 'cpu' ? 'CPU' : '参加者');
+        name.textContent = participant.name ?? (participant.kind === 'cpu' ? 'CPU' : t('online.seat.participant'));
         name.title = name.textContent;
         const roles = [
-          participant.seat === this.session?.playerSeat && participant.kind === 'human' ? '自分' : '',
-          participant.isHost ? 'ホスト' : '',
+          participant.seat === this.session?.playerSeat && participant.kind === 'human' ? t('player.self') : '',
+          participant.isHost ? t('online.seat.host') : '',
         ].filter(Boolean);
         playerLine.append(name);
         if (roles.length) {
           const role = document.createElement('span');
           role.className = 'online-seat-role';
-          role.textContent = `（${roles.join('・')}）`;
+          role.textContent = t('online.seat.roles', { roles: roles.join(t('online.seat.roleSeparator')) });
           playerLine.append(role);
         }
         content.append(playerLine);
         if (participant.kind === 'human') {
           const status = document.createElement('span');
           status.className = 'online-seat-status';
-          status.textContent = `${participant.connected ? '接続中' : '切断中'}・${participant.ready ? '準備完了' : '未準備'}`;
+          status.textContent = t('online.seat.status', { connection: participant.connected ? t('online.seat.connected') : t('online.seat.disconnected'), readiness: participant.ready ? t('online.seat.ready') : t('online.seat.notReady') });
           content.append(status);
         }
       }
@@ -829,25 +830,25 @@ export class OnlineWaitingRoom {
     }
     this.codeOutput.textContent = state.roomCode;
     this.expiryOutput.textContent = new Date(state.expiresAt).toLocaleString();
-    this.formatOutput.textContent = `対局形式：${state.format === 'tonnan' ? '半荘戦' : '東風戦'}`;
+    this.formatOutput.textContent = t('online.room.format', { format: state.format === 'tonnan' ? t('result.match.tonnan') : t('result.match.tonpu') });
     this.finalizedMessage.hidden = state.status !== 'finalized' || !state.rematchWaiting;
     this.finalizedMessage.textContent = state.rematchWaiting
-      ? '次の対局の準備中です。全員の準備後、ホストが開始します。'
-      : '座席が確定しました。ホストはオンライン対局を開始できます。';
+      ? t('online.room.rematchPreparing')
+      : t('online.room.seatsFinalized.host');
     if (state.rematchWaiting) {
-      this.setStatus('次の対局の準備中です。人間プレイヤー全員の準備完了後、ホストが開始します。');
+      this.setStatus(t('online.room.rematchWaiting'));
     } else if (state.status === 'finalized') {
       if (this.gameActive || (state.gameRevision ?? 0) > 0) {
-        this.setStatus('オンライン対局を進行しています。');
+        this.setStatus(t('online.room.inProgress'));
       } else {
         const humans = state.seats.filter(seat => seat.kind === 'human');
         const self = humans.find(seat => seat.seat === this.session?.playerSeat);
-        if (self && !self.ready) this.setStatus('座席は確定済みです。「準備完了」を押してください。');
-        else if (humans.some(seat => !seat.connected)) this.setStatus('切断中のプレイヤーの再接続と準備完了を待っています。');
-        else if (humans.some(seat => !seat.ready)) this.setStatus('すべての人間プレイヤーの準備完了を待っています。');
+        if (self && !self.ready) this.setStatus(t('online.room.selfNotReady'));
+        else if (humans.some(seat => !seat.connected)) this.setStatus(t('online.room.waitReconnect'));
+        else if (humans.some(seat => !seat.ready)) this.setStatus(t('online.room.waitReady'));
         else this.setStatus(self?.isHost
-          ? '座席が確定しました。ホストはオンライン対局を開始できます。'
-          : '座席が確定しました。ホストの対局開始を待っています。');
+          ? t('online.room.seatsFinalized.host')
+          : t('online.room.waitHost'));
       }
     }
     this.roomPanel.hidden = false;
@@ -866,7 +867,7 @@ export class OnlineWaitingRoom {
     const readyPhase = state?.status === 'waiting' || state?.rematchWaiting === true ||
       (state?.status === 'finalized' && !this.gameActive && (state.gameRevision ?? 0) === 0);
     this.readyButton.hidden = !self || !readyPhase || self.ready;
-    this.readyButton.textContent = '準備完了';
+    this.readyButton.textContent = t('online.seat.ready');
     this.readyButton.disabled = pending || !self?.connected || !socketConnected;
     this.readyButton.setAttribute('aria-pressed', 'false');
     this.setBusy(this.readyButton, this.pendingAction?.payload.type === 'set-ready');
@@ -898,7 +899,7 @@ export class OnlineWaitingRoom {
 
   private sendAction(payload: RoomActionPayload): void {
     if (!this.session || !this.state || !this.socket || this.socket.readyState !== WebSocket.OPEN) {
-      this.setError('接続がありません。再接続してから操作してください。');
+      this.setError(t('online.action.noConnection'));
       return;
     }
     if (this.pendingAction || this.pendingGameAction) return;
@@ -919,8 +920,8 @@ export class OnlineWaitingRoom {
   sendGameAction(payload: GameActionPayload, expectedGameRevision: number,
     requestId: string = crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`): boolean {
     if (!this.session || !this.socket || this.socket.readyState !== WebSocket.OPEN) {
-      this.setError('接続がありません。再接続してから操作してください。');
-      this.onGameMessage({ type: 'game-connection-state', ready: false, message: '接続がありません。再接続しています…' });
+      this.setError(t('online.action.noConnection'));
+      this.onGameMessage({ type: 'game-connection-state', ready: false, message: t('online.action.reconnecting') });
       if (this.session && this.automaticReconnectAllowed) this.scheduleReconnect();
       return false;
     }
@@ -972,8 +973,8 @@ export class OnlineWaitingRoom {
     catch {
       diagnosticLog.record('ERROR', 'game_action_send_failed', { actionType: pending.payload.type, requestId: pending.requestId, gameRevision: pending.expectedGameRevision, errorCode: 'send_failed' });
       pending.sentGeneration = null;
-      this.onGameMessage({ type: 'game-connection-state', ready: false, message: '送信結果を確認できないため、同じ操作IDで再接続しています…' });
-      this.setError('送信結果を確認できません。同じ操作IDで再接続して確認しています。');
+      this.onGameMessage({ type: 'game-connection-state', ready: false, message: t('online.action.retrySameId') });
+      this.setError(t('online.action.checkSameId'));
       this.setConnection(t('online.connection.action_unconfirmed'));
       this.closeSocket();
       this.renderControls();
@@ -991,7 +992,7 @@ export class OnlineWaitingRoom {
       this.pendingActionTimer = null;
       if (!this.pendingAction) return;
       diagnosticLog.record('ERROR', 'action_response_timeout', { actionType: this.pendingAction.payload.type, requestId: this.pendingAction.requestId, revision: this.pendingAction.expectedRevision, durationMs: Date.now() - (this.pendingAction.sentAt ?? this.pendingAction.startedAt) });
-      this.setError('サーバーの応答を待っています。再接続すると同じ操作IDで状態を確認します。');
+      this.setError(t('online.action.waitResponse'));
       diagnosticLog.record('WARN', 'room_state_sync_requested', { source: 'action_timeout' });
       this.stateSyncPending = true;
       this.socket?.send(JSON.stringify({ type: 'request-state' }));
@@ -1006,7 +1007,7 @@ export class OnlineWaitingRoom {
       diagnosticLog.record('ERROR', 'game_action_response_timeout', { actionType: this.pendingGameAction.payload.type, requestId: this.pendingGameAction.requestId, gameRevision: this.pendingGameAction.expectedGameRevision, durationMs: Date.now() - (this.pendingGameAction.sentAt ?? this.pendingGameAction.startedAt) });
       this.pendingGameAction.sentGeneration = null;
       diagnosticLog.record('WARN', 'game_state_sync_requested', { requestId: this.pendingGameAction.requestId, source: 'action_timeout' });
-      this.setError('サーバーの応答を待っています。状態を再同期しています。');
+      this.setError(t('online.action.waitSync'));
       this.requestGameState('action_timeout');
     }, 15_000);
   }
@@ -1038,13 +1039,13 @@ export class OnlineWaitingRoom {
     const pending = this.pendingGameAction;
     if (pending && pending.syncAttempts >= 2) {
       diagnosticLog.record('WARN', 'game_state_sync_failed', { requestId: pending.requestId, source, errorCode: 'retry_exhausted' });
-      this.setError('操作結果を状態で確認できません。再接続ボタンから最新状態を確認してください。');
+      this.setError(t('online.action.checkManual'));
       this.reconnectButton.hidden = false;
       return;
     }
-    this.onGameMessage({ type: 'game-connection-state', ready: false, message: '対局状態を同期しています。操作結果を確認するまでお待ちください。' });
+    this.onGameMessage({ type: 'game-connection-state', ready: false, message: t('online.game.waitResult') });
     if (!socket || socket.readyState !== WebSocket.OPEN) {
-      this.onGameMessage({ type: 'game-connection-state', ready: false, message: '対局状態を取得できません。再接続しています…' });
+      this.onGameMessage({ type: 'game-connection-state', ready: false, message: t('online.game.syncFailed') });
       this.setConnection(t('online.connection.game_unavailable'));
       this.closeSocket();
       this.scheduleReconnect();
@@ -1058,7 +1059,7 @@ export class OnlineWaitingRoom {
       if (!this.isCurrentSocket(socket, generation) || !this.gameStateSyncPending) return;
       this.gameStateSyncPending = false;
       diagnosticLog.record('ERROR', 'game_state_sync_timeout', { source, durationMs: 8_000 });
-      this.onGameMessage({ type: 'game-connection-state', ready: false, message: '対局状態を再取得できません。再接続しています…' });
+      this.onGameMessage({ type: 'game-connection-state', ready: false, message: t('online.game.refreshFailed') });
       this.setConnection(t('online.connection.game_refresh_unavailable'));
       this.closeSocket();
       this.renderControls();
@@ -1069,7 +1070,7 @@ export class OnlineWaitingRoom {
     catch {
       this.gameStateSyncPending = false;
       this.clearGameStateSyncTimer();
-      this.onGameMessage({ type: 'game-connection-state', ready: false, message: '対局状態を取得できません。再接続しています…' });
+      this.onGameMessage({ type: 'game-connection-state', ready: false, message: t('online.game.syncFailed') });
       this.setConnection(t('online.connection.game_unavailable'));
       this.closeSocket();
       this.scheduleReconnect();
@@ -1077,7 +1078,7 @@ export class OnlineWaitingRoom {
   }
 
   private reconnectAfterStaleGameState(): void {
-    this.onGameMessage({ type: 'game-connection-state', ready: false, message: '古い対局状態を受信しました。再接続して最新状態を取得しています…' });
+    this.onGameMessage({ type: 'game-connection-state', ready: false, message: t('online.game.staleState') });
     this.setConnection(t('online.connection.stale_game'));
     this.closeSocket();
     this.renderControls();
@@ -1092,17 +1093,17 @@ export class OnlineWaitingRoom {
     this.clearPendingActionTimer();
     this.renderControls();
     if (!result.ok) {
-      const message = socketErrorMessages[result.code ?? ''] ?? '操作を適用できませんでした。';
+      const message = socketErrorMessages[result.code ?? ''] ?? t('online.action.applyFailed');
       this.setError(message);
       if (result.code === 'revision_conflict') { diagnosticLog.record('WARN', 'room_state_sync_requested', { requestId: completed.requestId, source: 'revision_conflict' }); this.stateSyncPending = true; this.socket?.send(JSON.stringify({ type: 'request-state' })); }
       return;
     }
     this.setError();
     if (completed.payload.type === 'leave-room') {
-      this.showExitNotice('ルームを退出しました。');
-      this.finishSession('ルームを退出しました。');
+      this.showExitNotice(t('online.room.left'));
+      this.finishSession(t('online.room.left'));
     } else if (completed.payload.type === 'close-room') {
-      this.finishSession('ルームを終了しました。');
+      this.finishSession(t('online.room.closeDone'));
     }
   }
 
@@ -1118,8 +1119,8 @@ export class OnlineWaitingRoom {
       this.onGameMessage(message);
       const source = resultGameRevision === null ? 'action_result_revision_missing' : 'action_result_before_state';
       this.setError(resultGameRevision === null
-        ? '操作結果を確認しました。対局状態を同期しています。'
-        : '操作結果を受け取りました。対局状態を確認しています。');
+        ? t('online.action.confirmedSync')
+        : t('online.action.receivedSync'));
       this.armPendingGameStateConfirmation(completed, source);
       this.renderControls();
       return;
@@ -1132,7 +1133,7 @@ export class OnlineWaitingRoom {
     this.renderControls();
     if (!message.ok) {
       const code = typeof message.code === 'string' ? message.code : '';
-      this.setError(socketErrorMessages[code] ?? '対局操作を適用できませんでした。');
+      this.setError(socketErrorMessages[code] ?? t('online.action.gameApplyFailed'));
       if (code === 'stale_revision' || code === 'stale_decision') {
         diagnosticLog.record('WARN', 'game_state_sync_requested', { requestId: completed.requestId, source: code });
         this.requestGameState(code);
@@ -1148,8 +1149,8 @@ export class OnlineWaitingRoom {
       this.clearGameStateSyncTimer();
       this.gameStateSyncPending = false;
       diagnosticLog.record('WARN', 'game_state_sync_failed', { source: 'server_rate_limit', errorCode: code, retryAfterMs: error.retryAfterMs });
-      this.onGameMessage({ type: 'game-connection-state', ready: false, message: '通信が集中しています。操作結果を確認中のため、そのままお待ちください。' });
-      this.setError('通信が集中しています。操作結果を確認するため、制限解除後に再接続します。新しい操作は送信しないでください。');
+      this.onGameMessage({ type: 'game-connection-state', ready: false, message: t('online.action.rateWait') });
+      this.setError(t('online.action.rateReconnect'));
       this.closeSocket();
       this.scheduleReconnect(error.retryAfterMs);
       diagnosticLog.record('WARN', 'server_rejected_operation', { errorCode: code, retryAfterMs: error.retryAfterMs });
@@ -1177,7 +1178,7 @@ export class OnlineWaitingRoom {
         gameRevision: this.state?.gameRevision ?? pending.expectedGameRevision });
       this.renderControls();
     }
-    this.setError(code === 'rate_limited' ? this.rateLimitMessage(error.retryAfterMs) : socketErrorMessages[code] ?? 'サーバーが操作を受け付けませんでした。');
+    this.setError(code === 'rate_limited' ? this.rateLimitMessage(error.retryAfterMs) : socketErrorMessages[code] ?? t('online.action.rejected'));
     if (code === 'unauthorized' || code === 'room_closed') {
       this.finishSession(socketErrorMessages[code]);
     }
@@ -1187,7 +1188,7 @@ export class OnlineWaitingRoom {
   private rateLimitMessage(retryAfterMs?: number): string {
     const remainingMs = retryAfterMs ?? (this.gameActionRetryAt > Date.now() ? this.gameActionRetryAt - Date.now() : undefined);
     return typeof remainingMs === 'number' && Number.isFinite(remainingMs) && remainingMs > 0
-      ? `通信が集中したため、操作を受け付けられませんでした。約${Math.ceil(remainingMs / 1_000)}秒後に再試行できます。`
+      ? t('online.action.rateRetry', { seconds: Math.ceil(remainingMs / 1_000) })
       : socketErrorMessages.rate_limited;
   }
 
@@ -1195,15 +1196,15 @@ export class OnlineWaitingRoom {
     if (!this.session) return;
     try {
       await navigator.clipboard.writeText(this.session.roomCode);
-      this.setStatus('ルームコードをコピーしました。');
+      this.setStatus(t('online.room.codeCopied'));
     } catch {
-      this.setError('コピーできませんでした。ルームコードを選択してコピーしてください。');
+      this.setError(t('online.room.copyFailed'));
     }
   }
 
   private leaveRoom(): void {
-    const impact = this.gameActive ? '対局中の席はCPUに引き継がれ、対局は続行します。' : '';
-    if (!this.session || !window.confirm(`このルームから退出しますか？退出するとこの参加トークンは使えなくなります。${impact}`)) return;
+    const impact = this.gameActive ? t('online.room.leaveImpact') : '';
+    if (!this.session || !window.confirm(t('online.room.leaveConfirm', { impact }))) return;
     this.sendAction({ type: 'leave-room' });
   }
 
@@ -1307,7 +1308,7 @@ export class OnlineWaitingRoom {
   private scheduleReconnect(retryAfterMs?: number): void {
     if (!this.automaticReconnectAllowed || !this.session || this.reconnectTimer !== null) return;
     if (this.session.expiresAt <= Date.now()) {
-      this.finishSession('ルームの有効期限が切れました。新しいルームを作成してください。');
+      this.finishSession(t('online.room.expired'));
       return;
     }
     this.reconnectButton.hidden = false;

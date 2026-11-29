@@ -31,26 +31,26 @@ export function renderRoundWinSummary(container: HTMLElement, winners: readonly 
 
     const tierName = scoreTierDisplayName(winner.scoreTier, winner.yakumanCount);
     const isRenhou = winner.yaku.some(entry => typeof entry !== 'string' && entry.id === 'renhou');
-    const scoreLabel = isRenhou ? '満貫' : winner.yakumanCount > 0 || winner.scoreTier === 'kazoe-yakuman'
+    const scoreLabel = isRenhou ? t('score.mangan') : winner.yakumanCount > 0 || winner.scoreTier === 'kazoe-yakuman'
       ? tierName
       : winner.scoreTier === 'normal'
-        ? `${winner.han}翻${winner.fu === null ? '' : ` ${winner.fu}符`}`
-        : `${winner.han}翻 ${tierName}`;
+        ? winner.fu === null ? t('result.summary.score.han', { han: winner.han }) : t('result.summary.score.hanFu', { han: winner.han, fu: winner.fu })
+        : t('result.summary.score.tier', { han: winner.han, tier: tierName });
     const resultLine = text('p', '', 'round-summary-winner');
     resultLine.append(
-      text('span', `${winner.winnerName} ${winner.method === 'tsumo' ? 'ツモ' : 'ロン'}・`),
+      text('span', t('result.summary.winner', { name: winner.winnerName, method: winner.method === 'tsumo' ? t('result.summary.method.tsumo') : t('result.summary.method.ron') })),
       text('span', scoreLabel, 'round-summary-value'),
-      text('span', '・'),
+      text('span', t('result.summary.separator')),
       text('span', t('result.score.points', { points: formatNumber(winner.points) }), 'round-summary-points'),
     );
     section.append(resultLine);
     const yaku = winner.yaku.map(entry => {
       if (typeof entry === 'string') return yakuDisplayName(entry);
       const name = yakuDisplayName(entry.id);
-      return entry.yakuman > 0 ? `${name} ${yakumanMultiplierName(entry.yakuman)}` : name;
-    }).join('・');
+      return entry.yakuman > 0 ? t('result.summary.yakuYakuman', { name, multiplier: yakumanMultiplierName(entry.yakuman) }) : name;
+    }).join(t('result.summary.separator'));
     const doraCount = isRenhou ? 0 : winner.doraCounts.normal + winner.doraCounts.ura + winner.doraCounts.red;
-    const yakuAndDora = doraCount > 0 ? `${yaku}${yaku ? '・' : ''}ドラ${doraCount}` : yaku;
+    const yakuAndDora = doraCount > 0 ? yaku ? t('result.summary.doraWithYaku', { yaku, count: doraCount }) : t('result.summary.doraOnly', { count: doraCount }) : yaku;
     section.append(text('p', yakuAndDora, 'round-summary-yaku'));
     container.append(section);
   }

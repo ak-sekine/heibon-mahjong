@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 /** Accessible header menu for the shared local and online controls. */
 export class MainMenu {
   private readonly shell = document.querySelector<HTMLElement>('.main-menu-shell')!;
@@ -45,7 +46,7 @@ export class MainMenu {
   private open(): void {
     this.menu.hidden = false;
     this.toggle.setAttribute('aria-expanded', 'true');
-    this.toggle.setAttribute('aria-label', 'メニューを閉じる');
+    this.toggle.setAttribute('aria-label', t('menu.accessibility.close'));
     this.items()[0]?.focus({ preventScroll: true });
   }
 
@@ -53,7 +54,7 @@ export class MainMenu {
     if (this.menu.hidden) return;
     this.menu.hidden = true;
     this.toggle.setAttribute('aria-expanded', 'false');
-    this.toggle.setAttribute('aria-label', 'メニューを開く');
+    this.toggle.setAttribute('aria-label', t('menu.accessibility.open'));
     if (restoreFocus) this.toggle.focus({ preventScroll: true });
   }
 }

@@ -1,14 +1,15 @@
+import { t } from '../i18n/index.ts';
 import type { DeclarationKind } from '../model/declaration.ts';
 import type { RiverPosition } from './river-layout.ts';
 
 export const DECLARATION_BUBBLE_DURATION_MS = 2000;
 
 const LABELS: Readonly<Record<DeclarationKind, string>> = {
-  riichi: 'リーチ',
-  pon: 'ポン',
-  kan: 'カン',
-  chi: 'チー',
-  ron: 'ロン',
+  riichi: t('action.riichi'),
+  pon: t('action.pon'),
+  kan: t('action.kan'),
+  chi: t('action.chi'),
+  ron: t('declaration.ron'),
 };
 
 export function declarationLabel(kind: DeclarationKind): string { return LABELS[kind]; }
