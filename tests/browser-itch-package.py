@@ -102,6 +102,57 @@ def discard_witness_ready(witness):
     except (AssertionError, KeyError, TypeError):
         return False
 
+
+def verify_iframe_locale_without_storage(browser):
+    """Exercise the packaged game in a cross-origin-style iframe with denied storage."""
+    context = browser.new_context(locale='en-US', viewport={'width': 390, 'height': 844})
+    context.add_init_script('''(() => {
+      const denied = () => { throw new DOMException('Storage is blocked', 'SecurityError'); };
+      Object.defineProperty(Storage.prototype, 'getItem', { configurable: true, value: denied });
+      Object.defineProperty(Storage.prototype, 'setItem', { configurable: true, value: denied });
+      Math.random = () => 0.999999;
+    })();''')
+    page = context.new_page()
+    errors = []
+    page.on('pageerror', lambda error: errors.append(safe_message(error)))
+    page.set_content('<iframe id="itch-locale-frame" title="Heibon Mahjong" sandbox="allow-scripts allow-same-origin" style="width:390px;height:844px;border:0"></iframe>')
+    assert page.evaluate('location.origin') == 'null', 'iframe host should be cross-origin from the game frame'
+    page.locator('#itch-locale-frame').evaluate('(frame, url) => { frame.src = url; }', BASE_URL)
+    frame = page.frame_locator('#itch-locale-frame')
+    frame.locator('#app-idle').wait_for(state='visible')
+    assert frame.locator('html').get_attribute('lang') == 'en'
+
+    def select_language(language):
+        if frame.locator('#main-menu-items').is_hidden():
+            frame.locator('#main-menu-toggle').click()
+        frame.locator(f'#menu-language-{language}').click()
+        assert frame.locator('html').get_attribute('lang') == language
+
+    select_language('ja')
+    select_language('en')
+    assert 'English' in frame.locator('#menu-language-current').inner_text()
+    assert 'New Game' in frame.locator('#new-game').inner_text()
+    frame.locator('#new-game').click()
+    frame.locator('#confirm-new-game').click()
+    frame.locator('#local-table').wait_for(state='visible')
+    frame.locator('#player-hand li').nth(12).wait_for(state='attached')
+
+    hand_count = frame.locator('#player-hand li').count()
+    selected = frame.locator('#player-hand button:enabled').first
+    tile_id = selected.get_attribute('data-tile-id')
+    assert tile_id, 'iframe hand tile has no physical ID'
+    selected.click()
+    assert selected.get_attribute('aria-pressed') == 'true'
+    select_language('ja')
+    assert frame.locator('#local-table').is_visible()
+    assert frame.locator('#player-hand li').count() == hand_count
+    assert frame.locator(f'#player-hand button[data-tile-id="{tile_id}"]').get_attribute('aria-pressed') == 'true'
+    select_language('en')
+    assert frame.locator('#local-table').is_visible()
+    assert not errors, errors
+    context.close()
+    print('itch package iframe: English startup, storage-denied language switching, CPU play, and in-game locale switching passed.')
+
 # DiagnosticLog already applies an allowlist, but artifacts apply a second
 # allowlist so this test cannot persist a newly added sensitive field by
 # accident.
@@ -421,6 +472,7 @@ if __name__ == '__main__':
     with sync_playwright() as playwright:
         browser = getattr(playwright, BROWSER_NAME).launch()
         try:
+            verify_iframe_locale_without_storage(browser)
             for iteration in range(1, REPETITIONS + 1):
                 run_iteration(browser, iteration)
         finally:
