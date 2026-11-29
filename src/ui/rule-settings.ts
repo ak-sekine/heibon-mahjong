@@ -1,8 +1,48 @@
 import { t } from '../i18n/index.ts';
+import type { MessageKey } from '../i18n/index.ts';
 import {
   describeConfirmedRules, loadLastGameRules, normalizeGameRules, saveLastGameRules,
   type GameRules, type RulesStorage,
 } from '../model/rules.ts';
+
+const confirmedRuleIds = [
+  'matchFormat', 'cpuDifficulty', 'redDora', 'kuitan', 'winCondition', 'atozuke', 'riichi', 'ippatsu',
+  'uraDora', 'kanDora', 'normalDraw', 'dealerTenpaiRenchan', 'kyuushuKyuuhai', 'fourWinds', 'fourRiichi',
+  'fourKans', 'agariYame', 'tenpaiYame', 'doubleYakuman', 'renhou', 'pao', 'multipleRon',
+  'tripleRonAbortiveDraw', 'matchEnd',
+] as const;
+type ConfirmedRuleId = (typeof confirmedRuleIds)[number];
+
+const booleanDescriptionKeys: Partial<Record<ConfirmedRuleId, keyof GameRules>> = {
+  redDora: 'redDora', kuitan: 'kuitan', ippatsu: 'ippatsu', uraDora: 'uraDora', kanDora: 'kanDora',
+  dealerTenpaiRenchan: 'dealerTenpaiRenchan', kyuushuKyuuhai: 'kyuushuKyuuhai', fourWinds: 'fourWinds',
+  fourRiichi: 'fourRiichi', fourKans: 'fourKans', agariYame: 'agariYame', tenpaiYame: 'tenpaiYame',
+  doubleYakuman: 'doubleYakuman', pao: 'pao', multipleRon: 'multipleRon',
+  tripleRonAbortiveDraw: 'tripleRonAbortiveDraw',
+};
+
+function confirmedRuleVariant(id: ConfirmedRuleId, rules: GameRules): number {
+  if (id === 'matchFormat' || id === 'matchEnd') return rules.matchFormat === 'tonnan' ? 1 : 2;
+  if (id === 'cpuDifficulty') return rules.cpuDifficulty === 'beginner' ? 1 : rules.cpuDifficulty === 'advanced' ? 2 : 3;
+  if (id === 'winCondition' || id === 'renhou') return rules.renhou === 'mangan' ? 1 : 2;
+  const booleanKey = booleanDescriptionKeys[id];
+  if (booleanKey) return Boolean(rules[booleanKey]) ? 1 : 2;
+  return 1;
+}
+
+/** Render-facing localization; the shared rules model stays free of UI/i18n imports. */
+export function describeLocalizedRules(rulesValue: unknown): readonly Readonly<{ id: ConfirmedRuleId; label: string; value: string }>[] {
+  const rules = normalizeGameRules(rulesValue);
+  const sourceRows = describeConfirmedRules(rules);
+  if (sourceRows.length !== confirmedRuleIds.length) throw new Error('Confirmed rules description list changed; update the UI mapping.');
+  return sourceRows.map((_entry, index) => {
+    const id = confirmedRuleIds[index]!;
+    const labelKey = `rules.confirmed.${id}.label` as MessageKey;
+    const valueKey = `rules.confirmed.${id}.value${confirmedRuleVariant(id, rules)}` as MessageKey;
+    const translateFixedRuleText = t as (key: MessageKey, parameters?: Record<string, string | number>) => string;
+    return { id, label: translateFixedRuleText(labelKey), value: translateFixedRuleText(valueKey) };
+  });
+}
 
 export class RulePreferences {
   private value: GameRules;
@@ -22,7 +62,7 @@ export function renderRulesList(root: HTMLElement, rules: unknown, label = t('ru
   root.replaceChildren();
   const list = document.createElement('dl');
   list.className = 'confirmed-rules-list';
-  for (const entry of describeConfirmedRules(rules)) {
+  for (const entry of describeLocalizedRules(rules)) {
     const row = document.createElement('div');
     row.className = 'confirmed-rule-row';
     const term = document.createElement('dt');
@@ -164,7 +204,7 @@ export class RuleEditor {
   private renderFixedRules(rules: GameRules): void {
     if (!this.fixedRules) return;
     const editable = new Set(['matchFormat', 'cpuDifficulty', 'redDora', 'kuitan', 'uraDora', 'ippatsu', 'kanDora', 'dealerTenpaiRenchan', 'kyuushuKyuuhai', 'fourWinds', 'fourRiichi', 'fourKans', 'agariYame', 'tenpaiYame', 'doubleYakuman', 'renhou', 'pao', 'multipleRon', 'tripleRonAbortiveDraw']);
-    const rows = describeConfirmedRules(rules).filter(entry => !editable.has(entry.id));
+    const rows = describeLocalizedRules(rules).filter(entry => !editable.has(entry.id));
     const list = document.createElement('dl');
     list.className = 'confirmed-rules-list';
     for (const entry of rows) {

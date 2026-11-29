@@ -58,6 +58,7 @@ export function renderDoraIndicators(region: HTMLElement, exposed: readonly Phys
     const isUra = position >= 5;
     const physical = isUra ? (index < uraCount ? ura[index] : undefined) : exposed[index];
     item.className = isUra ? 'dora-slot ura-indicator' : 'dora-slot';
+    if (isUra) item.dataset.uraLabel = t('dora.side.ura');
     if (!physical) {
       item.className += ' tile-back';
       item.setAttribute('role', 'img');

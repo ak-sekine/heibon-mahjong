@@ -56,3 +56,11 @@ TypeScriptの表示先と比較の検査に加え、翻訳辞書以外のソー�
 - 型検査・Worker型検査、本番Pages／開発Pages／itchのビルド、`git diff --check` は成功。ビルドに使ったURLは検証用であり配信先ではない。ローカルitch ZIPは配布候補ではない。
 - 初回のローカル検査では、通常HTMLへの注釈と検証用HTMLの共通テンプレート不一致が検出された。注釈を共通テンプレートへ揃えて該当テストと103ファイルの検証を再実施し成功した。
 - Chromium／WebKit、実ZIP smoke、実際のオンライン検証、同一SHAの必須CI・audit、main統合・公開、実機はこの時点では未確認。前回の成功CIを今回の候補の成功として扱わない。
+
+### 候補CIの失敗診断と修正中の変更
+
+候補 `63680aec186ae9e112d4627297f52cf11c0353aa` の [Actions run 46221142733](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46221142733) は失敗した。Hosted runnerの `npm test` は1671件中1670件成功。失敗は `tests/publication-plan.test.mjs` で、`src/model/rules.ts` から `src/i18n/index.ts` を参照した結果、Worker依存モジュールがPages専用と分類された。auditは必須verify失敗を受けて失敗し、後続の公開・ブラウザー・オンライン検証はskipされた。この候補は検証不合格でmain統合・公開不可。
+
+修正として共有の `src/model/rules.ts` を候補ベースの状態へ戻し、表示変換をUI層の `describeLocalizedRules` に移した。ルールロジック・通信・保存、Worker import graphを変更しない。日本語のモデル互換表示とUIの翻訳表示が、条件付きルールを含めて一致するテストを追加した。CSSに残っていた裏ドラ装飾も翻訳リソース由来の属性から描画し、既存表示を固定検証する。2026-11-29時点では、この修正後候補の再CIは未実施のためCI成功・main統合・公開可能とは判定しない。
+
+修正後の追加検査ではWorkerの既知HTTPエラー応答もすべて `errors.http.<code>` に対応し、HTTP表示マップを通ることを確認する。WebSocketエラーは `errors.socket.<code>` と別文脈の表示マップで検査する。待機室の日時は共通 `formatDate` を使う。直近の限定ローカル検証ではi18n、ルール、オンライン契約・画面、操作パネル、牌・ドラ、テーブル、PWA、itchパッケージの13テストファイルが成功し、TypeScript・Worker型検査と3配布モードのビルドも成功した。これは全体npm test・Chromium/WebKit・候補CIの結果を代替しない。

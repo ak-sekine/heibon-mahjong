@@ -2,6 +2,8 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { createI18n, createTranslator, formatNumber, t, validateLocaleResource } from '../src/i18n/index.ts';
 import { jaMessages, jaYakuNames } from '../src/i18n/ja.ts';
+import { DEFAULT_GAME_RULES, describeConfirmedRules } from '../src/model/rules.ts';
+import { describeLocalizedRules } from '../src/ui/rule-settings.ts';
 import { yakuDisplayName } from '../src/rendering/yaku-names.ts';
 
 describe('Japanese translation foundation', () => {
@@ -55,5 +57,23 @@ describe('fu labels retain fixed Japanese output', () => {
     ] as const;
     for (const [type, expected] of examples) assert.equal(fuEntryLabel({ type, fu: 2 }), expected);
     assert.equal(fuEntryLabel({ type: 'wait', wait: 'tanki', fu: 2 }), '単騎待ち');
+  });
+});
+
+
+describe('localized confirmed rules', () => {
+  it('keeps every Japanese label and conditional description equal to the independent model output', () => {
+    const variants = [
+      DEFAULT_GAME_RULES,
+      { ...DEFAULT_GAME_RULES, matchFormat: 'tonnan' as const, cpuDifficulty: 'advanced' as const, redDora: false, kuitan: false, renhou: 'mangan' as const },
+      { ...DEFAULT_GAME_RULES, ippatsu: false, uraDora: false, kanDora: false, dealerTenpaiRenchan: false,
+        kyuushuKyuuhai: false, fourWinds: false, fourRiichi: false, fourKans: false, agariYame: false,
+        tenpaiYame: false, doubleYakuman: false, pao: false, multipleRon: false, tripleRonAbortiveDraw: false },
+    ];
+    for (const rules of variants) {
+      const expected = describeConfirmedRules(rules).map(({ label, value }) => ({ label, value }));
+      const actual = describeLocalizedRules(rules).map(({ label, value }) => ({ label, value }));
+      assert.deepEqual(actual, expected);
+    }
   });
 });

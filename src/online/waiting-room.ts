@@ -1,4 +1,4 @@
-import { t } from '../i18n/index.ts';
+import { formatDate, t } from '../i18n/index.ts';
 import { environmentStorageKey } from '../environment.ts';
 import {
   ONLINE_WS_PROTOCOL,
@@ -53,6 +53,18 @@ const GAME_STATE_CONFIRMATION_GRACE_MS = 250;
 const ROOM_CODE_PATTERN = /^[A-HJ-NP-Z2-9]{6}$/u;
 const SEAT_NAMES = [t('wind.east'), t('wind.south'), t('wind.west'), t('wind.north')] as const;
 const roomErrorMessages: Record<string, string> = {
+  internal_error: t('errors.http.internal_error'),
+  invalid_rules: t('errors.http.invalid_rules'),
+  not_found: t('errors.http.not_found'),
+  rate_limit_unavailable: t('errors.http.rate_limit_unavailable'),
+  room_create_failed: t('errors.http.room_create_failed'),
+  invalid_request: t('errors.http.invalid_request'),
+  invalid_join: t('errors.http.invalid_join'),
+  invalid_room: t('errors.http.invalid_room'),
+  room_exists: t('errors.http.room_exists'),
+  invalid_ticket: t('errors.http.invalid_ticket'),
+  origin_required: t('errors.http.origin_required'),
+  websocket_protocol_required: t('errors.http.websocket_protocol_required'),
   invalid_display_name: t('errors.http.invalid_display_name'),
   invalid_room_code: t('errors.http.invalid_room_code'),
   room_not_found: t('errors.http.room_not_found'),
@@ -491,7 +503,7 @@ export class OnlineWaitingRoom {
     this.rememberDisplayName(displayName);
     this.roomPanel.hidden = false;
     this.codeOutput.textContent = result.roomCode;
-    this.expiryOutput.textContent = new Date(result.expiresAt).toLocaleString();
+    this.expiryOutput.textContent = formatDate(new Date(result.expiresAt));
     this.finalizedMessage.hidden = true;
     this.setError();
     this.setStatus(message);
@@ -519,7 +531,7 @@ export class OnlineWaitingRoom {
       this.rememberDisplayName(this.displayName || session.displayName);
       this.roomPanel.hidden = false;
       this.codeOutput.textContent = session.roomCode;
-      this.expiryOutput.textContent = new Date(session.expiresAt).toLocaleString();
+      this.expiryOutput.textContent = formatDate(new Date(session.expiresAt));
       this.automaticReconnectAllowed = true;
       void this.connect();
     } catch {
@@ -829,7 +841,7 @@ export class OnlineWaitingRoom {
       this.seats.append(item);
     }
     this.codeOutput.textContent = state.roomCode;
-    this.expiryOutput.textContent = new Date(state.expiresAt).toLocaleString();
+    this.expiryOutput.textContent = formatDate(new Date(state.expiresAt));
     this.formatOutput.textContent = t('online.room.format', { format: state.format === 'tonnan' ? t('result.match.tonnan') : t('result.match.tonpu') });
     this.finalizedMessage.hidden = state.status !== 'finalized' || !state.rematchWaiting;
     this.finalizedMessage.textContent = state.rematchWaiting

@@ -604,7 +604,7 @@ header > div { min-width:0; }
 .table .center-info .deposit-sticks { margin-top:1px; gap:1px; }
 .table .center-info > div { flex-shrink:0; }
 .dora-slot { position:relative; }
-.dora-slot.ura-indicator:nth-child(6)::after { content:"裏"; position:absolute; left:0; bottom:0; background:#ffda7d; color:#123f32; font-size:6px; line-height:1; }
+.dora-slot.ura-indicator:nth-child(6)::after { content:attr(data-ura-label); position:absolute; left:0; bottom:0; background:#ffda7d; color:#123f32; font-size:6px; line-height:1; }
 .table .wall-dead-count { color:inherit; }
 
 .declaration-bubble {

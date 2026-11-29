@@ -59,6 +59,7 @@ for (const kanCount of [0,1,2,3,4]) test(`separate omote/ura rows with ${kanCoun
       const slot = region.children[offset+i];
       assert.equal(slot.dataset.tileId, indicators[i]?.id);
       if (i <= kanCount) assert.equal(slot.children[1].innerHTML, tileSvgMarkup(indicators[i].tile));
+      else if (offset === 5) assert.equal(slot.dataset.uraLabel, '裏');
       else assert.deepEqual(slot.dataset, {});
       assert.equal(slot.className.includes('ura-indicator'), offset===5);
     }

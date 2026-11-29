@@ -172,7 +172,7 @@ test('mixed-content HTML prefix matches the resource', async () => {
   assert.equal(match[2], jaMessages[match[1]]);
 });
 
-// Exceptions are exact literals, not file/directory-wide allowlists. SVG glyphs
+// Exceptions are exact literals or one named legacy description function, not file/directory-wide allowlists. SVG glyphs
 // are artwork; diagnostic wire/export strings and thrown programmer errors are
 // deliberately stable machine-facing data rather than localized UI.
 const literalExceptions = new Map([
@@ -184,14 +184,17 @@ const literalExceptions = new Map([
   ['src/game/special-draws.ts', { reason: 'programmer-facing invariant error', values: new Set(['九種九牌 is not allowed now']) }],
   ['src/ui/controller.ts', { reason: 'programmer-facing invariant error', values: new Set(['九種九牌 is not allowed now']) }],
 ]);
+// describeConfirmedRules is a test-facing Japanese compatibility helper; production UI ignores its text and localizes by row id/order in rule-settings.ts.
 function unmanagedLiterals(source, path) {
   const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
   const found = [];
-  const walk = node => {
+  const walk = (node, inLegacyRuleDescriptions = false) => {
+    const legacy = inLegacyRuleDescriptions || (path === 'src/model/rules.ts' && ts.isFunctionDeclaration(node)
+      && node.name?.text === 'describeConfirmedRules');
     if ((ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateHead(node)
         || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) && japanese.test(node.text)
-        && !literalExceptions.get(path)?.values.has(node.text)) found.push(node.text);
-    ts.forEachChild(node, walk);
+        && !literalExceptions.get(path)?.values.has(node.text) && !legacy) found.push(node.text);
+    ts.forEachChild(node, child => walk(child, legacy));
   };
   walk(file); return found;
 }
@@ -225,5 +228,44 @@ test('known socket errors emitted directly by the Worker have client translation
   for (const code of codes) {
     assert.ok(Object.hasOwn(jaMessages, `errors.socket.${code}`), code);
     assert.match(client, new RegExp(`\\b${code}:\\s*t\\('errors\\.socket\\.${code}'\\)`, 'u'), code);
+  }
+});
+
+
+test('CSS does not contain unmanaged Japanese generated content', () => {
+  const css = readFileSync('src/style.css', 'utf8');
+  const inspect = source => [...source.matchAll(/content\s*:\s*(["'])(.*?)\1/gu)]
+    .map(match => match[2]).filter(value => japanese.test(value));
+  assert.deepEqual(inspect('a::after { content: attr(data-label); }'), []);
+  assert.deepEqual(inspect('a::after { content: "裏"; }'), ['裏']);
+  assert.deepEqual(inspect(css), []);
+});
+
+
+test('known HTTP error codes returned by the Worker have client display mappings', async () => {
+  const codes = new Set();
+  for (const path of ['worker/index.ts', 'worker/room.ts', 'worker/rate-limit.ts']) {
+    const file = ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true);
+    const walk = node => {
+      if (ts.isPropertyAssignment(node) && (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name))
+          && node.name.text === 'error' && ts.isStringLiteral(node.initializer)) codes.add(node.initializer.text);
+      ts.forEachChild(node, walk);
+    };
+    walk(file);
+  }
+  const waitingRoom = ts.createSourceFile('waiting-room.ts', readFileSync('src/online/waiting-room.ts', 'utf8'), ts.ScriptTarget.Latest, true);
+  const table = waitingRoom.statements.find(node => ts.isVariableStatement(node)
+    && node.declarationList.declarations.some(declaration => ts.isIdentifier(declaration.name) && declaration.name.text === 'roomErrorMessages'));
+  assert.ok(table);
+  const declaration = table.declarationList.declarations.find(item => ts.isIdentifier(item.name) && item.name.text === 'roomErrorMessages');
+  assert.ok(declaration && declaration.initializer && ts.isObjectLiteralExpression(declaration.initializer));
+  const mapped = new Map(declaration.initializer.properties.filter(ts.isPropertyAssignment)
+    .map(property => [property.name.getText(waitingRoom).replaceAll(/["']/gu, ''), property.initializer]));
+  const { jaMessages } = await import('../src/i18n/ja.ts');
+  for (const code of codes) {
+    assert.ok(Object.hasOwn(jaMessages, `errors.http.${code}`), code);
+    const initializer = mapped.get(code);
+    assert.ok(initializer && ts.isCallExpression(initializer) && ts.isIdentifier(initializer.expression)
+      && initializer.expression.text === 't' && initializer.arguments[0]?.getText(waitingRoom) === `'errors.http.${code}'`, code);
   }
 });

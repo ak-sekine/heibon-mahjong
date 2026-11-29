@@ -71,3 +71,4 @@ const current = createI18n();
 export const t = current.t;
 export const translateYaku = current.yaku;
 export const formatNumber = current.number;
+export const formatDate = current.date;
