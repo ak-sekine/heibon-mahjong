@@ -10,7 +10,7 @@
 
 ローカル・オンラインの候補は `pon`、`chi`、`daiminkan`、`ankan`、`kakan` の操作識別子で分類し、進行中や待機室の制限は状態値で表す。翻訳された表示名から操作可否を推定しない。ゲーム計算、通信v1、保存形式の識別子は従来のまま。
 
-`index.html` はJavaScript実行前も日本語を表示する。`data-i18n-*` 注釈と `vite.config.ts` の変換でビルド時にリソースを反映し、テストは元HTMLのフォールバックと辞書の一致を検査する。manifestの言語・説明は `scripts/build-pwa.mjs` がリソースから生成し、元manifestとの一致も検査する。製品名、URL、アイコン、キャッシュ機構は翻訳対象外。`kan-test.html`、`call-test.html`、`test.html` は開発用検証画面の固定HTMLで、現時点では直接記述を保持する。`src/model/rules.ts` の `describeConfirmedRules` もテストと開発検証向けの既存日本語出力を保つ。共有モデルはi18n依存を持たず、画面側の `describeLocalizedRules` が内部ルール値と既定の行順から辞書を選び、互換性テストで両者の表示を比較する。製品UIはその文字列を表示せず、UI層が安定した行順・内部ルール値から翻訳する。これらのHTMLの他言語化は将来の言語対応時に必要。
+`index.html` はJavaScript実行前も日本語を表示する。`data-i18n-*` 注釈と `vite.config.ts` の変換でビルド時にリソースを反映し、テストは元HTMLのフォールバックと辞書の一致を検査する。manifestの言語・説明は `scripts/build-pwa.mjs` がリソースから生成し、元manifestとの一致も検査する。製品名、URL、アイコン、キャッシュ機構は翻訳対象外。`kan-test.html`、`call-test.html`、`test.html` は開発用検証画面の固定HTMLで、現時点では直接記述を保持する。`src/model/rules.ts` の `describeConfirmedRules` もテストと開発検証向けの既存日本語出力を保つ。共有モデルはi18n依存を持たず、画面側の `describeLocalizedRules` が内部ルール値と既定の行順から辞書を選び、互換性テストで両者の表示を比較する。`src/model/match.ts` の未使用 `matchFormatLabel` は互換性のため日本語値を保持するが、製品UIはこの表示関数を使わず、UI側で対局形式IDから翻訳する。製品UIはその文字列を表示せず、UI層が安定した行順・内部ルール値から翻訳する。これらのHTMLの他言語化は将来の言語対応時に必要。
 
 `createI18n().number` と `.date` は登録された `Intl` ロケールを使う。オンラインルーム期限も共通の `formatDate` を使い、日本語ロケールの既定表示を固定する。日時オプションが必要な用途は `date` の引数で指定する。診断の機械向け出力・固定JST、牌SVGの絵柄、入力名、ルームコード、ID、プロトコル・保存キーは翻訳対象外。
 

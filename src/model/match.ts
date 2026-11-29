@@ -1,9 +1,8 @@
-import { t } from '../i18n/index.ts';
 import type { GameState, PlayerId } from './game.ts';
 import type { GameRules } from './rules.ts';
 export type MatchFormat = 'tonpu' | 'tonnan';
 export const MATCH_FORMATS = { TONPU: 'tonpu', TONNAN: 'tonnan' } as const;
-export function matchFormatLabel(format: MatchFormat): string { return format === 'tonnan' ? t('result.match.tonnan') : t('result.match.tonpu'); }
+export function matchFormatLabel(format: MatchFormat): string { return format === 'tonnan' ? '半荘戦' : '東風戦'; }
 export type RoundWind = 'east' | 'south';
 export type Points = readonly [number, number, number, number];
 export interface RoundInfo {

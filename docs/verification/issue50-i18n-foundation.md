@@ -64,3 +64,5 @@ TypeScriptの表示先と比較の検査に加え、翻訳辞書以外のソー�
 修正として共有の `src/model/rules.ts` を候補ベースの状態へ戻し、表示変換をUI層の `describeLocalizedRules` に移した。ルールロジック・通信・保存、Worker import graphを変更しない。日本語のモデル互換表示とUIの翻訳表示が、条件付きルールを含めて一致するテストを追加した。CSSに残っていた裏ドラ装飾も翻訳リソース由来の属性から描画し、既存表示を固定検証する。2026-11-29時点では、この修正後候補の再CIは未実施のためCI成功・main統合・公開可能とは判定しない。
 
 修正後の追加検査ではWorkerの既知HTTPエラー応答もすべて `errors.http.<code>` に対応し、HTTP表示マップを通ることを確認する。WebSocketエラーは `errors.socket.<code>` と別文脈の表示マップで検査する。待機室の日時は共通 `formatDate` を使う。直近の限定ローカル検証ではi18n、ルール、オンライン契約・画面、操作パネル、牌・ドラ、テーブル、PWA、itchパッケージの13テストファイルが成功し、TypeScript・Worker型検査と3配布モードのビルドも成功した。これは全体npm test・Chromium/WebKit・候補CIの結果を代替しない。
+
+その後の [Actions run 46222372498](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46222372498) も同じ共有依存分類テストで失敗した。最初の修正で `src/model/rules.ts` の実行時i18n依存はなくなったが、未使用の旧 `src/model/match.ts` 表示名関数にもi18n importが残っていた。これを取り除き、旧ヘルパーは互換用の日本語出力として保持した。UIの表示は翻訳キーを直接選ぶ。共有モデル・ゲーム・分析ディレクトリにi18n importがないことを再確認し、修正後の候補SHAで全体CIを再確認する。

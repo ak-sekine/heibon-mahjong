@@ -182,6 +182,7 @@ const literalExceptions = new Map([
     'WebSocket Request Origin: 未確認（ブラウザーJavaScriptから実際のHandshakeヘッダーは読めません）',
   ]) }],
   ['src/game/special-draws.ts', { reason: 'programmer-facing invariant error', values: new Set(['九種九牌 is not allowed now']) }],
+  ['src/model/match.ts', { reason: 'legacy unused display-name helper retained for compatibility; UI uses typed translation keys', values: new Set(['半荘戦', '東風戦']) }],
   ['src/ui/controller.ts', { reason: 'programmer-facing invariant error', values: new Set(['九種九牌 is not allowed now']) }],
 ]);
 // describeConfirmedRules is a test-facing Japanese compatibility helper; production UI ignores its text and localizes by row id/order in rule-settings.ts.
