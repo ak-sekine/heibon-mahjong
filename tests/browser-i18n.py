@@ -36,7 +36,7 @@ def visible_japanese(page, selector):
     }''')
 
 
-def assert_fits(page, selector, *, check_internal_overflow=True):
+def assert_fits(page, selector):
     result = page.locator(selector).evaluate('''element => {
       const box = element.getBoundingClientRect();
       const buttons = [...element.querySelectorAll('button:not([hidden])')]
@@ -52,8 +52,7 @@ def assert_fits(page, selector, *, check_internal_overflow=True):
     }''')
     assert result['documentWidth'] <= result['viewport']['width'] + 1, result
     assert result['box']['left'] >= -1 and result['box']['right'] <= result['viewport']['width'] + 1, result
-    if check_internal_overflow:
-        assert result['scrollWidth'] <= result['clientWidth'] + 1, result
+    assert result['scrollWidth'] <= result['clientWidth'] + 1, result
     assert all(button['left'] >= -1 and button['right'] <= result['viewport']['width'] + 1
                for button in result['buttons']), result
 
@@ -202,9 +201,7 @@ with sync_playwright() as playwright:
     assert_fits(page, '#local-game-controls')
     for width in (390, 1280):
         page.set_viewport_size({'width': width, 'height': 844})
-        # Existing tile rows can extend two CSS pixels past the table's inner
-        # box while staying inside the viewport; keep the viewport/button checks.
-        assert_fits(page, '#local-table', check_internal_overflow=False)
+        assert_fits(page, '#local-table')
         assert_fits(page, '#local-game-controls')
     page.set_viewport_size({'width': 320, 'height': 844})
     original_rules = page.evaluate("localStorage.getItem('heibon-mahjong-last-rules')")

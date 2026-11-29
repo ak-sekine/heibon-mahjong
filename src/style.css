@@ -48,6 +48,7 @@ h1 { margin:0; font-size:clamp(14px,calc(3.8vw + 1.8px),1.5rem); white-space:now
   .main-menu-language-choices button { min-height:40px; padding:4px; }
 }
 html[lang="en"] .main-menu-items { max-width:min(284px,calc(100vw - 16px)); }
+html[lang="en"] #player-hand .drawn-tile { margin-left:2px; }
 html[lang="en"] .control-action-button { white-space:normal; overflow-wrap:break-word; line-height:1.2; }
 html[lang="en"] #online-dialog .online-waiting-operation { white-space:normal; overflow-wrap:break-word; }
 html[lang="en"] .online-room-expiry-row { white-space:normal; }
