@@ -7,7 +7,7 @@ import { calculateShanten } from '../analysis/shanten.ts';
 import { isFourWindsDraw } from './special-draws.ts';
 import { rulesForGame } from '../model/rules.ts';
 import type { CpuDifficulty } from '../model/rules.ts';
-import { diagnosticLog, markDiagnosticError, safeErrorInfo } from '../online/diagnostics.ts';
+import { diagnosticLog, markDiagnosticError, safeErrorInfo } from '../online/diagnostics-core.ts';
 import { recordSetPao } from './pao.ts';
 
 let nextCpuCallDiagnosticId = 0;

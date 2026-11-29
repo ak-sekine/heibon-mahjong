@@ -66,3 +66,15 @@ TypeScriptの表示先と比較の検査に加え、翻訳辞書以外のソー�
 修正後の追加検査ではWorkerの既知HTTPエラー応答もすべて `errors.http.<code>` に対応し、HTTP表示マップを通ることを確認する。WebSocketエラーは `errors.socket.<code>` と別文脈の表示マップで検査する。待機室の日時は共通 `formatDate` を使う。直近の限定ローカル検証ではi18n、ルール、オンライン契約・画面、操作パネル、牌・ドラ、テーブル、PWA、itchパッケージの13テストファイルが成功し、TypeScript・Worker型検査と3配布モードのビルドも成功した。これは全体npm test・Chromium/WebKit・候補CIの結果を代替しない。
 
 その後の [Actions run 46222372498](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46222372498) も同じ共有依存分類テストで失敗した。最初の修正で `src/model/rules.ts` の実行時i18n依存はなくなったが、未使用の旧 `src/model/match.ts` 表示名関数にもi18n importが残っていた。これを取り除き、旧ヘルパーは互換用の日本語出力として保持した。UIの表示は翻訳キーを直接選ぶ。共有モデル・ゲーム・分析ディレクトリにi18n importがないことを再確認し、修正後の候補SHAで全体CIを再確認する。
+
+## 2026-11-29 Phase 2–5 継続記録
+
+候補 `51d10ce11558d1d33baf7269b4df41f16cfb0409` の [Actions run 46222597848](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46222597848) は `npm test` の `tests/publication-plan.test.mjs` で失敗した。Hosted runnerがWorker import graph上に `src/i18n/index.ts` を発見し、Pages専用依存がWorkerへ混入したと判定した。経路をたどるとWorkerが共有 `src/game/calls.ts` から `src/online/diagnostics.ts` を経由して翻訳関数を取り込んでいた。
+
+修正では記録・保存・エラー整形を `src/online/diagnostics-core.ts` に分離し、UIの診断表示を含む `src/online/diagnostics.ts` は同コアを参照する形にした。`src/game/calls.ts` と `src/game/automatic-turns.ts` はコアだけを参照する。Worker import graphを再走査し、44ファイル中、翻訳モジュールと診断UIモジュールが含まれず、共有診断コアが含まれることを確認した。公開計画の分類は、WorkerとPagesがともに使うコアを `both`、UI表示だけの診断モジュールを `pages` にした。将来の公開範囲判定を維持するための限定的な分類更新であり、通信契約や公開設定は変更していない。
+
+修正後の限定テスト11ファイル（i18n基盤・AST検査、診断・Origin診断、CPU自動進行・診断、鳴き操作、操作パネル、オンライン対局）は11/11成功。`npm run typecheck`、`npm run typecheck:worker`、本番Pagesビルド、開発Pagesビルド、itchパッケージビルドも成功した。開発PagesにはCIと同じ検証用Worker URL、ローカルitchには `https://online-mock.invalid` を指定した。itch ZIPは4ファイル・展開後504,029 bytes・ZIP 110,041 bytesで、mock接続先を含むローカル検証用であるため、配布候補や本番Worker接続検証には数えない。
+
+修正後のローカル `npm test` は107ファイル中103成功、4失敗。失敗は既知のローカル実行環境による子プロセス `EPERM` で、`pages-independent.test.mjs`、`pages-upload-check.test.mjs`、`publication-plan.test.mjs`、`reuse-production-ci.test.mjs`。同じEPERMの再試行やテスト緩和はしていない。限定テストではWorker分類テストの新しい依存経路は修正済みだが、候補の全体CI・Chromium／WebKit・オンライン・配布artifact検証は未完了のため、main統合と公開はまだ保留。
+
+今回の辞書実体は715メッセージと43役ID。既述の703は前段候補の当時の値であり、その後のHTTPエラー表示キー追加を含まない。どちらも辞書件数で、翻訳対象箇所や達成率ではない。英語辞書、言語切替UI、保存、自動選択は引き続き未実装。

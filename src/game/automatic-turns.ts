@@ -9,7 +9,7 @@ import { discardTile } from './discard.ts';
 import { chooseCpuRiichiDiscard, chooseShantenDiscardAsync, type DiscardStrategy } from './cpu.ts';
 import type { RandomSource } from './shuffle.ts';
 import { canDeclareKyuushuKyuuhai, declareKyuushuKyuuhai } from './special-draws.ts';
-import { diagnosticLog, markDiagnosticError, safeErrorInfo } from '../online/diagnostics.ts';
+import { diagnosticLog, markDiagnosticError, safeErrorInfo } from '../online/diagnostics-core.ts';
 
 export type Wait = (milliseconds: number, signal: AbortSignal, context?: { cpuTurnId: string }) => Promise<void>;
 export interface AutomaticTurnOptions {

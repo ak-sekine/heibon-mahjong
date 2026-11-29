@@ -57,7 +57,8 @@ test('classifies product and tooling changes, including shared transitive import
   for (const file of ['pages-source-evidence.mjs', 'pages-predeploy-evidence.mjs', 'pages-resume-preflight.mjs', 'pages-resume-artifact.mjs']) {
     assert.equal(pathImpact(`.github/scripts/${file}`), 'none');
   }
-  for (const file of ['src/environment.ts', 'src/online/diagnostics.ts', 'src/rendering/pending-discard.ts']) assert.equal(pathImpact(file), 'both', file);
+  for (const file of ['src/environment.ts', 'src/online/diagnostics-core.ts', 'src/rendering/pending-discard.ts']) assert.equal(pathImpact(file), 'both', file);
+  assert.equal(pathImpact('src/online/diagnostics.ts'), 'pages');
   assert.equal(pathImpact('scripts/environments/unknown.mjs'), 'unknown');
 });
 

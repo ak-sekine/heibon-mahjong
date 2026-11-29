@@ -31,7 +31,7 @@ export function pathImpact(file, environment = 'production') {
   if (file.startsWith('worker/')) return 'worker';
   if (['package.json', 'package-lock.json', 'tsconfig.json', '.nvmrc'].includes(file)) return 'both';
   if (file.startsWith('src/game/') || file.startsWith('src/model/') || file.startsWith('src/analysis/') ||
-      ['src/environment.ts', 'src/online/protocol.ts', 'src/online/diagnostics.ts', 'src/online/game-engine.ts', 'src/online/game-view.ts', 'src/rendering/pending-discard.ts'].includes(file)) return 'both';
+      ['src/environment.ts', 'src/online/protocol.ts', 'src/online/diagnostics-core.ts', 'src/online/game-engine.ts', 'src/online/game-view.ts', 'src/rendering/pending-discard.ts'].includes(file)) return 'both';
   if (file.startsWith('src/') || file.startsWith('public/') || ['index.html', 'test.html', 'kan-test.html', 'call-test.html', 'vite.config.ts', 'scripts/build-pwa.mjs', 'scripts/environments/artifacts.mjs'].includes(file)) return 'pages';
   if (['scripts/environments/issue-ref.mjs', 'scripts/environments/pages-live-audit.mjs', 'scripts/environments/pages-recovery.mjs', 'scripts/environments/production-live-audit.mjs', 'scripts/package-itch.mjs', '.gitignore'].includes(file)) return 'none';
   return 'unknown';
