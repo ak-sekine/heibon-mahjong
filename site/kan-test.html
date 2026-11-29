@@ -7,10 +7,10 @@
   <meta name="theme-color" content="#185640" />
   <meta name="robots" content="noindex, nofollow" />
   <title>カン検証 — Heibon Mahjong</title>
-  <script type="module" crossorigin src="/heibon-mahjong/assets/main-Cm5-wxiZ.js"></script>
+  <script type="module" crossorigin src="/heibon-mahjong/assets/main-CJnDMVgG.js"></script>
   <script type="module" crossorigin src="/heibon-mahjong/assets/style-BWCBAXPO.js"></script>
-  <script type="module" crossorigin src="/heibon-mahjong/assets/page-ByZVXN1p.js"></script>
-  <link rel="stylesheet" crossorigin href="/heibon-mahjong/assets/main-XaFuRHRL.css">
+  <script type="module" crossorigin src="/heibon-mahjong/assets/page-CH9RoEl9.js"></script>
+  <link rel="stylesheet" crossorigin href="/heibon-mahjong/assets/main-BMBozXnE.css">
   <link rel="stylesheet" crossorigin href="/heibon-mahjong/assets/style-DOorKaLM.css">
 </head>
 <body>
@@ -57,64 +57,64 @@
   <template id="table-info-template">
     <div class="center-info">
       <div class="round-summary"><div class="round-label" data-table-info-part="round"></div><div class="wall-count" data-table-info-part="wall" role="status" aria-live="polite"></div></div>
-      <section class="dora-area" aria-label="ドラ表示">
-        <div class="dora-indicators" data-table-info-part="dora" role="group" aria-label="ドラ表示牌と対応するドラ牌種"></div>
+      <section class="dora-area" aria-label="ドラ表示" data-i18n-aria-label="html.dora-area.aria-label">
+        <div class="dora-indicators" data-table-info-part="dora" role="group" aria-label="ドラ表示牌と対応するドラ牌種" data-i18n-aria-label="html.dora-indicators.aria-label"></div>
       </section>
       <div class="deposit-sticks" data-table-info-part="deposits" hidden></div>
     </div>
   </template>
   <template id="game-controls-template">
     <section class="discard-controls" data-panel-part="root">
-      <div class="decision-controls" data-panel-part="call-controls" role="group" aria-label="鳴き判断" hidden>
+      <div class="decision-controls" data-panel-part="call-controls" role="group" aria-label="鳴き判断" hidden data-i18n-aria-label="html.call-controls.aria-label">
         <p class="action-group-status" data-panel-part="call-status" role="status" aria-live="polite" hidden></p>
-        <div class="decision-buttons" role="group" aria-label="鳴き種類と判断操作">
-          <button class="control-action-button ui-button ui-button--a" data-panel-part="call-pon" type="button" hidden>ポン</button>
-          <button class="control-action-button ui-button ui-button--a" data-panel-part="call-kan" type="button" hidden>カン</button>
-          <button class="control-action-button ui-button ui-button--a" data-panel-part="call-chi" type="button" hidden>チー</button>
-          <button class="control-action-button ui-button ui-button--c" data-panel-part="pass-call" type="button">見送る</button>
+        <div class="decision-buttons" role="group" aria-label="鳴き種類と判断操作" data-i18n-aria-label="html.decision-buttons.aria-label">
+          <button class="control-action-button ui-button ui-button--a" data-panel-part="call-pon" type="button" hidden data-i18n-text="html.call-pon.text">ポン</button>
+          <button class="control-action-button ui-button ui-button--a" data-panel-part="call-kan" type="button" hidden data-i18n-text="html.call-kan.text">カン</button>
+          <button class="control-action-button ui-button ui-button--a" data-panel-part="call-chi" type="button" hidden data-i18n-text="html.call-chi.text">チー</button>
+          <button class="control-action-button ui-button ui-button--c" data-panel-part="pass-call" type="button" data-i18n-text="html.pass-call.text">見送る</button>
         </div>
       </div>
-      <div class="candidate-controls" data-panel-part="candidate-controls" role="group" aria-label="候補選択" hidden>
-        <div class="candidate-option-list" data-panel-part="candidate-options" role="group" aria-label="候補"></div>
-        <button class="candidate-back-button control-action-button ui-button ui-button--b" data-panel-part="candidate-back" type="button">戻る</button>
+      <div class="candidate-controls" data-panel-part="candidate-controls" role="group" aria-label="候補選択" hidden data-i18n-aria-label="html.candidate-controls.aria-label">
+        <div class="candidate-option-list" data-panel-part="candidate-options" role="group" aria-label="候補" data-i18n-aria-label="html.candidate-options.aria-label"></div>
+        <button class="candidate-back-button control-action-button ui-button ui-button--b" data-panel-part="candidate-back" type="button" data-i18n-text="html.candidate-back.text">戻る</button>
       </div>
-      <div class="decision-controls" data-panel-part="ron-controls" role="group" aria-label="ロン判断" hidden>
+      <div class="decision-controls" data-panel-part="ron-controls" role="group" aria-label="ロン判断" hidden data-i18n-aria-label="html.ron-controls.aria-label">
         <p class="action-group-status" data-panel-part="ron-status" hidden></p>
         <div class="decision-buttons">
-          <button class="control-action-button ui-button ui-button--a" data-panel-part="ron" type="button">ロン和了</button>
-          <button class="control-action-button ui-button ui-button--c" data-panel-part="pass-ron" type="button">見逃す</button>
+          <button class="control-action-button ui-button ui-button--a" data-panel-part="ron" type="button" data-i18n-text="html.ron.text">ロン和了</button>
+          <button class="control-action-button ui-button ui-button--c" data-panel-part="pass-ron" type="button" data-i18n-text="html.pass-ron.text">見逃す</button>
         </div>
       </div>
       <div class="normal-controls" data-panel-part="normal-controls">
       <p class="action-status" data-panel-part="action-status" role="status" aria-live="polite"></p>
       <div class="action-buttons">
-        <button class="control-action-button ui-button ui-button--a" data-panel-part="discard" type="button" disabled>打牌する</button>
-        <button class="control-action-button ui-button ui-button--a" data-panel-part="riichi" type="button" disabled>リーチ</button>
-        <button class="control-action-button ui-button ui-button--a" data-panel-part="kan-toggle" type="button" hidden>カン</button>
-        <button class="control-action-button ui-button ui-button--a" data-panel-part="tsumo" type="button" disabled>ツモ和了</button>
-        <button class="control-action-button ui-button ui-button--a" data-panel-part="kyuushu" type="button" hidden disabled>九種九牌</button>
-        <div class="round-result-actions" data-panel-part="round-actions" role="group" aria-label="局終了後の操作" hidden>
-          <button class="control-action-button ui-button ui-button--b" data-panel-part="show-result" type="button" hidden>局の結果</button>
-          <button class="control-action-button ui-button ui-button--b" data-panel-part="show-match-result" type="button" hidden>順位確認</button>
-          <button class="control-action-button ui-button ui-button--a" data-panel-part="next-round" type="button" hidden>次の局へ</button>
+        <button class="control-action-button ui-button ui-button--a" data-panel-part="discard" type="button" disabled data-i18n-text="html.discard.text">打牌する</button>
+        <button class="control-action-button ui-button ui-button--a" data-panel-part="riichi" type="button" disabled data-i18n-text="html.riichi.text">リーチ</button>
+        <button class="control-action-button ui-button ui-button--a" data-panel-part="kan-toggle" type="button" hidden data-i18n-text="html.kan-toggle.text">カン</button>
+        <button class="control-action-button ui-button ui-button--a" data-panel-part="tsumo" type="button" disabled data-i18n-text="html.tsumo.text">ツモ和了</button>
+        <button class="control-action-button ui-button ui-button--a" data-panel-part="kyuushu" type="button" hidden disabled data-i18n-text="html.kyuushu.text">九種九牌</button>
+        <div class="round-result-actions" data-panel-part="round-actions" role="group" aria-label="局終了後の操作" hidden data-i18n-aria-label="html.round-actions.aria-label">
+          <button class="control-action-button ui-button ui-button--b" data-panel-part="show-result" type="button" hidden data-i18n-text="html.show-result.text">局の結果</button>
+          <button class="control-action-button ui-button ui-button--b" data-panel-part="show-match-result" type="button" hidden data-i18n-text="html.show-match-result.text">順位確認</button>
+          <button class="control-action-button ui-button ui-button--a" data-panel-part="next-round" type="button" hidden data-i18n-text="html.next-round.text">次の局へ</button>
         </div>
       </div>
-      <p class="keyboard-help">Tabで牌とボタンへ移動、Enter／Spaceで選択・確定</p>
+      <p class="keyboard-help" data-i18n-text="html.keyboard-help.text">Tabで牌とボタンへ移動、Enter／Spaceで選択・確定</p>
       </div>
     </section>
   </template>
   <dialog id="result-dialog" aria-labelledby="result-title">
     <header class="result-header"><h2 id="result-title"></h2></header>
     <div class="dialog-scroll-panel">
-      <div id="result-body" class="dialog-scroll-content" tabindex="0" role="region" aria-label="結果の詳細">
+      <div id="result-body" class="dialog-scroll-content" tabindex="0" role="region" aria-label="結果の詳細" data-i18n-aria-label="html.result-body.aria-label">
         <section id="win-result" hidden></section>
         <section id="match-result" hidden></section>
-        <section id="online-result-content" aria-label="オンライン対局の結果" hidden></section>
+        <section id="online-result-content" aria-label="オンライン対局の結果" hidden data-i18n-aria-label="html.online-result-content.aria-label"></section>
       </div>
       <div class="dialog-scroll-indicator" aria-hidden="true"><span></span></div>
     </div>
     <footer class="result-footer">
-      <button id="view-table" type="button" autofocus class="ui-button ui-button--b">卓を見る</button>
+      <button id="view-table" type="button" autofocus class="ui-button ui-button--b" data-i18n-text="html.view-table.text">卓を見る</button>
     </footer>
   </dialog>
   <dialog id="match-result-dialog" aria-labelledby="match-result-title">
