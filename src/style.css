@@ -42,6 +42,11 @@ h1 { margin:0; font-size:clamp(14px,calc(3.8vw + 1.8px),1.5rem); white-space:now
 .main-menu-language-choices button[aria-pressed="true"] { border:2px solid #185640; background:#e2ece4; font-weight:700; }
 .main-menu-language-choices button:hover { background:#edf3ee; }
 .main-menu-language-choices button:focus-visible { outline:3px solid var(--button-focus); outline-offset:2px; }
+@media (max-height: 500px) {
+  .main-menu-language { grid-template-columns:max-content minmax(0,1fr); align-items:center; gap:8px; padding-block:4px; }
+  .main-menu-language-choices { gap:4px; }
+  .main-menu-language-choices button { min-height:40px; padding:4px; }
+}
 html[lang="en"] .main-menu-items { max-width:min(284px,calc(100vw - 16px)); }
 html[lang="en"] .control-action-button { white-space:normal; overflow-wrap:break-word; line-height:1.2; }
 html[lang="en"] #online-dialog .online-waiting-operation { white-space:normal; overflow-wrap:break-word; }
