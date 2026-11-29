@@ -590,3 +590,60 @@ fetch後の基準main `24c9fbd05a78510d028c7f04747a285c21734def` と配布元 `3
 本人がitch.io管理画面でiPhone画像をアップロードしたところ、`Image is greater than the maximum dimensions of 3840x2160 (you selected a 1125x2250 image)` と拒否されたと報告。最大幅3840px・高さ2160pxの制限に合わせ、[iPhone CPU画像](../screenshots/itch-release/02-iphone-cpu.png)を1125×2250から1080×2160（縦横96%）に等比縮小した。PNG、802,033 bytes。追加トリミング・描画変更は行っていない。縮小前後を実見し、卓・手牌・操作欄を確認した。
 
 5画像の寸法はPC CPU 970×929、iPhone CPU 1080×2160、オンライン 970×929、局結果 970×929、カバー 630×500。すべて幅3840px・高さ2160px以下であることを確認し、他の4画像は変更していない。修正後のitch.ioへのアップロード成功は未確認。公開素材の最終確認と管理画面確認が残るためIssue #46はClose不可。ゲームZIP・本番公開・実機検証は今回の対象外。
+
+
+## 2026-11-29 公開準備最終確認と最終受入評価
+
+ユーザー本人による現行Draftの確認。Codexは管理画面を直接確認しておらず、個別の選択値は本人報告を超えて推測しない。
+
+| 項目 | 結果 |
+| --- | --- |
+| 公開画像5枚の最終採用 | OK |
+| 修正版iPhone画像のアップロード成功 | OK |
+| HTML Game・現行ZIP・ブラウザー実行設定 | OK |
+| Desktop・Mobile friendly設定 | OK |
+| 無料公開・任意支援の設定 | OK |
+| タイトル・紹介文・詳細説明文 | OK |
+| 日本語・ジャンル・タグ | OK |
+| カバー画像・スクリーンショット4枚の登録 | OK |
+| Viteクレジットの掲載 | OK |
+| Draft状態の維持・設定保存 | OK |
+
+合計OK 10件、NG 0件、報告対象内の未確認0件。公開は行っていない。PC Windows 11/Edge・iPhone XS iOS 18.7.12/Safariの本人実機12/12、権利についての本人回答5件と原文「codexで作成しました。」は前節に記録。実機、自動検証、本人の権利申告を区別し、独立した権利調査とはしない。
+
+配布候補は [artifact 15252075166](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46115547301/artifacts/15252075166)、ソース `32c3dd7a48369e4dbf155550d35575d69a0646e2`、内側ZIP 100,030 bytes、SHA-256 `62228077b80acfdcf4761721903d5bf5259ffe61e6981fd2cc9159ecdfa783a4`（CIログ）。外側artifact digestは別。2026-11-29確認の基準main `48687ad9399557ee4243063affd9f3b38ae6b66c` とのツリー差分は運用・検証文書3件と公開画像5件のみで製品差分なし。現行Draft維持可能、再生成・再アップロード不要。本人のアップロード・設定報告はDraft上ZIPのdigest独立照合ではない。ZIPのVite原文同梱は維持。
+
+[候補CI 46115547301](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46115547301)は対象SHAのverify、Chromium/WebKit実ZIP smoke、audit成功。[main CI 46213646368](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46213646368)は `48687ad` の必須CI・両engine・audit成功。画像はcover 630×500、PC CPU 970×929、iPhone CPU 1080×2160・802,033 bytes、オンライン970×929、局結果970×929。修正後画像のPNG・寸法・容量を作業環境で確認。画像と[公開・更新手順](../operations/itch-release-readiness.md)はそのまま維持。
+
+### 作業範囲7件の最終評価
+
+| 作業範囲 | 判定 | 根拠 |
+| --- | --- | --- |
+| 配布形式の調査と決定 | 達成 | 公式仕様・HTML5設定と手順を記録、本人の設定OK |
+| itch.io用ビルド | 達成 | `32c3dd7` の相対パス・ZIP・除外対象とCI成功 |
+| PWAとの切り分け | 達成 | itch ZIPで除外、自動PWA回帰・過去の本人更新確認・今回の機内モードCPU報告 |
+| オンライン接続対応 | 達成 | Origin完全一致・拒否の自動検証と公開後通信、本人の対局報告 |
+| 同一サーバー・クロス公開元対戦 | 達成 | 通信互換性手順と本人の両方向・同期・再接続OK |
+| 公開ページ素材・情報 | 達成 | 文章・画像・権利回答・Vite通知を整理し、本人が採用・設定保存を報告 |
+| 配布・更新手順 | 達成 | ZIPの出所・検証・Draftアップロード・更新・公開判断手順を記録 |
+
+### 受入条件7件の最終評価
+
+| 受入条件 | 判定 | 根拠 |
+| --- | --- | --- |
+| 再現可能ZIP・直下index | 達成 | `32c3dd7` のパッケージ検証・実ZIP smoke、再生成バイト一致は仮定しない |
+| DraftのPC・iPhone Safari CPU対局 | 達成 | 2026-11-29本人実機報告の項目1・2 OK |
+| 両方向参加・各操作・和了結果の同期 | 達成 | 同実機報告の項目3〜10 OK |
+| 再接続後の復元・同期 | 達成 | 同実機報告の項目11 OKと切断・復帰原文 |
+| Origin拒否・Pages PWA回帰 | 達成 | OriginとPWA自動検証、#31インストール、#69更新・再起動、今回の現行版機内モードCPU本人報告 |
+| 未確認事項の明記 | 達成 | Android・Firefox等、Draft digest、設定値、権利調査と自動・実機の区別を維持 |
+| 公開素材・手順と一般公開判断 | 達成 | 公開文・画像・手順、本人による10項目OKとDraft保存。Public操作はIssue対象外 |
+
+**作業範囲7/7・受入条件7/7達成。** 本文の必須条件の未完は確認されず、#46の準備範囲のCloseを妨げる別Issueへの必須依存は確認されない。今回の最終文書がmainへ統合され同一SHAの必須CI・audit成功を確認した場合、#46はClose可能。これは公開操作の実施・自動承認を意味しない。
+
+### 独立課題と未確認
+
+- [#72](https://github.com/ak-sekine/heibon-mahjong/issues/72) open：Pages本番・開発版の第三者通知・PWAキャッシュは未対応。itch ZIPのVite原文同梱とは別。掲載文はPagesへ案内するため、一般公開前に所有者はPages側のライセンス表示問題の解決または取扱いを判断する。#46のDraft受入と別課題として追跡する。
+- [#73](https://github.com/ak-sekine/heibon-mahjong/issues/73)、[#74](https://github.com/ak-sekine/heibon-mahjong/issues/74) open：WebKit間欠障害は原因・実機影響未確定。今回の実機OKやCI成功は過去の失敗の解決を意味しない。一般公開前に既知リスクとして優先度・対応を判断し、実機で再現した場合は見直す。
+- Draft ZIPのdigest独立照合、WebSocket handshake Origin、Android・Firefox等の実機、PWAアイコンの具体的履歴・利用条件、管理画面の個別設定値は未確認。新規Issueは既存#72〜#74と重複するため現時点で提案しない。
+- Public切替は対象外で未実施。Pages・Workerの再公開、Issue本文・チェックボックス・Open状態の変更は行わない。
