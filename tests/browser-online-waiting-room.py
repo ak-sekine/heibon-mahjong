@@ -513,8 +513,13 @@ MOCK = r"""
       releaseCreateResponse = null;
       release();
     },
-    addGuest() {
-      state.seats[1] = { seat: 1, gameSeat: null, kind: 'human', name: 'テスト参加者', connected: true, ready: false, isHost: false };
+    setHostName(name) {
+      state.seats[0].name = name;
+      state.revision++;
+      broadcast();
+    },
+    addGuest(name = 'テスト参加者') {
+      state.seats[1] = { seat: 1, gameSeat: null, kind: 'human', name, connected: true, ready: false, isHost: false };
       state.revision++;
       broadcast();
       return guestToken;
@@ -986,7 +991,10 @@ with sync_playwright() as p:
         page.locator('#online-create-name').fill('Test Host')
         page.locator('#online-create').click()
         wait_for("document.querySelector('#online-dialog').open && document.querySelector('#online-room-code').textContent === 'ABC234'")
-        page.evaluate('window.onlineMock.addGuest()')
+        # The deterministic Worker mock starts with Japanese fixture names.
+        # Match the entered English names explicitly so the DOM check can
+        # distinguish player-provided data from untranslated product UI.
+        page.evaluate("window.onlineMock.setHostName('Test Host'); window.onlineMock.addGuest('Test Guest')")
 
         guest.locator('#main-menu-toggle').click()
         guest.locator('#online-join-open').click()
@@ -995,6 +1003,7 @@ with sync_playwright() as p:
         guest.locator('#online-join').click()
         guest.wait_for_function("document.querySelector('#online-dialog').open && document.querySelector('#online-room-code').textContent === 'ABC234'")
         wait_for("document.querySelector('#online-seats').innerText.includes('Test Guest')")
+        assert not visible_japanese_ui(guest, '#online-dialog'), visible_japanese_ui(guest, '#online-dialog')
         assert '準備完了' == page.locator('#online-ready').inner_text()
         assert not any('\u3040' <= char <= '\u9fff' for char in guest.locator('#online-ready').inner_text())
         assert page.locator('#online-room-format').inner_text() != guest.locator('#online-room-format').inner_text()
