@@ -748,8 +748,10 @@ with sync_playwright() as p:
         assert page.locator('#round-result-summary').locator('p').all_inner_texts() == ['東4局 0本場・流局', 'テンパイ：CPU2']
         page.evaluate('''() => {
           const controller=window.roundEndTest.controller;
+          const playerNames=['とても長い表示名を含むプレイヤー','CPU1の長い表示名を含む席','CPU2の長い表示名を含む席','CPU3の長い表示名を含む席'];
+          window.roundEndTest.matchResultStandingsRestore={match:controller.match,playerNames};
           controller.match={...controller.match,format:'tonnan',points:[40000,30000,20000,-90000]};
-          controller.playerNames=['とても長い表示名を含むプレイヤー','CPU1の長い表示名を含む席','CPU2の長い表示名を含む席','CPU3の長い表示名を含む席'];
+          controller.playerNames=playerNames;
           window.roundEndTest.render();
         }''')
         assert page.locator('#show-result').is_visible()
@@ -884,6 +886,14 @@ with sync_playwright() as p:
         assert page.evaluate('''() => ({status:window.roundEndTest.controller.match.status,
           points:[...window.roundEndTest.controller.match.points],round:window.roundEndTest.controller.match.roundNumber,
           nextHidden:document.querySelector('#next-round').hidden})''') == before_match_result
+        page.evaluate('''() => {
+          const controller=window.roundEndTest.controller;
+          const restore=window.roundEndTest.matchResultStandingsRestore;
+          controller.match=restore.match;
+          controller.playerNames=restore.playerNames;
+          delete window.roundEndTest.matchResultStandingsRestore;
+          window.roundEndTest.render();
+        }''')
         page.evaluate('() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))')
         page.evaluate('''() => {
           window.matchResultReopenDebug={targetClicks:0,rootClicks:0,enterKeys:0};
