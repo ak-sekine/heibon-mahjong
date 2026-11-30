@@ -781,7 +781,7 @@ with sync_playwright() as p:
             if toggle.get_attribute('aria-expanded') != 'true':
                 toggle.click()
             page.locator(f'#menu-language-{locale}').click()
-            page.wait_for_function('(locale) => document.documentElement.lang === locale', locale)
+            page.wait_for_function('(locale) => document.documentElement.lang === locale', arg=locale)
             if toggle.get_attribute('aria-expanded') == 'true':
                 toggle.click()
 
