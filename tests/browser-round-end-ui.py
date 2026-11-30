@@ -60,7 +60,7 @@ with sync_playwright() as p:
 
         def expose_app(route):
             response = route.fetch()
-            source = response.text() + '\nwindow.roundEndTest = { controller, render, resultDialog, matchResultDialog };\n'
+            source = response.text() + '\nwindow.roundEndTest = { controller, render, resultDialog };\n'
             route.fulfill(response=response, body=source)
 
         page.route('**/src/main.ts', expose_app)
@@ -748,9 +748,12 @@ with sync_playwright() as p:
         assert page.locator('#round-result-summary').locator('p').all_inner_texts() == ['東4局 0本場・流局', 'テンパイ：CPU2']
         page.evaluate('''() => {
           const {controller}=window.roundEndTest;
-          window.roundEndTest.standingsFixture={
-            match:{...controller.match,format:'tonnan',points:[40000,30000,20000,-90000]},
+          window.roundEndTest.matchResultStandingsRestore={
+            match:controller.match,playerNames:[...controller.playerNames],
           };
+          controller.match={...controller.match,format:'tonnan',points:[40000,30000,20000,-90000]};
+          controller.playerNames=['CPU1','CPU2','You','CPU3'];
+          window.roundEndTest.render();
         }''')
         assert page.locator('#show-result').is_visible()
         assert page.locator('#show-result').inner_text() == '局の結果'
@@ -786,10 +789,6 @@ with sync_playwright() as p:
                 toggle.click()
 
         def verify_standings(locale, expected_rows, screenshot_suffix):
-            page.evaluate('''(names) => {
-              const {standingsFixture,matchResultDialog}=window.roundEndTest;
-              matchResultDialog.updateLocal(standingsFixture.match,names);
-            }''', [row[1] for row in expected_rows])
             page.locator('#show-match-result').click()
             dialog_title = 'Match results' if locale == 'en' else '対局結果'
             format_title = 'Hanchan (East–South)' if locale == 'en' else '半荘戦'
@@ -819,6 +818,7 @@ with sync_playwright() as p:
         verify_standings('en', en_expected, 'english-repro-names')
         long_english_names = ['Very long English player name that must wrap cleanly without covering other columns',
             'Another extended English display name for CPU2', 'You', 'CPU3']
+        page.evaluate('(names) => { window.roundEndTest.controller.playerNames=names; window.roundEndTest.render(); }', long_english_names)
         long_en_expected = [
             ['Rank 1',long_english_names[0],'40,000 points'],
             ['Rank 2',long_english_names[1],'30,000 points'],
@@ -828,6 +828,7 @@ with sync_playwright() as p:
         verify_standings('en', long_en_expected, 'english-long-names')
         select_language('ja')
         long_japanese_names = ['とても長い表示名を含むプレイヤー','二番目に長い日本語の表示名を持つCPU2','You','三番目に長い表示名を持つCPU3']
+        page.evaluate('(names) => { window.roundEndTest.controller.playerNames=names; window.roundEndTest.render(); }', long_japanese_names)
         ja_expected = [
             ['1位',long_japanese_names[0],'40,000点'],
             ['2位',long_japanese_names[1],'30,000点'],
@@ -886,7 +887,15 @@ with sync_playwright() as p:
           points:[...window.roundEndTest.controller.match.points],round:window.roundEndTest.controller.match.roundNumber,
           nextHidden:document.querySelector('#next-round').hidden})''') == before_match_result
         page.evaluate('''() => {
-          delete window.roundEndTest.standingsFixture;
+          const {controller,resultDialog}=window.roundEndTest;
+          const restore=window.roundEndTest.matchResultStandingsRestore;
+          controller.match=restore.match;
+          controller.playerNames=restore.playerNames;
+          // Reset ResultDialog's settlement-reference cache before rendering
+          // the restored East-only result in the later regression scenarios.
+          resultDialog.update({...restore.match,lastSettlement:null});
+          delete window.roundEndTest.matchResultStandingsRestore;
+          window.roundEndTest.render();
         }''')
         page.evaluate('() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))')
         page.evaluate('''() => {
