@@ -809,6 +809,7 @@ with sync_playwright() as p:
             assert page.locator('#show-match-result').evaluate('(button) => document.activeElement === button')
 
         select_language('en')
+        page.evaluate("window.roundEndTest.controller.playerNames=['CPU1','CPU2','You','CPU3']; window.roundEndTest.render()")
         en_expected = [
             ['Rank 1','CPU1','40,000 points'],
             ['Rank 2','CPU2','30,000 points'],
