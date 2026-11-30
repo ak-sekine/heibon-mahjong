@@ -1101,7 +1101,7 @@ with sync_playwright() as p:
                 client.locator('#match-result-close').click()
                 assert not client.locator('#match-result-dialog').is_visible()
                 assert client.locator('#online-show-match-result').evaluate('(button) => document.activeElement === button')
-            assert client.evaluate('window.onlineMock.snapshot().gameStatus') == 'match-ended'
+            assert client.evaluate('window.onlineUiTest.onlineGameController.view?.status') == 'match-ended'
         assert guest.evaluate('document.documentElement.lang') == 'en'
         assert not errors and not guest_errors, (errors, guest_errors)
         guest.close()
