@@ -2,22 +2,42 @@
   "version": 1,
   "current": {
     "production": {
-      "sha": "66fb976070d237d75f13b97e9592f2c990246ef5",
-      "digest": "14c8ce14322d48e88270476bed77e9293c8c4d83ad71fa7d2f456acdb4fda085",
+      "sha": "c7b380a21b8c3680797fd28f78457e125bf9b679",
+      "digest": "6f56b3c863560b5e36d442d567563c98ac77df4a0ef0edfcdc30f9594e3ee2af",
       "workerUrl": "https://heibon-mahjong-online.ak-sekine.workers.dev",
-      "snapshotDigest": "edbfd8b0e865121587605afdcf6396cad1bf33ae192b35e153224d1357d199e0",
+      "snapshotDigest": "f80731c9a5e4d045258ca4b686757046e1937ef8dfc631b98be132d0992d451b",
       "publication": {
+        "runId": "46422117820",
+        "attempt": "1",
+        "sourceVerification": {
+          "workflowId": 415213931,
+          "workflowRef": "ak-sekine/heibon-mahjong/.github/workflows/environments.yml@refs/heads/main",
+          "runId": 46419999451,
+          "attempt": 1,
+          "artifactId": 15377819811,
+          "digest": "sha256:acad5820b6b7d29229c4e47a347b57eb368bc41e45cb7aef7c6d966c47395fd3",
+          "expiresAt": "2027-02-28T12:34:52Z"
+        },
         "pagesSource": {
           "version": 1,
-          "kind": "full",
+          "kind": "production-reuse",
           "environment": "production",
-          "sha": "66fb976070d237d75f13b97e9592f2c990246ef5",
-          "runId": 46392963267,
+          "sha": "c7b380a21b8c3680797fd28f78457e125bf9b679",
+          "runId": 46419999451,
           "attempt": 1,
-          "artifactId": 15363813102,
-          "digest": "sha256:f18542936c028735e1dbf844dccefdea1be0b89126f1ea1095e6f5dfd24c6195",
-          "name": "pages-dist-66fb976070d237d75f13b97e9592f2c990246ef5-1",
-          "expiresAt": "2027-02-28T09:41:45Z"
+          "artifactId": 15377819811,
+          "digest": "sha256:acad5820b6b7d29229c4e47a347b57eb368bc41e45cb7aef7c6d966c47395fd3",
+          "name": "pages-dist-c7b380a21b8c3680797fd28f78457e125bf9b679-1",
+          "expiresAt": "2027-02-28T12:34:52Z",
+          "productionEvidence": {
+            "workflowId": 415213931,
+            "workflowRef": "ak-sekine/heibon-mahjong/.github/workflows/environments.yml@refs/heads/main",
+            "runId": 46419999451,
+            "attempt": 1,
+            "artifactId": 15377819811,
+            "digest": "sha256:acad5820b6b7d29229c4e47a347b57eb368bc41e45cb7aef7c6d966c47395fd3",
+            "expiresAt": "2027-02-28T12:34:52Z"
+          }
         }
       }
     },
@@ -48,129 +68,5 @@
       }
     }
   },
-  "pending": {
-    "environment": "production",
-    "sha": "c7b380a21b8c3680797fd28f78457e125bf9b679",
-    "previous": {
-      "production": {
-        "sha": "66fb976070d237d75f13b97e9592f2c990246ef5",
-        "digest": "14c8ce14322d48e88270476bed77e9293c8c4d83ad71fa7d2f456acdb4fda085",
-        "workerUrl": "https://heibon-mahjong-online.ak-sekine.workers.dev",
-        "snapshotDigest": "edbfd8b0e865121587605afdcf6396cad1bf33ae192b35e153224d1357d199e0",
-        "publication": {
-          "pagesSource": {
-            "version": 1,
-            "kind": "full",
-            "environment": "production",
-            "sha": "66fb976070d237d75f13b97e9592f2c990246ef5",
-            "runId": 46392963267,
-            "attempt": 1,
-            "artifactId": 15363813102,
-            "digest": "sha256:f18542936c028735e1dbf844dccefdea1be0b89126f1ea1095e6f5dfd24c6195",
-            "name": "pages-dist-66fb976070d237d75f13b97e9592f2c990246ef5-1",
-            "expiresAt": "2027-02-28T09:41:45Z"
-          }
-        }
-      },
-      "development": {
-        "sha": "da1962ce27c500d9e01b998df2f0828794a7c1cd",
-        "digest": "7fa5f96a61ef959f44e025615520613181e445191445fa8fd1adfa8f23073d40",
-        "workerUrl": "https://heibon-mahjong-online-dev.ak-sekine.workers.dev",
-        "snapshotDigest": "ee6ddf1402f38dc6eb52f591a42c36f5a9effe06067825222cfd5ab3d7f710bf",
-        "publication": {
-          "sourceRef": "refs/heads/issue/69-independent-publication-v2",
-          "workflowRef": "ak-sekine/heibon-mahjong/.github/workflows/environments.yml@refs/heads/issue/69-independent-publication-v2",
-          "workflowSha": "da1962ce27c500d9e01b998df2f0828794a7c1cd",
-          "baseSha": "fa4d4437f8e5b6ca015b3db3e353d12bc4423968",
-          "runId": "46019125645",
-          "attempt": "1",
-          "pagesSource": {
-            "version": 1,
-            "kind": "full",
-            "environment": "development",
-            "sha": "da1962ce27c500d9e01b998df2f0828794a7c1cd",
-            "runId": 46019125645,
-            "attempt": 1,
-            "artifactId": 15207002494,
-            "digest": "sha256:0fd172832c9e65bfe01332c36169292bf3793a3fbd4c66827d474221825790f9",
-            "name": "development-dist-da1962ce27c500d9e01b998df2f0828794a7c1cd-1",
-            "expiresAt": "2027-02-25T14:47:50Z"
-          }
-        }
-      }
-    },
-    "current": {
-      "production": {
-        "sha": "c7b380a21b8c3680797fd28f78457e125bf9b679",
-        "digest": "6f56b3c863560b5e36d442d567563c98ac77df4a0ef0edfcdc30f9594e3ee2af",
-        "workerUrl": "https://heibon-mahjong-online.ak-sekine.workers.dev",
-        "snapshotDigest": "f80731c9a5e4d045258ca4b686757046e1937ef8dfc631b98be132d0992d451b",
-        "publication": {
-          "runId": "46422117820",
-          "attempt": "1",
-          "sourceVerification": {
-            "workflowId": 415213931,
-            "workflowRef": "ak-sekine/heibon-mahjong/.github/workflows/environments.yml@refs/heads/main",
-            "runId": 46419999451,
-            "attempt": 1,
-            "artifactId": 15377819811,
-            "digest": "sha256:acad5820b6b7d29229c4e47a347b57eb368bc41e45cb7aef7c6d966c47395fd3",
-            "expiresAt": "2027-02-28T12:34:52Z"
-          },
-          "pagesSource": {
-            "version": 1,
-            "kind": "production-reuse",
-            "environment": "production",
-            "sha": "c7b380a21b8c3680797fd28f78457e125bf9b679",
-            "runId": 46419999451,
-            "attempt": 1,
-            "artifactId": 15377819811,
-            "digest": "sha256:acad5820b6b7d29229c4e47a347b57eb368bc41e45cb7aef7c6d966c47395fd3",
-            "name": "pages-dist-c7b380a21b8c3680797fd28f78457e125bf9b679-1",
-            "expiresAt": "2027-02-28T12:34:52Z",
-            "productionEvidence": {
-              "workflowId": 415213931,
-              "workflowRef": "ak-sekine/heibon-mahjong/.github/workflows/environments.yml@refs/heads/main",
-              "runId": 46419999451,
-              "attempt": 1,
-              "artifactId": 15377819811,
-              "digest": "sha256:acad5820b6b7d29229c4e47a347b57eb368bc41e45cb7aef7c6d966c47395fd3",
-              "expiresAt": "2027-02-28T12:34:52Z"
-            }
-          }
-        }
-      },
-      "development": {
-        "sha": "da1962ce27c500d9e01b998df2f0828794a7c1cd",
-        "digest": "7fa5f96a61ef959f44e025615520613181e445191445fa8fd1adfa8f23073d40",
-        "workerUrl": "https://heibon-mahjong-online-dev.ak-sekine.workers.dev",
-        "snapshotDigest": "ee6ddf1402f38dc6eb52f591a42c36f5a9effe06067825222cfd5ab3d7f710bf",
-        "publication": {
-          "sourceRef": "refs/heads/issue/69-independent-publication-v2",
-          "workflowRef": "ak-sekine/heibon-mahjong/.github/workflows/environments.yml@refs/heads/issue/69-independent-publication-v2",
-          "workflowSha": "da1962ce27c500d9e01b998df2f0828794a7c1cd",
-          "baseSha": "fa4d4437f8e5b6ca015b3db3e353d12bc4423968",
-          "runId": "46019125645",
-          "attempt": "1",
-          "pagesSource": {
-            "version": 1,
-            "kind": "full",
-            "environment": "development",
-            "sha": "da1962ce27c500d9e01b998df2f0828794a7c1cd",
-            "runId": 46019125645,
-            "attempt": 1,
-            "artifactId": 15207002494,
-            "digest": "sha256:0fd172832c9e65bfe01332c36169292bf3793a3fbd4c66827d474221825790f9",
-            "name": "development-dist-da1962ce27c500d9e01b998df2f0828794a7c1cd-1",
-            "expiresAt": "2027-02-25T14:47:50Z"
-          }
-        }
-      }
-    },
-    "siteDigest": "035230627beeb2bd9fbfba5faafc0e2db0357b12bd9f19737b0d10cfc0e110c5",
-    "reservation": {
-      "runId": "46422117820",
-      "attempt": "1"
-    }
-  }
+  "pending": null
 }
