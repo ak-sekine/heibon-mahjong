@@ -60,7 +60,7 @@ with sync_playwright() as p:
 
         def expose_app(route):
             response = route.fetch()
-            source = response.text() + '\nwindow.roundEndTest = { controller, render, resultDialog };\n'
+            source = response.text() + '\nwindow.roundEndTest = { controller, render, resultDialog, matchResultDialog };\n'
             route.fulfill(response=response, body=source)
 
         page.route('**/src/main.ts', expose_app)
@@ -747,12 +747,10 @@ with sync_playwright() as p:
         assert not page.locator('#next-round').is_visible()
         assert page.locator('#round-result-summary').locator('p').all_inner_texts() == ['東4局 0本場・流局', 'テンパイ：CPU2']
         page.evaluate('''() => {
-          const controller=window.roundEndTest.controller;
-          const playerNames=['とても長い表示名を含むプレイヤー','CPU1の長い表示名を含む席','CPU2の長い表示名を含む席','CPU3の長い表示名を含む席'];
-          window.roundEndTest.matchResultStandingsRestore={match:controller.match,playerNames};
-          controller.match={...controller.match,format:'tonnan',points:[40000,30000,20000,-90000]};
-          controller.playerNames=playerNames;
-          window.roundEndTest.render();
+          const {controller}=window.roundEndTest;
+          window.roundEndTest.standingsFixture={
+            match:{...controller.match,format:'tonnan',points:[40000,30000,20000,-90000]},
+          };
         }''')
         assert page.locator('#show-result').is_visible()
         assert page.locator('#show-result').inner_text() == '局の結果'
@@ -788,6 +786,10 @@ with sync_playwright() as p:
                 toggle.click()
 
         def verify_standings(locale, expected_rows, screenshot_suffix):
+            page.evaluate('''(names) => {
+              const {standingsFixture,matchResultDialog}=window.roundEndTest;
+              matchResultDialog.updateLocal(standingsFixture.match,names);
+            }''', [row[1] for row in expected_rows])
             page.locator('#show-match-result').click()
             dialog_title = 'Match results' if locale == 'en' else '対局結果'
             format_title = 'Hanchan (East–South)' if locale == 'en' else '半荘戦'
@@ -814,11 +816,9 @@ with sync_playwright() as p:
             ['Rank 3','You','20,000 points'],
             ['Rank 4','CPU3','-90,000 points'],
         ]
-        page.evaluate("window.roundEndTest.controller.playerNames=['CPU1','CPU2','You','CPU3']; window.roundEndTest.render()")
         verify_standings('en', en_expected, 'english-repro-names')
         long_english_names = ['Very long English player name that must wrap cleanly without covering other columns',
             'Another extended English display name for CPU2', 'You', 'CPU3']
-        page.evaluate('(names) => { window.roundEndTest.controller.playerNames=names; window.roundEndTest.render(); }', long_english_names)
         long_en_expected = [
             ['Rank 1',long_english_names[0],'40,000 points'],
             ['Rank 2',long_english_names[1],'30,000 points'],
@@ -827,11 +827,14 @@ with sync_playwright() as p:
         ]
         verify_standings('en', long_en_expected, 'english-long-names')
         select_language('ja')
-        page.evaluate('''() => {
-          window.roundEndTest.controller.playerNames=[
-            'とても長い表示名を含むプレイヤー','二番目に長い日本語の表示名を持つCPU2','You','三番目に長い表示名を持つCPU3'];
-          window.roundEndTest.render();
-        }''')
+        long_japanese_names = ['とても長い表示名を含むプレイヤー','二番目に長い日本語の表示名を持つCPU2','You','三番目に長い表示名を持つCPU3']
+        ja_expected = [
+            ['1位',long_japanese_names[0],'40,000点'],
+            ['2位',long_japanese_names[1],'30,000点'],
+            ['3位','You','20,000点'],
+            ['4位',long_japanese_names[3],'-90,000点'],
+        ]
+        verify_standings('ja', ja_expected, 'japanese-long-names')
 
         before_match_result = page.evaluate('''() => ({status:window.roundEndTest.controller.match.status,
           points:[...window.roundEndTest.controller.match.points],round:window.roundEndTest.controller.match.roundNumber,
@@ -853,13 +856,9 @@ with sync_playwright() as p:
         standing_text = page.locator('#match-result-body .match-result-standings').inner_text()
         assert 'とても長い表示名を含むプレイヤー' in standing_text
         assert '点数増減' not in standing_text and '＋' not in standing_text and '－' not in standing_text
-        expected_standings = page.evaluate('''() => window.roundEndTest.controller.match.points
-          .map((points, playerId) => ({ points, playerId, name:window.roundEndTest.controller.playerNames[playerId] }))
-          .sort((a,b) => b.points-a.points || a.playerId-b.playerId)
-          .map((player,index) => [`${index+1}位`,player.name,`${player.points.toLocaleString('ja-JP')}点`])''')
         actual_standings = page.locator('#match-result-body .match-result-standings li').evaluate_all(
             'rows => rows.map(row => [...row.children].map(cell => cell.textContent))')
-        assert actual_standings == expected_standings, (width, actual_standings, expected_standings)
+        assert actual_standings == ja_expected, (width, actual_standings, ja_expected)
         standings_layout = measure_match_result_standings(page)
         if width in (320, 375, 390, 1280):
             print(json.dumps({'engine':ENGINE,'locale':'ja','viewport':[width,height],
@@ -887,12 +886,7 @@ with sync_playwright() as p:
           points:[...window.roundEndTest.controller.match.points],round:window.roundEndTest.controller.match.roundNumber,
           nextHidden:document.querySelector('#next-round').hidden})''') == before_match_result
         page.evaluate('''() => {
-          const controller=window.roundEndTest.controller;
-          const restore=window.roundEndTest.matchResultStandingsRestore;
-          controller.match=restore.match;
-          controller.playerNames=restore.playerNames;
-          delete window.roundEndTest.matchResultStandingsRestore;
-          window.roundEndTest.render();
+          delete window.roundEndTest.standingsFixture;
         }''')
         page.evaluate('() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))')
         page.evaluate('''() => {
