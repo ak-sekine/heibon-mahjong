@@ -386,6 +386,7 @@ with sync_playwright() as playwright:
 
     reports = []
     seat_geometry_reports = []
+    legacy_probe_reports = []
     for width, height in VIEWPORTS:
         page.set_viewport_size({'width': width, 'height': height})
         for name, dialog_selector, close_selector, open_selector in DIALOGS:
@@ -562,7 +563,6 @@ with sync_playwright() as playwright:
                     seat_geometry_reports.append({'browser':BROWSER_NAME, 'locale':'ja', 'scenario':'unassigned',
                         'viewport':f'{width}x{height}', 'windsVisible':False,
                         'namesAligned':unassigned_layout['namesAligned']})
-                seat_geometry = []
                 for variant in ('reported', 'long', 'empty'):
                     set_waiting_seat_fixture('ja', variant)
                     geometry = measure_waiting_room_seats(page)
@@ -575,7 +575,6 @@ with sync_playwright() as playwright:
                         scroll = measure_waiting_room_scroll(page)
                         assert_waiting_room_scroll_is_operable(scroll)
                         summary['scroll'] = scroll
-                    seat_geometry.append(summary)
                     if width in (320, 375, 390, 1280):
                         seat_geometry_reports.append(summary)
 
@@ -597,7 +596,18 @@ with sync_playwright() as playwright:
                         legacy_summary['expectedFailure'] = 'a direction text range exceeds its 2rem grid column'
                         legacy_summary['failures'] = legacy_failures
                         if width in (320, 375, 390, 1280):
-                            print(json.dumps(legacy_summary, ensure_ascii=False), flush=True)
+                            legacy_probe_reports.append({
+                                'browser':BROWSER_NAME,
+                                'viewport':legacy_layout['viewport'],
+                                'rows':[{
+                                    'wind':row['text'][0]['value'],
+                                    'trackLeft':row['windTrackLeft'],
+                                    'trackWidth':row['windTrackWidth'],
+                                    'textRects':row['windText'],
+                                    'fitsTrack':row['windFitsTrack'],
+                                } for row in legacy_layout['rows']],
+                                'detectedOverflow':any('direction text exceeds its grid column' in failure for failure in legacy_failures),
+                            })
                             page.screenshot(path=str(OUT / f'online-waiting-seats-{BROWSER_NAME}-{width}x{height}-en-pre-fix-probe.png'))
                         assert any('direction text exceeds its grid column' in failure for failure in legacy_failures), \
                             f'the pre-fix 2rem direction column was not detected: {json.dumps(legacy_summary, ensure_ascii=False)}'
@@ -616,7 +626,6 @@ with sync_playwright() as playwright:
                         scroll = measure_waiting_room_scroll(page)
                         assert_waiting_room_scroll_is_operable(scroll)
                         summary['scroll'] = scroll
-                    seat_geometry.append(summary)
                     if width in (320, 375, 390, 1280):
                         seat_geometry_reports.append(summary)
                 set_waiting_seat_fixture('en', 'unassigned')
@@ -629,8 +638,6 @@ with sync_playwright() as playwright:
                 page.locator('#online-close').click()
                 switch_locale('ja')
                 set_waiting_seat_fixture('ja', 'reported', show_dialog=True)
-                layout['waitingRoomSeatGeometry'] = seat_geometry
-
             page.screenshot(path=str(OUT / f'online-dialog-{name}-{width}-{BROWSER_NAME}.png'))
             reports.append({'dialog': name, 'viewport': f'{width}x{height}', **layout})
             if page.locator(dialog_selector).evaluate('dialog => dialog.open'):
@@ -638,8 +645,29 @@ with sync_playwright() as playwright:
             assert page.locator(dialog_selector).evaluate('dialog => !dialog.open'), f'{name} close button did not close at {width}px'
 
     report = {'browser': BROWSER_NAME, 'url': BASE_URL, 'cssAssets': css_assets, 'layouts': reports,
-              'waitingRoomSeatGeometry':seat_geometry_reports}
-    print(json.dumps(report, ensure_ascii=False))
-    (OUT / f'online-dialog-layout-{BROWSER_NAME}.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+              'waitingRoomSeatGeometry':seat_geometry_reports, 'legacy2remProbe':legacy_probe_reports}
+    report_path = OUT / f'online-dialog-layout-{BROWSER_NAME}.json'
+    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    compact_geometry = [{
+        'locale':item['locale'],
+        'scenario':item['scenario'],
+        'viewport':item['viewport'],
+        'nameStarts':item.get('nameStarts', []),
+        'windTrackWidths':item.get('windWidths', []),
+        'directionTextWidths':[
+            row['labels'][0]['textRects'][0]['width']
+            for row in item.get('rows', []) if row.get('labels') and row['labels'][0]['kind'] == 'wind'
+        ],
+        'namesAligned':item['namesAligned'],
+        'noTextOverlap':all(row['noTextOverlap'] for row in item.get('rows', [])),
+    } for item in seat_geometry_reports]
+    print(json.dumps({
+        'browser':BROWSER_NAME,
+        'url':BASE_URL,
+        'dialogLayoutsChecked':len(reports),
+        'waitingRoomSeatCases':compact_geometry,
+        'legacy2remProbe':legacy_probe_reports,
+        'fullMeasurements':str(report_path),
+    }, ensure_ascii=False, separators=(',',':')), flush=True)
     page.close()
     browser.close()
