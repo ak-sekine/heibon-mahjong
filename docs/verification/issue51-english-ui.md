@@ -75,11 +75,11 @@ Pages対象URL: <https://ak-sekine.github.io/heibon-mahjong/>（本番公開SHA 
 7. **CPU対局・打牌** — 対象: iPhone Safari縦画面、PC、ホーム画面PWA、itch.io候補。操作: 英語でCPU対局を始め、牌を選んで打牌し数巡進める。期待: 英語の局・席・点数・操作表示、合法操作可能、点数や手番は日本語版と同じ規則。結果: □ OK □ NG ☑ 未確認
 8. **鳴き・ロン・ツモ操作** — 対象: iPhone Safari縦画面、PC、itch.io候補。操作: 可能な局面でChi/Pon/Kan、候補選択、見送り、Ron/Tsumoを試す。期待: 種別を区別でき、選択・見送り・和了が表示言語に依存せず動く。再現できない種別は個別に未確認と記録。結果: □ OK □ NG ☑ 未確認
 9. **役名・得点・符内訳** — 対象: iPhone Safari縦画面、PC。操作: 和了結果の概要と詳細を開く。期待: 役名、Han/Fu、Mangan以上の区分、数値・内訳が英語で読め、計算結果は同じ。結果: □ OK □ NG ☑ 未確認
-10. **局結果・最終順位** — 対象: iPhone Safari縦画面、PC。操作: 局結果と最終局後の対局結果を開閉。期待: 局、本場、供託、順位、得点差、次局/再戦操作が英語で表示・操作可能。最終局に達していなければ未確認。結果: □ OK □ NG ☑ 未確認
+10. **局結果・最終順位** — 対象: iPhone Safari縦画面、PC。操作: 局結果と最終局後の対局結果を開閉。期待: 局、本場、供託、順位、得点差、次局/再戦操作が英語で表示・操作可能。最終局に達していなければ未確認。結果: 旧版 `66fb976` は2026-11-30にiPhone縦画面でNG。修正版 `c7b380a` は実機再確認待ち。
 11. **オンライン作成・参加・待機** — 対象: PCの別プロファイル2つ、またはPCとiPhone Safari。操作: 1台で作成、別端末でコード参加、準備、座席確定、開始。期待: 参加者名・ルームコードを維持し、各端末で待機室と操作が正しく表示される。結果: □ OK □ NG ☑ 未確認
 12. **日英混在オンライン対局** — 対象: PC＋iPhone Safari、またはPCの別プロファイル2つ。操作: 同じルームで片方を日本語、片方を英語にして数巡進め、局結果を開く。期待: 各端末は自身の言語を保ち、ホスト言語に強制されず、共有局面・得点は一致。結果: □ OK □ NG ☑ 未確認
 13. **オンライン再接続** — 対象: PC＋iPhone Safari。操作: 英語参加端末で一時的に回線を切る/ページを再読み込みして復帰。期待: 同じ席・ルーム・対局状態を復元し、言語も英語のまま。日本語端末の言語は変わらない。結果: □ OK □ NG ☑ 未確認
-14. **狭い画面での表示・操作** — 対象: iPhone Safari縦画面。操作: メニュー、ルール、待機室、卓下操作、鳴き候補、局結果、診断、PWA更新通知を英語で開く。期待: 文字欠け、重なり、画面外はみ出し、押せないボタンがなく、卓の操作領域とダイアログのスクロールを保つ。結果: □ OK □ NG ☑ 未確認
+14. **狭い画面での表示・操作** — 対象: iPhone Safari縦画面。操作: メニュー、ルール、待機室、卓下操作、鳴き候補、局結果、診断、PWA更新通知を英語で開く。期待: 文字欠け、重なり、画面外はみ出し、押せないボタンがなく、卓の操作領域とダイアログのスクロールを保つ。結果: 旧版 `66fb976` の最終順位は2026-11-30にNG。修正版 `c7b380a` の実機再確認待ち。他の実機項目は未確認。
 15. **PWAオフライン英語起動・CPU対局** — 対象: iPhoneホーム画面PWA。操作: オンラインで最新アプリを一度読み込み、英語を選び、機内モードでPWAを終了・再起動してCPU対局。期待: 起動時から英語表示で、外部辞書通信なしにCPU対局と打牌ができる。結果: □ OK □ NG ☑ 未確認
 16. **PWAオフライン言語変更** — 対象: iPhoneホーム画面PWA。操作: 機内モードのまま日本語→英語→日本語を切り替え、対局中の画面も見る。期待: 即時更新し、対局と保存済みルールを保持。結果: □ OK □ NG ☑ 未確認
 17. **PWA更新後の保持** — 対象: iPhoneホーム画面PWA。操作: 英語を選択した後、新版の更新通知から更新して再起動。期待: 更新通知の英語表示、更新後も英語が保存され、CPU対局が続けられる。結果: □ OK □ NG ☑ 未確認
@@ -97,3 +97,58 @@ Pages対象URL: <https://ak-sekine.github.io/heibon-mahjong/>（本番公開SHA 
 | 6 | オフラインPWAの英語利用、実機未確認の明示 | 一部達成 | ChromiumのオフラインCPU対局、英語復元・切替、更新後保持が成功。iPhoneホーム画面PWAは未確認と明示し、下記に残す。 |
 
 自動検証が達成した範囲と本人の実機確認は別に扱う。Issue #51はOpenのまま維持し、本文・チェックボックス・状態を変更しない。
+
+## 2026-11-30 iPhone縦画面の順位重なり修正
+
+### 報告と原因
+
+ユーザーのiPhone Safari縦画面スクリーンショットでは、本番Pages SHA `66fb976070d237d75f13b97e9592f2c990246ef5` の「Match results」で `Rank 1`～`Rank 4` がCPU名・Youと重なっていた。実機確認項目10・14は旧版でNG、受入条件5は修正版公開後もiPhoneで再確認するまで未完了として扱う。
+
+旧CSSの順位列は `2.25em`（実測36px）で固定され、順位ラベルには `white-space:nowrap` が指定されていた。320px表示のRange計測では英語 `Rank 1` の実幅が61.86px、名前列の開始位置が64.59px、順位文字の右端が82.45pxとなり、隣の列へ約17.86pxはみ出していた。既存検査は順位・名前・点数の要素矩形だけを比較していたため、固定幅の順位要素から文字が描画領域外へ出る状態を検出できなかった。
+
+共通3列レイアウトの順位列と点数列を内容幅にするため、`.match-result-standings li` を `max-content minmax(0,1fr) max-content` に変更した。順位ラベルを短縮せず、フォントや点数を縮小せず、文字を切り捨てていない。名前列は既存どおり折り返す。ゲーム・順位計算・通信・保存データ・Workerは変更していない。
+
+### 回帰テストと文字領域計測
+
+`tests/browser_match_result_geometry.py` は各順位・名前・点数の `Range.getClientRects()` を取得し、順位が自身の列に収まること、文字領域同士に交差がないこと、すべての文字が行内に収まること、行・ダイアログ・文書に横はみ出しがないことを機械判定する。4行、長い英語名・日本語名、負点を含み、オフライン最終順位は `browser-round-end-ui.py`、オンライン混在は `browser-online-waiting-room.py` でChromium/WebKitを実行した。
+
+修正前のテスト追加候補 [run 46407286047](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46407286047) は、Chromium/WebKit双方の320px英語オンライン順位で実際の重なりを検出して失敗した。修正後の最終候補 [run 46417785594](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46417785594) は必須CI全件に成功。mainの同一SHA [run 46419999451](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46419999451) も `npm test`、build、型検査、local-online、isolation両engine、Browser UI Chromium/WebKit全4群と最終auditに成功した。
+
+| 画面幅 | 英語の順位/名前/点数列(px) | 日本語の順位/名前/点数列(px) | 長い名前の折り返し（英語/日本語） | 描画領域検査 |
+| ---: | --- | --- | --- | --- |
+| 320 | 61.86 / 66.72 / 110.22 | 27.14 / 139.67 / 71.98 | 14 / 3行 | Chromium・WebKit成功 |
+| 375 | 61.86 / 118.42 / 110.22 | 27.14 / 191.38 / 71.98 | 8 / 2行 | Chromium・WebKit成功 |
+| 390 | 61.86 / 132.52 / 110.22 | 27.14 / 205.47 / 71.98 | 7 / 2行 | Chromium・WebKit成功 |
+| 1280 | 61.86 / 365.92 / 110.22 | 27.14 / 438.88 / 71.98 | 2 / 1行 | Chromium・WebKit成功 |
+
+長い名前は画面幅に応じて折り返し、順位・名前・点数の全Range矩形が各セルと行内に収まり、セル間の重なり・文書横はみ出しがないことを全幅で確認した。WebKitではiPhone縦画面相当の320×480、375×547も追加実行した。ブラウザー検証のスクリーンショット一式は[Chromium Browser UI group 2 artifact 15378373329](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46419999451/artifacts/15378373329)と[WebKit Browser UI group 2 artifact 15379037226](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46419999451/artifacts/15379037226)に保存されている。これらは自動検証用であり、iPhone Safari実機結果ではない。
+
+途中のBrowser UI失敗はテストfixtureの不備だった。`46414803351` ではアプリの通常renderを通さずダイアログへ直接結果を渡したため、結果形式表示の検査が不安定になった。`46416785182` では英語切替後に人間席名が `You` へ更新される既存仕様をfixtureが上書きしていなかった。最終候補ではアプリの通常renderを使い、英語選択後にテスト名を設定し、元の局結果表示を復元する際はテストfixtureのキャッシュを初期化した。最終候補・main SHAの全Browser UI検証は成功しており、許容条件を緩和していない。
+
+### main統合、本番公開、成果物
+
+候補・統合後main・公開SHAはいずれも `c7b380a21b8c3680797fd28f78457e125bf9b679`。candidateのpush CIは `46417785594`、mainの同一SHA CIは `46419999451`、本番公開は[run 46422117820](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46422117820)で、`production_validation=reuse` の検証、本番Pages deployment、served-byte/snapshot確認、公開後のPages専用auditが成功した。Pagesのみを公開し、Worker公開jobと開発環境公開はskipされた。公開台帳 `pages-verified` はproduction SHA `c7b380a21b8c3680797fd28f78457e125bf9b679`、development SHA `da1962ce27c500d9e01b998df2f0828794a7c1cd`、`pending=null`。
+
+dispatch前の `gh auth status` は環境の `GH_TOKEN` を無効と報告し、`GH_TOKEN` を外した確認でも保存済みCLIログインはなかった。追加権限なしの最初のdispatch試行はGitHub APIへ到達する前にsandbox proxy接続制限で失敗した。認証情報を変更せず、許可されたネットワーク権限で同じdispatchを一度だけ実行し、run `46422117820` が作成されたことを確認した。重複dispatchはない。
+
+Pagesの検証済み公開元はmain run `46419999451` のArtifact `15377819811` `pages-dist-c7b380a21b8c3680797fd28f78457e125bf9b679-1`、digest `sha256:acad5820b6b7d29229c4e47a347b57eb368bc41e45cb7aef7c6d966c47395fd3`、有効期限2027-02-28 12:34:52 UTC。本番Pages URLは <https://ak-sekine.github.io/heibon-mahjong/>。
+
+itch.io配布候補はmain CI run `46419999451` の[Artifact `15378189201`](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46419999451/artifacts/15378189201)、`itch-dist-c7b380a21b8c3680797fd28f78457e125bf9b679-1`、657,575 bytes、digest `sha256:ecb0d5a0cec2339e83b20024ebfbf35cf5f9fcfd9d8c9e838a8c80ee441bc4dc`、有効期限2027-02-28 12:34:52 UTC。配布物はCIの単一HTML・iframe smoke検証を通過。itch.ioへのアップロード・公開設定変更はしていない。
+
+### 修正版の実機再確認と受入条件
+
+対象URL: <https://ak-sekine.github.io/heibon-mahjong/>。iPhone Safari縦画面で言語をEnglishにし、半荘戦の最終結果を開いて次を確認する。
+
+1. **実機確認10・最終順位** — `Rank 1 / CPU1`、`Rank 2 / CPU2`、`Rank 3 / You`、`Rank 4 / CPU3`、各点数が重ならず判読できる。ダイアログをスクロールし、閉じる・次の対局・再戦とフォーカス復帰も確認する。日本語の「1位」～「4位」も確認する。
+2. **実機確認14・狭い画面** — 同じiPhone縦画面で、メニューから英語を選んだ後に対局結果を再度開く。欠け・重なり・横スクロールがなく、順位・名前・点数と固定フッターの操作ができることを確認する。対局中の日本語/英語切替後も確認する。
+
+両方とも旧公開版ではNGという報告を保持し、修正版の実機結果は本人の再確認まで未確認とする。他の実機項目1～9、11～13、15～18も成功扱いせず、従来どおり未確認。Issue #51はOpenのまま、Issue本文・受入チェックボックス・状態は変更していない。
+
+| 受入条件 | 修正版公開後の評価 | 根拠・未確認事項 |
+| --- | --- | --- |
+| 1. 起動時の言語選択・手動変更・保存・日本語復帰 | 一部達成 | 既存Chromium/WebKit自動検証は成功。公開版での利用者実機確認は未確認。 |
+| 2. 英語のルーム作成から最終結果、日本語残存なし | 一部達成 | main runのChromium/WebKit Browser UIで英語画面・オンライン結果を確認。実機の一連操作は未確認。 |
+| 3. 日英混在オンラインの端末別表示 | 一部達成 | main runで混在オンライン・再接続・各端末の言語独立を自動検証。実機混在対局は未確認。 |
+| 4. 日本語回帰・得点・通信仕様 | 達成 | main runの全必須CI成功。今回の製品変更はCSSのみ。ゲームロジック、得点計算、通信v1、Workerに変更なし。 |
+| 5. iPhone Safari/PCの英語レイアウト | 一部達成 | 旧公開版iPhoneはNG。修正版は本番公開済みで、Chromium/WebKitが320/375/390/1280pxの文字領域・スクロール・操作検査に成功。iPhone Safari実機は再確認待ち。 |
+| 6. オフラインPWA英語と未確認実機の明示 | 一部達成 | 既存PWA自動検証は成功。iPhoneホーム画面PWAと他の実機確認は未確認。 |
