@@ -1,21 +1,41 @@
 {
   "production": {
-    "sha": "66fb976070d237d75f13b97e9592f2c990246ef5",
-    "digest": "14c8ce14322d48e88270476bed77e9293c8c4d83ad71fa7d2f456acdb4fda085",
+    "sha": "c7b380a21b8c3680797fd28f78457e125bf9b679",
+    "digest": "6f56b3c863560b5e36d442d567563c98ac77df4a0ef0edfcdc30f9594e3ee2af",
     "workerUrl": "https://heibon-mahjong-online.ak-sekine.workers.dev",
-    "snapshotDigest": "edbfd8b0e865121587605afdcf6396cad1bf33ae192b35e153224d1357d199e0",
+    "snapshotDigest": "f80731c9a5e4d045258ca4b686757046e1937ef8dfc631b98be132d0992d451b",
     "publication": {
+      "runId": "46422117820",
+      "attempt": "1",
+      "sourceVerification": {
+        "workflowId": 415213931,
+        "workflowRef": "ak-sekine/heibon-mahjong/.github/workflows/environments.yml@refs/heads/main",
+        "runId": 46419999451,
+        "attempt": 1,
+        "artifactId": 15377819811,
+        "digest": "sha256:acad5820b6b7d29229c4e47a347b57eb368bc41e45cb7aef7c6d966c47395fd3",
+        "expiresAt": "2027-02-28T12:34:52Z"
+      },
       "pagesSource": {
         "version": 1,
-        "kind": "full",
+        "kind": "production-reuse",
         "environment": "production",
-        "sha": "66fb976070d237d75f13b97e9592f2c990246ef5",
-        "runId": 46392963267,
+        "sha": "c7b380a21b8c3680797fd28f78457e125bf9b679",
+        "runId": 46419999451,
         "attempt": 1,
-        "artifactId": 15363813102,
-        "digest": "sha256:f18542936c028735e1dbf844dccefdea1be0b89126f1ea1095e6f5dfd24c6195",
-        "name": "pages-dist-66fb976070d237d75f13b97e9592f2c990246ef5-1",
-        "expiresAt": "2027-02-28T09:41:45Z"
+        "artifactId": 15377819811,
+        "digest": "sha256:acad5820b6b7d29229c4e47a347b57eb368bc41e45cb7aef7c6d966c47395fd3",
+        "name": "pages-dist-c7b380a21b8c3680797fd28f78457e125bf9b679-1",
+        "expiresAt": "2027-02-28T12:34:52Z",
+        "productionEvidence": {
+          "workflowId": 415213931,
+          "workflowRef": "ak-sekine/heibon-mahjong/.github/workflows/environments.yml@refs/heads/main",
+          "runId": 46419999451,
+          "attempt": 1,
+          "artifactId": 15377819811,
+          "digest": "sha256:acad5820b6b7d29229c4e47a347b57eb368bc41e45cb7aef7c6d966c47395fd3",
+          "expiresAt": "2027-02-28T12:34:52Z"
+        }
       }
     }
   },

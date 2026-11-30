@@ -1,25 +1,25 @@
 {
   "version": 1,
   "environment": "production",
-  "sha": "66fb976070d237d75f13b97e9592f2c990246ef5",
+  "sha": "c7b380a21b8c3680797fd28f78457e125bf9b679",
   "workerUrl": "https://heibon-mahjong-online.ak-sekine.workers.dev",
   "files": {
-    "assets/main-D8a3qjrU.js": "82f6c927ffae5fc2a95881f83e586ca3e51a7378e60706647da5bccdb5d1a64c",
-    "assets/main-DwNjwqoj.css": "dfd4cfcf1f8b3bec8eec9f51123ae0a3d08240b6c2096c2aae42da666df64d56",
-    "assets/page-DhUnamvg.js": "558c3e8bdc26c258c423e4339cce76112df5afb421c610eb17e312f915e551dc",
+    "assets/main-BP6xyagl.css": "62ce87c2defe9ac37da04ae4ff866cfaf8442d0a65a722f62ce5ced839d28a44",
+    "assets/main-DNb-bQy_.js": "5544816b0e8ea26900c36a4fb5091c5e12bd7a17f30234494a2250d5a0a8c494",
+    "assets/page-BnRi6DEo.js": "95a09e59f3c13fcbf5f929d50c6d78841250ae693892f3d3a630beaf2b1a7065",
     "assets/style-BWCBAXPO.js": "d6bfacf17b204f2d0b3380fc44981d090bd7b43ddbd86a9cdbff410791dc39ed",
     "assets/style-DOorKaLM.css": "abcb9e15acfc284e2c072ef03803b32fcbf088bb1b8eec68ed0e6ad20f5aaa07",
-    "assets/test-QsPHBoJq.js": "dc2b4d47f7fe4351f512a99484bc9002c77c619add1503449707fb1a9e67aba4",
-    "call-test.html": "48e786415ee93957c9c9be2b2a4b73e071a036735ad00c04b4373f71960bbe91",
+    "assets/test-CgpcEhWH.js": "3cd3cd17c4de2b607dde5921e97390adc20bfee23adfd9c45d1ef25f7276ca47",
+    "call-test.html": "b5c8e52f359f7323a3fb4f2a1fa3b128dd1a4fe1449795cf1edb80064080a1dd",
     "icons/icon-180.png": "9a58f7f37981373eb144bbf5857f0598e1307224d29ce8cc626ec8bdffdafb90",
     "icons/icon-192.png": "e93570632d88d79a0899d87620bf9b633a8b92cfd73511d0dcae2e567fed444d",
     "icons/icon-512.png": "7a085a12c12882b1e00bf1fca5d1d3d95086b5a7f070648acae930f1b698eb42",
     "icons/icon-maskable-512.png": "703c1d5b452996a1671efb5c246acbcd5c2a35d8815c414be49b511bf30b96c9",
-    "index.html": "b76a6a390e42380757e7626e3625a79e99ab6c0b0b928944a0c5abae23da50bb",
-    "kan-test.html": "a608c5f0c9d44bfca7a0c77d3c4524d3c6def57fee17c32cfb3c4be85a20c239",
+    "index.html": "8d6ec0d93d631bae204950ac2ead329a250024917cdf54c4ac46340c709bed02",
+    "kan-test.html": "cf0adc3e59e7aacee7081a54ecf6c7b1767651f06c276b555ea6225a00d3ca00",
     "manifest.webmanifest": "9298c553712a5ebda07fcc8adc7cd08cae88c210a4e8f52d902d022b3a8e401c",
-    "sw.js": "51723141fb97d34e36513a8cd5a4ca102dbb62733ea9327efa4e2b579cad5b59",
-    "test.html": "50868f63c6a51cfabd355e7bbe6acdbfd68c4c2456abdd74767ab6b82e766c8f"
+    "sw.js": "bc42130ee0def8b1b062b267dc6436ff15fd502c672d3b39b9e039a78f1a9aa7",
+    "test.html": "de9b788bffe7b32501c9ec71afa136f6a79473d6bd1cc847365b9523c887cc74"
   },
-  "digest": "14c8ce14322d48e88270476bed77e9293c8c4d83ad71fa7d2f456acdb4fda085"
+  "digest": "6f56b3c863560b5e36d442d567563c98ac77df4a0ef0edfcdc30f9594e3ee2af"
 }
