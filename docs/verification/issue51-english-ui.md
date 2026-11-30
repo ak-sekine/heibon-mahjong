@@ -10,7 +10,9 @@
 
 ## 自動検証・統合・公開の記録欄
 
-最終候補SHA `e85eaf13832965570aba9dc90980c091447f9c96` は必須CI・最終auditに成功し、同一SHAをmainへ通常fast-forwardした後の必須CI・最終auditも成功した。追加したitch iframe内のストレージ拒否・言語切替検査もChromium/WebKitで成功した。本番公開は未実施で、公開後のSHA/auditと本人の実機確認は未確認。
+最終候補SHA `e85eaf13832965570aba9dc90980c091447f9c96` は必須CI・最終auditに成功し、同一SHAをmainへ通常fast-forwardした後の必須CI・最終auditも成功した。追加したitch iframe内のストレージ拒否・言語切替検査もChromium/WebKitで成功した。2026-11-29時点では本番公開と公開後auditは未実施、本人の実機確認は未確認だった。
+
+2026-11-30追記: main SHA `66fb976070d237d75f13b97e9592f2c990246ef5` を本番Pagesへ公開した。指定した `production_validation=full` の [Verify isolated environments run 46392963267](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46392963267) は必須CI、Chromium/WebKit全4群、環境分離検証、事前audit、本番Pagesデプロイ、配信byte検証に成功した。Pages対象のみを公開し、Worker・開発環境は更新していない。実機確認は未確認のままである。
 
 | 段階 | 状態 | 証跡 |
 | --- | --- | --- |
@@ -19,11 +21,12 @@
 | build・型検査・itch候補 | 成功 | 同runで `npm run build`、`npm run typecheck`、`npm run typecheck:worker`、本番API endpoint指定の`npm run build:itch`と単一HTML packageが成功。配布候補Artifact欄にID・digestを記録。 |
 | 候補SHAの必須CI・最終audit | 成功 | SHA `e85eaf13832965570aba9dc90980c091447f9c96`、[run 46273542948](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46273542948)。`verify`、`docs-check`、`local-online`、Chromium/WebKitのBrowser UI全4群、isolation browser両engine、`audit`が成功。両engineのitch iframe検査でストレージ拒否時の英語起動、日英切替、CPU対局、中断せず対局中に言語を切り替える操作が成功。`publish`はpush eventなのでskip。 |
 | main統合・同一SHA CI・最終audit | 成功 | mainを `70f6f9621767d146ba8cffa129cc600cd148d176` から候補SHAへfast-forward。統合SHA `e85eaf13832965570aba9dc90980c091447f9c96`、[run 46274680075](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46274680075)の必須CI・Browser UI全4群・最終`audit`が成功。`publish`はpush eventなのでskip。 |
-| 本番Pages/Worker公開判定・公開後audit | 未実施 | `pages-verified/state.json` の正常本番Pages SHAは `547022c3419a6b8217f73f0f356c9c906d04c882`。そこから候補への累積差分116ファイル中、配布対象アプリ変更は37件、`worker/`・`wrangler*`変更は0件。通常公開対象はPagesのみでWorkerは不要。mainの`workflow_dispatch`を`publish=true`、`publication_target=pages`、`production_validation=reuse`で実行する必要があるが、現在のGitHub接続にActions dispatch書き込み操作がなく、ローカル`gh`も認証されていないため公開未実施。公開後auditも未実施。 |
-| itch.io配布候補 | 生成済み・未公開 | run [46273542948](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46273542948) の単一HTML・ZIP artifactを下記に記録。ローカル保存方式を使わないクロスOrigin sandbox iframeでも切替が成功。itch.ioへのアップロード・公開設定変更はしていない。 |
+| main SHA `66fb976070d237d75f13b97e9592f2c990246ef5` の本番用必須CI・audit | 成功 | [run 46392963267](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46392963267) は `workflow_dispatch`、`production_validation=full`。`verify`、`docs-check`、`local-online`、環境分離Chromium/WebKit、Browser UI Chromium/WebKit全4群、`audit` が成功。 |
+| 本番Pages公開・公開後audit | 成功 | 公開直前の正常本番Pages SHAは `547022c3419a6b8217f73f0f356c9c906d04c882`。累積差分116ファイルの分類はPages 37、Worker 0、その他79。run `46392963267` は `publication_target=pages` で `publish / pages-only` のみ成功し、Workerの既存オンライン確認、検証済みPages成果物、デプロイ後の配信byte・snapshot確認と台帳確定が成功。Worker credential/jobと開発公開はskip。公開後の `pages-verified/state.json` はproduction SHA `66fb976070d237d75f13b97e9592f2c990246ef5`、development SHA `da1962ce27c500d9e01b998df2f0828794a7c1cd`、`pending=null`。 |
+| itch.io配布候補 | 生成済み・未公開 | 本番Pages公開と同じrun `46392963267` の単一HTML・ZIP artifactを下記に記録。itch.ioへのアップロード・公開設定変更はしていない。 |
 | 本人のiPhone Safari/PWA/PC/itch.io確認 | 未確認 | 下記18項目はすべて未確認。自動検証の結果を本人の実機確認へ流用せず、本人の結果を受けて項目別に更新する。 |
 
-### Actionsの配布候補
+### 初回候補のActions配布物（2026-11-29、履歴）
 
 候補SHA `e85eaf13832965570aba9dc90980c091447f9c96` のartifact。リンク先runのArtifactsタブから取得でき、期限は2027-02-27。
 
@@ -32,6 +35,17 @@
 | Pages候補 | `15315252365` `pages-dist-e85eaf13832965570aba9dc90980c091447f9c96-1` | 678,020 bytes | `2dd7fc9b05cb24aa6eaccf7a25114863979ae6d8a4609ca86f774480b3cf1b94` |
 | itch.io単一HTML | `15315506373` `itch-html5-e85eaf13832965570aba9dc90980c091447f9c96-1` | 124,088 bytes | `08afc36804d51b15f05395bae3a64057bfef015a42de3b147916240f0eb36ec9` |
 | itch.io ZIP | `15315511286` `itch-dist-e85eaf13832965570aba9dc90980c091447f9c96-1` | 657,579 bytes | `853538a3ed55d045c42e1965576d553a94edc3b6084c0a542655445fb0c916e4` |
+
+### 2026-11-30 本番Pages公開時の成果物
+
+main SHA `66fb976070d237d75f13b97e9592f2c990246ef5`、[run 46392963267](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46392963267) の検証済みartifact。期限は2027-02-28 09:41:45 UTC。
+
+| 配布物 | Artifact ID・名前 | サイズ | SHA-256 |
+| --- | --- | ---: | --- |
+| Pages公開元 | `15363813102` `pages-dist-66fb976070d237d75f13b97e9592f2c990246ef5-1` | 678,022 bytes | `f18542936c028735e1dbf844dccefdea1be0b89126f1ea1095e6f5dfd24c6195` |
+| itch.io ZIP候補 | [`15364272313` をダウンロード](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46392963267/artifacts/15364272313) `itch-dist-66fb976070d237d75f13b97e9592f2c990246ef5-1` | 657,579 bytes | `bdd778c42bc77ef5a795430b7cc57dfb4765aaaab58a18d0226280620615bb3f` |
+
+ZIPのsource SHAは `66fb976070d237d75f13b97e9592f2c990246ef5`。GitHub ActionsのArtifactsから取得する。itch.ioへのアップロードや公開設定変更は実施していない。
 
 ### 検証中に見つかった失敗と修正
 
@@ -48,7 +62,7 @@
 
 ## ユーザーによる実機確認
 
-Pages対象URL: <https://ak-sekine.github.io/heibon-mahjong/>。オンラインAPI: <https://heibon-mahjong-online.ak-sekine.workers.dev>。itch.ioは新しいActions artifactのZIPを**Draft内の非公開HTML5ゲーム**として試す。今回のZIPのrun・artifact ID・digestは生成後に追記する。itch.ioへのアップロードや公開設定変更は今回の作業に含まれない。Pagesとitch.ioは別Originであり、言語設定の自動共有は期待しない。
+Pages対象URL: <https://ak-sekine.github.io/heibon-mahjong/>（本番公開SHA `66fb976070d237d75f13b97e9592f2c990246ef5`）。オンラインAPI: <https://heibon-mahjong-online.ak-sekine.workers.dev>。itch.io候補は[run 46392963267のZIP artifact 15364272313](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46392963267/artifacts/15364272313)、SHA-256 `bdd778c42bc77ef5a795430b7cc57dfb4765aaaab58a18d0226280620615bb3f`、期限2027-02-28 09:41:45 UTC。Draft内の非公開HTML5ゲームで確認する。itch.ioへのアップロードや公開設定変更は今回の作業に含まれない。Pagesとitch.ioは別Originであり、言語設定の自動共有は期待しない。
 
 各項目は現時点で `未確認` とする。実機確認後は `OK / NG / 未確認` から一つ選び、NGなら画面、操作、時刻、端末・OS・ブラウザー版を添える。初回起動の確認では、そのOriginの既存の言語保存値を削除するか新しいプライベートウィンドウを使う。ホーム画面PWAはインストール済みデータの保持も確認するため、全項目をリセットして試す必要はない。
 
@@ -78,7 +92,7 @@ Pages対象URL: <https://ak-sekine.github.io/heibon-mahjong/>。オンラインA
 | 1 | 初回選択、手動変更、再起動保持、日本語復帰 | 一部達成 | Chromium/WebKitで保存値・地域コード・優先言語・非対応言語・storage例外・相互切替・再読み込みを検証済み。公開版での実機結果は未確認。 |
 | 2 | 英語で作成から最終結果まで操作でき、日本語残存なし | 一部達成 | Chromium/WebKitの混在オンラインfixtureでルーム作成、参加、準備、再接続、対局、最終結果まで実行し、画面DOMを検査済み。実Workerを使う公開対局は未確認。 |
 | 3 | 日英端末のオンラインUI言語独立 | 一部達成 | `browser-online-waiting-room.py` が同一mockルームで言語非共有、再接続、各端末の切替、最終結果まで検証。公開Workerでの混在対局は未確認。 |
-| 4 | 日本語機能、結果、得点、通信契約の回帰なし | 達成 | main同一SHAの回帰テスト1684/1684・Worker型検査が成功し、Worker・通信v1・ルール判定の変更なし。公開後auditは未実施。 |
+| 4 | 日本語機能、結果、得点、通信契約の回帰なし | 達成 | main SHA `66fb976070d237d75f13b97e9592f2c990246ef5` のrun `46392963267` で `npm test`、Worker型検査、日英Browser UI全4群、オンライン・環境分離検証が成功。Worker・通信v1・ルール判定の変更なし。Pages公開後の配信byte/snapshot auditも成功。 |
 | 5 | iPhone Safari・PC代表幅で英語の欠け・重なりなし | 一部達成 | Chromium/WebKitで320/390/1280px、ダイアログ、卓、ボタンを検査。iPhone Safari実機は未確認。 |
 | 6 | オフラインPWAの英語利用、実機未確認の明示 | 一部達成 | ChromiumのオフラインCPU対局、英語復元・切替、更新後保持が成功。iPhoneホーム画面PWAは未確認と明示し、下記に残す。 |
 
