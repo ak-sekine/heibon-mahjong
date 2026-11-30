@@ -648,26 +648,12 @@ with sync_playwright() as playwright:
               'waitingRoomSeatGeometry':seat_geometry_reports, 'legacy2remProbe':legacy_probe_reports}
     report_path = OUT / f'online-dialog-layout-{BROWSER_NAME}.json'
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    compact_geometry = [{
-        'locale':item['locale'],
-        'scenario':item['scenario'],
-        'viewport':item['viewport'],
-        'nameStarts':item.get('nameStarts', []),
-        'windTrackWidths':item.get('windWidths', []),
-        'directionTextWidths':[
-            row['labels'][0]['textRects'][0]['width']
-            for row in item.get('rows', []) if row.get('labels') and row['labels'][0]['kind'] == 'wind'
-        ],
-        'namesAligned':item['namesAligned'],
-        'noTextOverlap':all(row['noTextOverlap'] for row in item.get('rows', [])),
-    } for item in seat_geometry_reports]
-    print(json.dumps({
-        'browser':BROWSER_NAME,
-        'url':BASE_URL,
-        'dialogLayoutsChecked':len(reports),
-        'waitingRoomSeatCases':compact_geometry,
-        'legacy2remProbe':legacy_probe_reports,
-        'fullMeasurements':str(report_path),
-    }, ensure_ascii=False, separators=(',',':')), flush=True)
+    print(
+        f'Browser UI {BROWSER_NAME}: {len(reports)} dialogs, '
+        f'{len(seat_geometry_reports)} waiting-room seat cases; '
+        f'legacy 2rem overflow detected in {sum(item["detectedOverflow"] for item in legacy_probe_reports)}/'
+        f'{len(legacy_probe_reports)} probes. Full text geometry: {report_path}',
+        flush=True,
+    )
     page.close()
     browser.close()
