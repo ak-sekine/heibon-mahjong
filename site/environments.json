@@ -1,21 +1,21 @@
 {
   "production": {
-    "sha": "547022c3419a6b8217f73f0f356c9c906d04c882",
-    "digest": "5c43f3020f21268fd5b08c9a9fd559558450327dfed919bd9688b5ec0a1bdba4",
+    "sha": "66fb976070d237d75f13b97e9592f2c990246ef5",
+    "digest": "14c8ce14322d48e88270476bed77e9293c8c4d83ad71fa7d2f456acdb4fda085",
     "workerUrl": "https://heibon-mahjong-online.ak-sekine.workers.dev",
-    "snapshotDigest": "62e3351bdd909bdc2aec8e8c758b2341140437750fd96cfcf39cea7ffc34f4f2",
+    "snapshotDigest": "edbfd8b0e865121587605afdcf6396cad1bf33ae192b35e153224d1357d199e0",
     "publication": {
       "pagesSource": {
         "version": 1,
         "kind": "full",
         "environment": "production",
-        "sha": "547022c3419a6b8217f73f0f356c9c906d04c882",
-        "runId": 46225282751,
+        "sha": "66fb976070d237d75f13b97e9592f2c990246ef5",
+        "runId": 46392963267,
         "attempt": 1,
-        "artifactId": 15295104520,
-        "digest": "sha256:07c3d04b09d12d488d0f4741e19f1a5fb3d09d99ed6618d558821492b38d9f20",
-        "name": "pages-dist-547022c3419a6b8217f73f0f356c9c906d04c882-1",
-        "expiresAt": "2027-02-27T04:32:53Z"
+        "artifactId": 15363813102,
+        "digest": "sha256:f18542936c028735e1dbf844dccefdea1be0b89126f1ea1095e6f5dfd24c6195",
+        "name": "pages-dist-66fb976070d237d75f13b97e9592f2c990246ef5-1",
+        "expiresAt": "2027-02-28T09:41:45Z"
       }
     }
   },
