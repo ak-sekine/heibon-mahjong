@@ -19,6 +19,222 @@ DIALOGS = [
 ]
 
 
+def measure_waiting_room_seats(page):
+    return page.locator('#online-seats').evaluate(r'''seats => {
+      const bounds = element => {
+        const {left, right, top, bottom, width, height} = element.getBoundingClientRect();
+        return {left, right, top, bottom, width, height};
+      };
+      const textRects = (element, clipToElement = false) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const box = element.getBoundingClientRect();
+        return [...range.getClientRects()].map(rect => {
+          const left = clipToElement ? Math.max(rect.left, box.left) : rect.left;
+          const right = clipToElement ? Math.min(rect.right, box.right) : rect.right;
+          const top = clipToElement ? Math.max(rect.top, box.top) : rect.top;
+          const bottom = clipToElement ? Math.min(rect.bottom, box.bottom) : rect.bottom;
+          return {left, right, top, bottom, width:Math.max(0, right-left), height:Math.max(0, bottom-top)};
+        }).filter(rect => rect.width > 0 && rect.height > 0);
+      };
+      const overlaps = (first, second) =>
+        Math.min(first.right, second.right) - Math.max(first.left, second.left) > .5 &&
+        Math.min(first.bottom, second.bottom) - Math.max(first.top, second.top) > .5;
+      const rows = [...seats.querySelectorAll(':scope > li')].map(row => {
+        const wind = row.querySelector('.online-seat-wind');
+        const name = row.querySelector('.online-seat-name');
+        const role = row.querySelector('.online-seat-role');
+        const status = row.querySelector('.online-seat-status');
+        const empty = row.querySelector('.online-seat-content.is-empty');
+        const rowBox = bounds(row);
+        const rowStyle = getComputedStyle(row);
+        const rowTemplate = rowStyle.gridTemplateColumns;
+        const listTemplate = getComputedStyle(seats).gridTemplateColumns;
+        const trackPixels = template => {
+          const first = template.match(/^\s*(?:subgrid\s+)?([\d.]+)px/);
+          return first ? Number(first[1]) : null;
+        };
+        const windTrackWidth = rowTemplate.startsWith('subgrid')
+          ? trackPixels(listTemplate) : trackPixels(rowTemplate);
+        const windTrackLeft = rowBox.left +
+          (parseFloat(rowStyle.borderLeftWidth) || 0) +
+          (parseFloat(rowStyle.paddingLeft) || 0);
+        const labels = [
+          ['wind', wind, false], ['name', name, true], ['role', role, false],
+          ['status', status, false], ['empty', empty, false],
+        ].filter(([, element]) => element && element.getClientRects().length > 0);
+        const text = labels.map(([kind, element, clipped]) => ({
+          kind,
+          value: element.textContent.trim(),
+          element: bounds(element),
+          textRects: textRects(element, clipped),
+          clippedByEllipsis: kind === 'name' && element.scrollWidth > element.clientWidth &&
+            getComputedStyle(element).textOverflow === 'ellipsis',
+          whiteSpace: getComputedStyle(element).whiteSpace,
+        }));
+        const visibleRects = text.flatMap(part => part.textRects.map(rect => ({kind:part.kind, ...rect})));
+        const collisions = [];
+        for (let first = 0; first < visibleRects.length; first++) {
+          for (let second = first + 1; second < visibleRects.length; second++) {
+            if (visibleRects[first].kind !== visibleRects[second].kind && overlaps(visibleRects[first], visibleRects[second])) {
+              collisions.push({first:visibleRects[first], second:visibleRects[second]});
+            }
+          }
+        }
+        const windText = text.find(part => part.kind === 'wind')?.textRects ?? [];
+        const rowTextFits = visibleRects.every(rect => rect.left >= rowBox.left - .5 && rect.right <= rowBox.right + .5 &&
+          rect.top >= rowBox.top - .5 && rect.bottom <= rowBox.bottom + .5);
+        const cellTextFits = text.filter(part => !['name', 'wind'].includes(part.kind)).every(part =>
+          part.textRects.length > 0 && part.textRects.every(rect => rect.left >= part.element.left - .5 &&
+            rect.right <= part.element.right + .5 && rect.top >= part.element.top - .5 && rect.bottom <= part.element.bottom + .5));
+        const windFitsTrack = windText.length > 0 && windTrackWidth !== null && windText.every(rect =>
+          rect.left >= windTrackLeft - .5 && rect.right <= windTrackLeft + windTrackWidth + .5);
+        return {
+          kind:row.dataset.kind,
+          rowText:row.innerText,
+          rowBounds:rowBox,
+          rowTemplate,
+          listTemplate,
+          windTrackLeft,
+          windTrackWidth,
+          windText,
+          windVisible:wind.getClientRects().length > 0,
+          text,
+          windFitsTrack,
+          rowTextFits,
+          cellTextFits,
+          noTextOverlap:collisions.length === 0,
+          collisions,
+          rowScrollWidth:row.scrollWidth,
+          rowClientWidth:row.clientWidth,
+        };
+      });
+      const namedRows = rows.filter(row => row.text.some(part => part.kind === 'name'));
+      const nameStarts = namedRows.map(row => row.text.find(part => part.kind === 'name').element.left);
+      return {
+        locale:document.documentElement.lang,
+        viewport:{width:innerWidth, height:innerHeight},
+        assigned:seats.dataset.assigned,
+        documentWidth:document.documentElement.scrollWidth,
+        dialogWidth:seats.closest('dialog').scrollWidth,
+        dialogClientWidth:seats.closest('dialog').clientWidth,
+        listWidth:seats.scrollWidth,
+        listClientWidth:seats.clientWidth,
+        nameStarts,
+        namesAligned:nameStarts.length > 0 && Math.max(...nameStarts)-Math.min(...nameStarts) <= .5,
+        rows,
+      };
+    }''')
+
+
+def waiting_room_seat_geometry_failures(layout):
+    failures = []
+    if layout['assigned'] != 'true':
+        failures.append('assigned seat layout was not active')
+    if len(layout['rows']) != 4:
+        failures.append(f"expected four seat rows, got {len(layout['rows'])}")
+    if layout['documentWidth'] > layout['viewport']['width'] + 1:
+        failures.append('document has horizontal overflow')
+    if layout['dialogWidth'] > layout['dialogClientWidth'] + 1:
+        failures.append('waiting dialog has horizontal overflow')
+    if layout['listWidth'] > layout['listClientWidth'] + 1:
+        failures.append('seat list has horizontal overflow')
+    if not layout['namesAligned']:
+        failures.append('player names do not start at a common column')
+    for index, row in enumerate(layout['rows'], start=1):
+        if not row['windFitsTrack']:
+            failures.append(f'row {index} direction text exceeds its grid column')
+        if not row['rowTextFits']:
+            failures.append(f'row {index} text exceeds the row bounds')
+        if not row['cellTextFits']:
+            failures.append(f'row {index} text exceeds its role or status cell')
+        if not row['noTextOverlap']:
+            failures.append(f'row {index} visible text fragments overlap')
+        if row['rowScrollWidth'] > row['rowClientWidth'] + 1:
+            failures.append(f'row {index} has horizontal overflow')
+    return failures
+
+
+def assert_waiting_room_seats_unoverlapped(layout):
+    failures = waiting_room_seat_geometry_failures(layout)
+    assert not failures, f'{"; ".join(failures)}: {json.dumps(layout, ensure_ascii=False)}'
+
+
+def assert_unassigned_waiting_room_has_no_winds(layout):
+    assert layout['assigned'] == 'false', layout
+    assert all(not row['windVisible'] and not any(part['kind'] == 'wind' for part in row['text'])
+               for row in layout['rows']), f'unassigned seats exposed a direction label: {json.dumps(layout, ensure_ascii=False)}'
+    assert layout['documentWidth'] <= layout['viewport']['width'] + 1, layout
+    assert layout['dialogWidth'] <= layout['dialogClientWidth'] + 1, layout
+    assert layout['listWidth'] <= layout['listClientWidth'] + 1, layout
+    assert layout['namesAligned'], layout
+    assert all(row['rowTextFits'] and row['cellTextFits'] and row['noTextOverlap'] and
+               row['rowScrollWidth'] <= row['rowClientWidth'] + 1 for row in layout['rows']), layout
+
+
+def summarize_waiting_room_seats(layout, browser, scenario):
+    return {
+        'browser':browser,
+        'locale':layout['locale'],
+        'scenario':scenario,
+        'viewport':layout['viewport'],
+        'grid':layout['rows'][0]['rowTemplate'] if layout['rows'] else None,
+        'listGrid':layout['rows'][0]['listTemplate'] if layout['rows'] else None,
+        'nameStarts':layout['nameStarts'],
+        'namesAligned':layout['namesAligned'],
+        'windWidths':[row['windTrackWidth'] for row in layout['rows']],
+        'rows':[{
+            'kind':row['kind'],
+            'rowText':row['rowText'],
+            'windTrack':[row['windTrackLeft'],row['windTrackWidth']],
+            'windTextRects':row['windText'],
+            'labels':[{'kind':part['kind'],'value':part['value'],
+                'element':part['element'],'textRects':part['textRects'],
+                'clippedByEllipsis':part['clippedByEllipsis']} for part in row['text']],
+            'noTextOverlap':row['noTextOverlap'],
+        } for row in layout['rows']],
+    }
+
+
+def measure_waiting_room_scroll(page):
+    return page.locator('#online-room-content').evaluate(r'''content => {
+      const dialog = document.querySelector('#online-dialog');
+      const actions = dialog.querySelector('#online-actions');
+      const bounds = element => {
+        const {left, right, top, bottom, width, height} = element.getBoundingClientRect();
+        return {left, right, top, bottom, width, height};
+      };
+      const clip = bounds(content);
+      const actionBefore = bounds(actions);
+      const maximum = Math.max(0, content.scrollHeight - content.clientHeight);
+      const seats = [...dialog.querySelectorAll('#online-seats > li')];
+      content.scrollTop = maximum;
+      const lastSeat = bounds(seats.at(-1));
+      const actionAfter = bounds(actions);
+      const buttons = [...actions.querySelectorAll('button:not([hidden])')].map(bounds);
+      const inside = box => box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight;
+      return {
+        viewport:{width:innerWidth,height:innerHeight},
+        contentHeight:content.clientHeight, contentScrollHeight:content.scrollHeight,
+        scrollTop:content.scrollTop, maximumScroll:maximum,
+        lastSeat, clip,
+        lastSeatVisible:lastSeat.top >= clip.top - .5 && lastSeat.bottom <= clip.bottom + .5,
+        actionBefore, actionAfter,
+        actionStayedPut:Math.abs(actionBefore.top-actionAfter.top) <= .5 && Math.abs(actionBefore.bottom-actionAfter.bottom) <= .5,
+        actionsVisible:inside(actionAfter) && buttons.every(inside),
+      };
+    }''')
+
+
+def assert_waiting_room_scroll_is_operable(layout):
+    if layout['maximumScroll'] > 1:
+        assert layout['scrollTop'] >= layout['maximumScroll'] - 1, layout
+        assert layout['lastSeatVisible'], layout
+    else:
+        assert layout['lastSeatVisible'], layout
+    assert layout['actionStayedPut'] and layout['actionsVisible'], layout
+
+
 def verify_focus_outline(page, selector, name, width):
     page.locator(selector).focus()
     focus = page.locator(selector).evaluate('''element => {
@@ -79,7 +295,97 @@ with sync_playwright() as playwright:
       .filter(url => new URL(url).pathname.match(/\\/assets\\/main-[^/]+\\.css$/))""")
     assert css_assets, f'production CSS asset was not loaded from {BASE_URL}'
 
+    def switch_locale(locale):
+        if page.evaluate('document.documentElement.lang') == locale:
+            return
+        if page.locator('#main-menu-items').is_hidden():
+            page.locator('#main-menu-toggle').click()
+        page.locator(f'#menu-language-{locale}').click()
+        page.wait_for_function('(locale) => document.documentElement.lang === locale', arg=locale)
+        if page.locator('#main-menu-toggle').get_attribute('aria-expanded') == 'true':
+            page.locator('#main-menu-toggle').click()
+
+    def set_waiting_seat_fixture(locale, variant, *, show_dialog=False):
+        page.evaluate('''([locale, variant, showDialog]) => {
+          const seats = document.querySelector('#online-seats');
+          const assigned = variant !== 'unassigned';
+          seats.dataset.assigned = String(assigned);
+          const examples = {
+            ja: {
+              reported: [
+                ['東','自分','（自分・ホスト）','接続中・準備完了','human'],
+                ['南','CPU2','','','cpu'], ['西','CPU1','','','cpu'],
+                ['北','English','','切断中・未準備','human'],
+              ],
+              long: [
+                ['東','日本語の長いホスト表示名を確認するためのテスト','（自分・ホスト）','接続中・準備完了','human'],
+                ['南','CPU2','','','cpu'], ['西','CPU1','','','cpu'],
+                ['北','Long English Player Display Name','','切断中・未準備','human'],
+              ],
+              empty: [
+                ['東','自分','（自分・ホスト）','接続中・準備完了','human'],
+                ['南','CPU2','','','cpu'], ['西','CPU1','','','cpu'], ['北','空席','','','empty'],
+              ],
+            },
+            en: {
+              reported: [
+                ['East','You','(You · Host)','Connected · Ready','human'],
+                ['South','CPU2','','','cpu'], ['West','CPU1','','','cpu'],
+                ['North','English','','Disconnected · Not ready','human'],
+              ],
+              long: [
+                ['East','日本語の長いホスト表示名を確認するためのテスト','(You · Host)','Connected · Ready','human'],
+                ['South','CPU2','','','cpu'], ['West','CPU1','','','cpu'],
+                ['North','A Very Long English Player Display Name','','Disconnected · Not ready','human'],
+              ],
+              empty: [
+                ['East','You','(You · Host)','Connected · Ready','human'],
+                ['South','CPU2','','','cpu'], ['West','CPU1','','','cpu'], ['North','Empty seat','','','empty'],
+              ],
+            },
+          };
+          seats.replaceChildren();
+          const fixtureVariant = variant === 'unassigned' ? 'empty' : variant;
+          for (const [wind, name, role, status, kind] of examples[locale][fixtureVariant]) {
+            const row = document.createElement('li');
+            row.dataset.kind = kind;
+            const direction = document.createElement('span');
+            direction.className = 'online-seat-wind';
+            direction.textContent = assigned ? wind : '';
+            direction.hidden = !assigned;
+            const content = document.createElement('div');
+            content.className = `online-seat-content${kind === 'empty' ? ' is-empty' : ''}`;
+            if (kind === 'empty') {
+              content.textContent = name;
+            } else {
+              const playerLine = document.createElement('div');
+              playerLine.className = 'online-seat-player-line';
+              const playerName = document.createElement('span');
+              playerName.className = 'online-seat-name';
+              playerName.textContent = name;
+              playerLine.append(playerName);
+              if (role) {
+                const roleLabel = document.createElement('span');
+                roleLabel.className = 'online-seat-role';
+                roleLabel.textContent = role;
+                playerLine.append(roleLabel);
+              }
+              content.append(playerLine);
+              if (status) {
+                const statusLabel = document.createElement('span');
+                statusLabel.className = 'online-seat-status';
+                statusLabel.textContent = status;
+                content.append(statusLabel);
+              }
+            }
+            row.append(direction, content);
+            seats.append(row);
+          }
+          if (showDialog) document.querySelector('#online-dialog').showModal();
+        }''', [locale, variant, show_dialog])
+
     reports = []
+    seat_geometry_reports = []
     for width, height in VIEWPORTS:
         page.set_viewport_size({'width': width, 'height': height})
         for name, dialog_selector, close_selector, open_selector in DIALOGS:
@@ -100,26 +406,12 @@ with sync_playwright() as playwright:
                   dialog.querySelector('#online-connection').textContent = '接続中';
                   const seats = dialog.querySelector('#online-seats');
                   seats.replaceChildren();
-                  for (const [wind, name] of [['東', 'テストホスト'], ['南', 'テスト参加者'], ['西', '空席'], ['北', '空席']]) {
-                    const row = document.createElement('li');
-                    const windLabel = document.createElement('span');
-                    windLabel.className = 'online-seat-wind';
-                    windLabel.textContent = wind;
-                    const content = document.createElement('div');
-                    content.className = `online-seat-content${name === '空席' ? ' is-empty' : ''}`;
-                    const playerName = document.createElement('span');
-                    playerName.className = 'online-seat-name';
-                    playerName.textContent = name;
-                    content.append(playerName);
-                    row.append(windLabel, content);
-                    seats.append(row);
-                  }
                   dialog.querySelector('#online-ready').hidden = true;
                   dialog.querySelector('#online-finalize').hidden = false;
                   dialog.querySelector('#online-finalize').disabled = true;
                   dialog.querySelector('#online-room-expiry').textContent = '2026/10/27 14:00';
-                  dialog.showModal();
                 }''')
+                set_waiting_seat_fixture('ja', 'reported', show_dialog=True)
 
             if name == 'create':
                 assert page.locator('#online-create-close').count() == 0
@@ -263,12 +555,90 @@ with sync_playwright() as playwright:
                 assert waiting_layout['dialogScrollWidth'] <= waiting_layout['dialogClientWidth'] and waiting_layout['documentScrollWidth'] <= waiting_layout['viewportWidth'], f'waiting dialog has horizontal overflow at {width}px: {waiting_layout}'
                 layout['waitingOperations'] = waiting_layout
 
+                set_waiting_seat_fixture('ja', 'unassigned')
+                unassigned_layout = measure_waiting_room_seats(page)
+                assert_unassigned_waiting_room_has_no_winds(unassigned_layout)
+                if width in (320, 375, 390, 1280):
+                    seat_geometry_reports.append({'browser':BROWSER_NAME, 'locale':'ja', 'scenario':'unassigned',
+                        'viewport':f'{width}x{height}', 'windsVisible':False,
+                        'namesAligned':unassigned_layout['namesAligned']})
+                seat_geometry = []
+                for variant in ('reported', 'long', 'empty'):
+                    set_waiting_seat_fixture('ja', variant)
+                    geometry = measure_waiting_room_seats(page)
+                    assert [row['text'][0]['value'] for row in geometry['rows']] == ['東', '南', '西', '北'], geometry
+                    summary = summarize_waiting_room_seats(geometry, BROWSER_NAME, variant)
+                    if width in (320, 375, 390, 1280) and variant == 'long':
+                        page.screenshot(path=str(OUT / f'online-waiting-seats-{BROWSER_NAME}-{width}x{height}-ja.png'))
+                    assert_waiting_room_seats_unoverlapped(geometry)
+                    if variant == 'long':
+                        scroll = measure_waiting_room_scroll(page)
+                        assert_waiting_room_scroll_is_operable(scroll)
+                        summary['scroll'] = scroll
+                    seat_geometry.append(summary)
+                    if width in (320, 375, 390, 1280):
+                        seat_geometry_reports.append(summary)
+
+                page.locator('#online-close').click()
+                switch_locale('en')
+                for variant in ('reported', 'long', 'empty'):
+                    set_waiting_seat_fixture('en', variant, show_dialog=variant == 'reported')
+                    if variant == 'reported':
+                        legacy_columns = page.add_style_tag(content='''
+                          #online-seats[data-assigned="true"] { grid-template-columns:none !important; }
+                          #online-seats[data-assigned="true"] li {
+                            grid-column:auto !important;
+                            grid-template-columns:2rem minmax(0,1fr) !important;
+                          }
+                        ''')
+                        legacy_layout = measure_waiting_room_seats(page)
+                        legacy_failures = waiting_room_seat_geometry_failures(legacy_layout)
+                        legacy_summary = summarize_waiting_room_seats(legacy_layout, BROWSER_NAME, 'pre-fix CSS probe')
+                        legacy_summary['expectedFailure'] = 'a direction text range exceeds its 2rem grid column'
+                        legacy_summary['failures'] = legacy_failures
+                        if width in (320, 375, 390, 1280):
+                            print(json.dumps(legacy_summary, ensure_ascii=False), flush=True)
+                            page.screenshot(path=str(OUT / f'online-waiting-seats-{BROWSER_NAME}-{width}x{height}-en-pre-fix-probe.png'))
+                        assert any('direction text exceeds its grid column' in failure for failure in legacy_failures), \
+                            f'the pre-fix 2rem direction column was not detected: {json.dumps(legacy_summary, ensure_ascii=False)}'
+                        legacy_columns.evaluate('element => element.remove()')
+                    geometry = measure_waiting_room_seats(page)
+                    assert [row['text'][0]['value'] for row in geometry['rows']] == ['East', 'South', 'West', 'North'], geometry
+                    summary = summarize_waiting_room_seats(geometry, BROWSER_NAME, variant)
+                    if width in (320, 375, 390, 1280) and variant == 'reported':
+                        page.screenshot(path=str(OUT / f'online-waiting-seats-{BROWSER_NAME}-{width}x{height}-en.png'))
+                    assert_waiting_room_seats_unoverlapped(geometry)
+                    if variant == 'long' and width <= 390:
+                        long_names = [part for row in geometry['rows'] for part in row['text'] if part['kind'] == 'name']
+                        assert any(part['clippedByEllipsis'] for part in long_names), \
+                            f'long player names did not retain the existing ellipsis at {width}px: {json.dumps(summary, ensure_ascii=False)}'
+                    if variant == 'long':
+                        scroll = measure_waiting_room_scroll(page)
+                        assert_waiting_room_scroll_is_operable(scroll)
+                        summary['scroll'] = scroll
+                    seat_geometry.append(summary)
+                    if width in (320, 375, 390, 1280):
+                        seat_geometry_reports.append(summary)
+                set_waiting_seat_fixture('en', 'unassigned')
+                unassigned_layout = measure_waiting_room_seats(page)
+                assert_unassigned_waiting_room_has_no_winds(unassigned_layout)
+                if width in (320, 375, 390, 1280):
+                    seat_geometry_reports.append({'browser':BROWSER_NAME, 'locale':'en', 'scenario':'unassigned',
+                        'viewport':f'{width}x{height}', 'windsVisible':False,
+                        'namesAligned':unassigned_layout['namesAligned']})
+                page.locator('#online-close').click()
+                switch_locale('ja')
+                set_waiting_seat_fixture('ja', 'reported', show_dialog=True)
+                layout['waitingRoomSeatGeometry'] = seat_geometry
+
             page.screenshot(path=str(OUT / f'online-dialog-{name}-{width}-{BROWSER_NAME}.png'))
             reports.append({'dialog': name, 'viewport': f'{width}x{height}', **layout})
-            page.locator(close_selector).click()
+            if page.locator(dialog_selector).evaluate('dialog => dialog.open'):
+                page.locator(close_selector).click()
             assert page.locator(dialog_selector).evaluate('dialog => !dialog.open'), f'{name} close button did not close at {width}px'
 
-    report = {'browser': BROWSER_NAME, 'url': BASE_URL, 'cssAssets': css_assets, 'layouts': reports}
+    report = {'browser': BROWSER_NAME, 'url': BASE_URL, 'cssAssets': css_assets, 'layouts': reports,
+              'waitingRoomSeatGeometry':seat_geometry_reports}
     print(json.dumps(report, ensure_ascii=False))
     (OUT / f'online-dialog-layout-{BROWSER_NAME}.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     page.close()
