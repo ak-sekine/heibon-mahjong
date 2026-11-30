@@ -7,6 +7,7 @@ import shutil
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError, sync_playwright
 from browser_result_reopen_diagnostics import ResultReopenTrace, observe, save_report
 from browser_score_labels import score_summary_label
+from browser_match_result_geometry import measure_match_result_standings, assert_match_result_standings_unoverlapped
 
 OUT = pathlib.Path(os.environ.get('HEIBON_SCREENSHOTS', '/tmp/heibon-round-end-ui'))
 OUT.mkdir(parents=True, exist_ok=True)
@@ -745,7 +746,12 @@ with sync_playwright() as p:
         assert final['status'] == 'match-ended' and not page.locator('#result-dialog').is_visible()
         assert not page.locator('#next-round').is_visible()
         assert page.locator('#round-result-summary').locator('p').all_inner_texts() == ['東4局 0本場・流局', 'テンパイ：CPU2']
-        page.evaluate("window.roundEndTest.controller.playerNames = ['とても長い表示名を含むプレイヤー', 'CPU1の長い表示名を含む席', 'CPU2の長い表示名を含む席', 'CPU3の長い表示名を含む席']; window.roundEndTest.render()")
+        page.evaluate('''() => {
+          const controller=window.roundEndTest.controller;
+          controller.match={...controller.match,format:'tonnan',points:[40000,30000,20000,-90000]};
+          controller.playerNames=['とても長い表示名を含むプレイヤー','CPU1の長い表示名を含む席','CPU2の長い表示名を含む席','CPU3の長い表示名を含む席'];
+          window.roundEndTest.render();
+        }''')
         assert page.locator('#show-result').is_visible()
         assert page.locator('#show-result').inner_text() == '局の結果'
         assert page.locator('#show-match-result').is_visible()
@@ -767,13 +773,71 @@ with sync_playwright() as p:
                 sameRow:Math.abs(round.top-match.top)<1,notOverlapping:round.right<=match.left};
             }''')
             assert final_actions['within'] and final_actions['sameRow'] and final_actions['notOverlapping'], (width, final_actions)
+
+        def select_language(locale):
+            if page.locator('html').get_attribute('lang') == locale:
+                return
+            toggle = page.locator('#main-menu-toggle')
+            if toggle.get_attribute('aria-expanded') != 'true':
+                toggle.click()
+            page.locator(f'#menu-language-{locale}').click()
+            page.wait_for_function('(locale) => document.documentElement.lang === locale', locale)
+            if toggle.get_attribute('aria-expanded') == 'true':
+                toggle.click()
+
+        def verify_standings(locale, expected_rows, screenshot_suffix):
+            page.locator('#show-match-result').click()
+            dialog_title = 'Match results' if locale == 'en' else '対局結果'
+            format_title = 'Hanchan (East–South)' if locale == 'en' else '半荘戦'
+            assert page.locator('#match-result-dialog').is_visible()
+            assert page.locator('#match-result-title').inner_text() == dialog_title
+            assert page.locator('#match-result-body .match-result-format').inner_text() == format_title
+            actual = page.locator('#match-result-body .match-result-standings li').evaluate_all(
+                'rows => rows.map(row => [...row.children].map(cell => cell.textContent))')
+            assert actual == expected_rows, (ENGINE, width, locale, actual, expected_rows)
+            layout = measure_match_result_standings(page)
+            if width in (320, 375, 390, 1280):
+                print(json.dumps({'engine':ENGINE,'locale':locale,'viewport':[width,height],
+                    'scenario':screenshot_suffix,'standingsTextGeometry':layout}, ensure_ascii=False), flush=True)
+                page.screenshot(path=str(OUT / f'{ENGINE}-{width}x{height}-match-standings-{screenshot_suffix}.png'), full_page=True)
+            assert_match_result_standings_unoverlapped(layout)
+            page.locator('#match-result-close').click()
+            assert not page.locator('#match-result-dialog').is_visible()
+            assert page.locator('#show-match-result').evaluate('(button) => document.activeElement === button')
+
+        select_language('en')
+        en_expected = [
+            ['Rank 1','CPU1','40,000 points'],
+            ['Rank 2','CPU2','30,000 points'],
+            ['Rank 3','You','20,000 points'],
+            ['Rank 4','CPU3','-90,000 points'],
+        ]
+        page.evaluate("window.roundEndTest.controller.playerNames=['CPU1','CPU2','You','CPU3']; window.roundEndTest.render()")
+        verify_standings('en', en_expected, 'english-repro-names')
+        long_english_names = ['Very long English player name that must wrap cleanly without covering other columns',
+            'Another extended English display name for CPU2', 'You', 'CPU3']
+        page.evaluate('(names) => { window.roundEndTest.controller.playerNames=names; window.roundEndTest.render(); }', long_english_names)
+        long_en_expected = [
+            ['Rank 1',long_english_names[0],'40,000 points'],
+            ['Rank 2',long_english_names[1],'30,000 points'],
+            ['Rank 3','You','20,000 points'],
+            ['Rank 4','CPU3','-90,000 points'],
+        ]
+        verify_standings('en', long_en_expected, 'english-long-names')
+        select_language('ja')
+        page.evaluate('''() => {
+          window.roundEndTest.controller.playerNames=[
+            'とても長い表示名を含むプレイヤー','二番目に長い日本語の表示名を持つCPU2','You','三番目に長い表示名を持つCPU3'];
+          window.roundEndTest.render();
+        }''')
+
         before_match_result = page.evaluate('''() => ({status:window.roundEndTest.controller.match.status,
           points:[...window.roundEndTest.controller.match.points],round:window.roundEndTest.controller.match.roundNumber,
           nextHidden:document.querySelector('#next-round').hidden})''')
         page.locator('#show-match-result').click()
         assert page.locator('#match-result-dialog').is_visible()
         assert page.locator('#match-result-title').inner_text() == '対局結果'
-        assert page.locator('#match-result-body').locator('.match-result-format').inner_text() == '東風戦'
+        assert page.locator('#match-result-body').locator('.match-result-format').inner_text() == '半荘戦'
         match_result_actions = page.evaluate('''() => {
           const close=document.querySelector('#match-result-close').getBoundingClientRect();
           const next=document.querySelector('#match-result-new-game').getBoundingClientRect();
@@ -794,6 +858,12 @@ with sync_playwright() as p:
         actual_standings = page.locator('#match-result-body .match-result-standings li').evaluate_all(
             'rows => rows.map(row => [...row.children].map(cell => cell.textContent))')
         assert actual_standings == expected_standings, (width, actual_standings, expected_standings)
+        standings_layout = measure_match_result_standings(page)
+        if width in (320, 375, 390, 1280):
+            print(json.dumps({'engine':ENGINE,'locale':'ja','viewport':[width,height],
+                'scenario':'japanese-long-names','standingsTextGeometry':standings_layout}, ensure_ascii=False), flush=True)
+            page.screenshot(path=str(OUT / f'{ENGINE}-{width}x{height}-match-standings-japanese-long-names.png'), full_page=True)
+        assert_match_result_standings_unoverlapped(standings_layout)
         page.set_viewport_size({'width': width, 'height': 320})
         dialog_layout = page.evaluate('''() => {
           const dialog=document.querySelector('#match-result-dialog'),body=document.querySelector('#match-result-body');

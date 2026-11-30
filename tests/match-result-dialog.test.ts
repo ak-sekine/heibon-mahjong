@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { rankPlayers, startMatch, settleRound } from '../src/game/match.ts';
 import { MatchResultDialog } from '../src/ui/match-result-dialog.ts';
+import { getLocale, setLocale } from '../src/i18n/index.ts';
 import type { PlayerGameView } from '../src/online/game-view.ts';
 import { fixedRon } from './match-fixture.ts';
 
@@ -88,6 +89,30 @@ test('offline match result shows all ranked players and opens/closes without cha
   nodes.get('#match-result-close')!.click();
   assert.deepEqual(match, snapshot);
   } finally { globalThis.document = original; }
+});
+
+test('English offline match standings preserve Rank labels and localized negative scores', () => {
+  const previousLocale = getLocale();
+  const { ui, nodes, original } = mount();
+  try {
+    setLocale('en');
+    const game = settleRound({ ...startMatch(), roundNumber: 4, game: fixedRon(0, [1]) });
+    const match = { ...game, format: 'tonnan' as const, points: [40000, 30000, 20000, -90000] as typeof game.points };
+    const snapshot = structuredClone(match);
+    ui.updateLocal(match, ['CPU1', 'CPU2', 'You', 'CPU3']);
+    const rows = nodes.get('#match-result-body')!.children[1].children.map(row => row.children.map(cell => cell.textContent));
+    assert.deepEqual(rows, [
+      ['Rank 1', 'CPU1', '40,000 points'],
+      ['Rank 2', 'CPU2', '30,000 points'],
+      ['Rank 3', 'You', '20,000 points'],
+      ['Rank 4', 'CPU3', '-90,000 points'],
+    ]);
+    assert.equal(nodes.get('#match-result-body')!.children[0].textContent, 'Hanchan (East–South)');
+    assert.deepEqual(match, snapshot, 'rendering final standings does not mutate scores or match state');
+  } finally {
+    setLocale(previousLocale);
+    globalThis.document = original;
+  }
 });
 
 test('clearing a local match removes its result without opening the dialog', () => {

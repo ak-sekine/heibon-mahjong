@@ -6,6 +6,7 @@ import shutil
 import sys
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError, sync_playwright
 from browser_main_fixtures import fixed_seat_fixture
+from browser_match_result_geometry import measure_match_result_standings, assert_match_result_standings_unoverlapped
 
 BASE_URL = os.environ.get('HEIBON_URL', 'http://127.0.0.1:4173/heibon-mahjong/')
 OUT = pathlib.Path(os.environ.get('HEIBON_SCREENSHOTS', '/tmp/heibon-table-ui'))
@@ -580,6 +581,15 @@ MOCK = r"""
       gameNameOverrides[seat] = name;
       broadcastGame('game-state');
     },
+    setResultStandingsFixture(names, points) {
+      if (gameStatus !== 'match-ended' || !roundResult?.matchEnded || names.length !== 4 || points.length !== 4) {
+        throw new Error('final standings fixture requires four players in an ended match');
+      }
+      for (let seat = 0; seat < 4; seat++) gameNameOverrides[seat] = names[seat];
+      roundResult = { ...roundResult, after: [...points] };
+      gameRevision++;
+      broadcastGame('game-state');
+    },
     showDeclarations(events) {
       for (const item of events) declarations.push({
         id: declarations.length + 1,
@@ -989,6 +999,7 @@ with sync_playwright() as p:
         page.locator('#main-menu-toggle').click()
         page.locator('#online-create-open').click()
         page.locator('#online-create-name').fill('Test Host')
+        page.locator('#online-create-rules-editor input[name="online-create-rules-editor-match-format"][value="tonnan"]').check()
         page.locator('#online-create').click()
         wait_for("document.querySelector('#online-dialog').open && document.querySelector('#online-room-code').textContent === 'ABC234'")
         # The deterministic Worker mock starts with Japanese fixture names.
@@ -1047,22 +1058,51 @@ with sync_playwright() as p:
         assert page.locator('#online-match').is_visible()
         assert guest.evaluate('document.documentElement.lang') == 'en'
         assert page.evaluate('window.onlineMock.snapshot().room') == room_before_switch
+        if page.locator('#main-menu-toggle').get_attribute('aria-expanded') == 'true':
+            page.locator('#main-menu-toggle').click()
 
         page.evaluate("window.onlineMock.setResultScenario('match-ended', 0)")
+        page.evaluate("window.onlineMock.setResultStandingsFixture(['CPU1','CPU2','You','CPU3'],[40000,30000,20000,-90000])")
         wait_for("window.onlineUiTest.onlineGameController.view?.status === 'match-ended'")
         guest.wait_for_function("document.querySelector('#online-show-match-result')?.getClientRects().length > 0")
-        guest.locator('#online-show-match-result').click()
-        assert guest.locator('#match-result-dialog').is_visible()
-        assert not any('\u3040' <= char <= '\u9fff' for char in guest.locator('#match-result-title').inner_text())
-        assert not visible_japanese_ui(guest, '#match-result-dialog'), visible_japanese_ui(guest, '#match-result-dialog')
         assert page.evaluate('document.documentElement.lang') == 'ja'
-        for width in (320, 390, 1280):
-            guest.set_viewport_size({'width': width, 'height': 844})
-            bounds = guest.locator('#match-result-dialog').evaluate('''dialog => ({
-              left:dialog.getBoundingClientRect().left, right:dialog.getBoundingClientRect().right,
-              documentWidth:document.documentElement.scrollWidth, viewportWidth:innerWidth
-            })''')
-            assert bounds['left'] >= -1 and bounds['right'] <= width + 1 and bounds['documentWidth'] <= width + 1, bounds
+        guest.wait_for_function("window.onlineUiTest.onlineGameController.view?.seats?.[3]?.points === -90000")
+        expected_rows = {
+            'ja': [
+                ['1位','CPU1','40,000点'], ['2位','CPU2','30,000点'],
+                ['3位','You','20,000点'], ['4位','CPU3','-90,000点'],
+            ],
+            'en': [
+                ['Rank 1','CPU1','40,000 points'], ['Rank 2','CPU2','30,000 points'],
+                ['Rank 3','You','20,000 points'], ['Rank 4','CPU3','-90,000 points'],
+            ],
+        }
+        for client, locale in ((page, 'ja'), (guest, 'en')):
+            assert client.evaluate('document.documentElement.lang') == locale
+            if locale == 'en':
+                assert not any('\u3040' <= char <= '\u9fff' for char in client.locator('#match-result-title').inner_text())
+                assert not visible_japanese_ui(client, '#match-result-dialog'), visible_japanese_ui(client, '#match-result-dialog')
+            for width in (320, 375, 390, 1280):
+                client.set_viewport_size({'width': width, 'height': 844})
+                client.locator('#online-show-match-result').click()
+                assert client.locator('#match-result-dialog').is_visible()
+                title = 'Match results' if locale == 'en' else '対局結果'
+                format_title = 'Hanchan (East–South)' if locale == 'en' else '半荘戦'
+                assert client.locator('#match-result-title').inner_text() == title
+                assert client.locator('#match-result-body .match-result-format').inner_text() == format_title
+                actual_rows = client.locator('#match-result-body .match-result-standings li').evaluate_all(
+                    'rows => rows.map(row => [...row.children].map(cell => cell.textContent))')
+                assert actual_rows == expected_rows[locale], (ENGINE, locale, width, actual_rows)
+                layout = measure_match_result_standings(client)
+                print(json.dumps({'engine':ENGINE,'locale':locale,'viewport':[width,844],
+                    'scenario':'online-final-standings','standingsTextGeometry':layout}, ensure_ascii=False), flush=True)
+                client.screenshot(path=str(OUT / f'{ENGINE}-{width}x844-online-match-standings-{locale}.png'), full_page=True)
+                assert_match_result_standings_unoverlapped(layout)
+                client.locator('#match-result-close').click()
+                assert not client.locator('#match-result-dialog').is_visible()
+                assert client.locator('#online-show-match-result').evaluate('(button) => document.activeElement === button')
+            assert client.evaluate('window.onlineMock.snapshot().gameStatus') == 'match-ended'
+        assert guest.evaluate('document.documentElement.lang') == 'en'
         assert not errors and not guest_errors, (errors, guest_errors)
         guest.close()
         page.close()
