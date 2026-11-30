@@ -196,7 +196,7 @@ header > div { min-width:0; }
 #match-result-dialog button { min-height:44px; padding:8px 12px; border:1px solid currentColor; border-radius:8px; font:inherit; font-weight:600; touch-action:manipulation; cursor:pointer; white-space:nowrap; }
 .match-result-format { margin:0 0 8px; font-weight:700; }
 .match-result-standings { display:grid; gap:6px; margin:0; padding:0; list-style:none; }
-.match-result-standings li { display:grid; grid-template-columns:2.25em minmax(0,1fr) auto; align-items:start; gap:8px; padding:8px; border:1px solid #63947a; border-radius:8px; }
+.match-result-standings li { display:grid; grid-template-columns:max-content minmax(0,1fr) max-content; align-items:start; gap:8px; padding:8px; border:1px solid #63947a; border-radius:8px; }
 .match-result-rank { font-weight:700; white-space:nowrap; }
 .match-result-name { min-width:0; overflow-wrap:anywhere; }
 .match-result-points { font-variant-numeric:tabular-nums; white-space:nowrap; }
