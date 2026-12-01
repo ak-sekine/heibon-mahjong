@@ -1037,6 +1037,34 @@ with sync_playwright() as p:
             guest.locator('#main-menu-toggle').click()
             guest.locator('#menu-room').click()
         guest.wait_for_function("!document.querySelector('#online-ready').hidden && !document.querySelector('#online-ready').disabled")
+        guest.evaluate("Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>false}); window.onlineMock.forceDisconnect()")
+        guest.wait_for_function("!document.querySelector('#online-connection').hidden")
+        disconnected = guest.locator('#online-connection').evaluate('''node=>{
+          const box=node.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(node);
+          const rects=[...range.getClientRects()].map(r=>({left:r.left,right:r.right,top:r.top,bottom:r.bottom}));
+          return {text:node.innerText.trim(),role:node.getAttribute('role'),box:{left:box.left,right:box.right,top:box.top,bottom:box.bottom},rects,
+            dialog:document.querySelector('#online-dialog').getBoundingClientRect().toJSON(),
+            documentWidth:document.documentElement.scrollWidth,viewportWidth:innerWidth};
+        }''')
+        assert disconnected['text'] == 'Disconnected. Attempting to reconnect automatically…' and disconnected['role'] == 'status', disconnected
+        assert not visible_japanese_ui(guest, '#online-dialog'), visible_japanese_ui(guest, '#online-dialog')
+        guest.set_viewport_size({'width':320,'height':568})
+        disconnected = guest.locator('#online-connection').evaluate('''node=>{
+          const box=node.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(node);
+          const rects=[...range.getClientRects()].map(r=>({left:r.left,right:r.right,top:r.top,bottom:r.bottom}));
+          return {text:node.innerText.trim(),box:{left:box.left,right:box.right,top:box.top,bottom:box.bottom},rects,
+            dialog:document.querySelector('#online-dialog').getBoundingClientRect().toJSON(),
+            documentWidth:document.documentElement.scrollWidth,viewportWidth:innerWidth};
+        }''')
+        assert disconnected['rects'] and all(rect['left']>=disconnected['box']['left']-.5 and rect['right']<=disconnected['box']['right']+.5 for rect in disconnected['rects']), disconnected
+        assert disconnected['documentWidth'] <= 321 and disconnected['dialog']['left'] >= -1 and disconnected['dialog']['right'] <= 321, disconnected
+        print(json.dumps({'browser':ENGINE,'locale':'en','scenario':'reconnect-status-text-geometry',
+            'viewport':[320,568],'text':disconnected['text'],'rects':disconnected['rects'],'result':'pass'},ensure_ascii=False),flush=True)
+        guest.set_viewport_size({'width':390,'height':844})
+        assert guest.locator('#online-reconnect').is_visible(), 'disconnect did not expose the manual reconnect action'
+        guest.evaluate("Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>true})")
+        guest.locator('#online-reconnect').click()
+        guest.wait_for_function("document.querySelector('#online-connection').hidden && !document.querySelector('#online-ready').disabled", timeout=10000)
         guest.locator('#online-ready').click()
         wait_for("!document.querySelector('#online-start-game').disabled")
         page.locator('#online-start-game').click()
@@ -1190,12 +1218,41 @@ with sync_playwright() as p:
         wait_for('document.querySelector("#online-finalize").disabled === false')
         assert page.locator('#online-finalize').is_visible() and page.locator('#online-ready').is_hidden()
         assert page.locator('#online-close-room').count() == 0, 'the room-end button remained in the waiting UI'
+        error_state_before_locale = page.evaluate('JSON.stringify(window.onlineMock.snapshot())')
+        open_menu_item(page, '#menu-language-en')
+        page.wait_for_function("document.documentElement.lang === 'en'")
+        if page.locator('#main-menu-toggle').get_attribute('aria-expanded') == 'true':
+            page.locator('#main-menu-toggle').click()
         page.evaluate('window.onlineMock.rejectNextFinalize()')
         page.locator('#online-finalize').click()
         wait_for("document.querySelector('#online-error').hidden === false")
         assert page.locator('#online-error').get_attribute('role') == 'alert'
-        assert page.locator('#online-error').inner_text() == 'すべての人間プレイヤーが準備完了していません。', 'server action errors stopped appearing in the dedicated alert region'
+        assert page.locator('#online-error').inner_text() == 'Not all human players are ready.', 'the server error code was not translated for the current client'
         assert page.locator('#online-finalize').is_visible(), 'a rejected finalize action hid the host control'
+        error_geometry=[]
+        for width,height in [(320,568),(390,844),(1280,900)]:
+            page.set_viewport_size({'width':width,'height':height})
+            measured=page.locator('#online-error').evaluate('''node=>{
+              const box=node.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(node);
+              const rects=[...range.getClientRects()].map(r=>({left:r.left,right:r.right,top:r.top,bottom:r.bottom}));
+              const dialog=document.querySelector('#online-dialog').getBoundingClientRect();
+              return {text:node.innerText.trim(),box:{left:box.left,right:box.right,top:box.top,bottom:box.bottom},rects,
+                dialog:{left:dialog.left,right:dialog.right},documentWidth:document.documentElement.scrollWidth,viewportWidth:innerWidth};
+            }''')
+            assert measured['text']=='Not all human players are ready.' and measured['rects'], measured
+            assert all(rect['left']>=measured['box']['left']-.5 and rect['right']<=measured['box']['right']+.5 for rect in measured['rects']), measured
+            assert measured['documentWidth']<=width+1 and measured['dialog']['left']>=-1 and measured['dialog']['right']<=width+1, measured
+            error_geometry.append({'viewport':[width,height],'rects':measured['rects']})
+        assert page.evaluate('JSON.stringify(window.onlineMock.snapshot())') == error_state_before_locale, 'error rendering or language selection changed the shared room state'
+        assert page.evaluate("document.documentElement.lang === 'en'")
+        open_menu_item(page, '#menu-language-ja')
+        page.wait_for_function("document.documentElement.lang === 'ja'")
+        if page.locator('#main-menu-toggle').get_attribute('aria-expanded') == 'true':
+            page.locator('#main-menu-toggle').click()
+        assert guest_page.evaluate("document.documentElement.lang === 'ja'")
+        page.set_viewport_size({'width':390,'height':844})
+        print(json.dumps({'browser':ENGINE,'locale':'en','scenario':'waiting-room-error-text-geometry',
+            'measurements':error_geometry,'result':'pass'},ensure_ascii=False),flush=True)
         page.locator('#online-finalize').click()
         wait_for("document.querySelector('#online-status').textContent === '座席が確定しました。ホストはオンライン対局を開始できます。'")
         assert page.locator('#online-status').is_visible(), 'the upper seat-finalized status was hidden'
@@ -1738,6 +1795,77 @@ with sync_playwright() as p:
             if (wasActive) document.body.classList.add('online-game-active');
           }
         }''')
+
+    def measure_english_online_text():
+      return page.evaluate('''() => {
+        const box = element => {
+          const r = element.getBoundingClientRect();
+          return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};
+        };
+        const textRects = (element, clip = false) => {
+          const owner = box(element), walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+          const rects = [];
+          while (walker.nextNode()) {
+            const node = walker.currentNode;
+            if (!node.textContent.trim() || node.parentElement?.closest('svg')) continue;
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            for (const r of range.getClientRects()) {
+              const left = clip ? Math.max(r.left, owner.left) : r.left;
+              const right = clip ? Math.min(r.right, owner.right) : r.right;
+              const top = clip ? Math.max(r.top, owner.top) : r.top;
+              const bottom = clip ? Math.min(r.bottom, owner.bottom) : r.bottom;
+              if (right > left && bottom > top) rects.push({left,right,top,bottom,width:right-left,height:bottom-top});
+            }
+          }
+          return rects;
+        };
+        const overlaps = (a,b) => Math.min(a.right,b.right)-Math.max(a.left,b.left)>.5 &&
+          Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>.5;
+        const parts = [];
+        const rows = [...document.querySelectorAll('#online-score-strip .seat-label')].map((row,index) => {
+          const name = row.querySelector('.seat-name'), wind = row.querySelector('.seat-wind');
+          const role = row.querySelector('.seat-role'), points = row.querySelector('.seat-points');
+          const rowBox=box(row), nameBox=box(name), pointsBox=box(points);
+          const entries=[['name',name,true],['wind',wind,false],['points',points,false],...(role?[['role',role,false]]:[])];
+          const cells=entries.map(([kind,element,clip])=>{
+            const rects=textRects(element,clip);
+            parts.push({group:`seat-${index}-${kind}`,kind:String(kind),value:element.textContent.trim(),rects});
+            return {kind:String(kind),value:element.textContent.trim(),box:box(element),rects,
+              textFits:rects.length>0&&rects.every(r=>r.left>=box(element).left-.5&&r.right<=box(element).right+.5&&r.top>=box(element).top-.5&&r.bottom<=box(element).bottom+.5)};
+          });
+          return {name:name.textContent.trim(),title:name.title,nameStart:nameBox.left,nameOverflow:name.scrollWidth>name.clientWidth,
+            nameEllipsis:getComputedStyle(name).textOverflow==='ellipsis',row:rowBox,nameBox,pointsBox,cells,
+            partsSequential:nameBox.right<=box(row.querySelector('.seat-details')).left+.5&&
+              box(row.querySelector('.seat-details')).right<=pointsBox.left+.5};
+        });
+        const round=document.querySelector('#online-table-round'), wall=document.querySelector('#online-wall-count');
+        for (const [kind,element] of [['round',round],['wall',wall],['dora-heading',document.querySelector('#online-table .dora-area h2')]]) {
+          if (!element || !element.getClientRects().length) continue;
+          const rects=textRects(element);
+          parts.push({group:kind,kind,value:element.textContent.trim(),rects});
+        }
+        const actionRoot=document.querySelector('#online-game-controls');
+        const buttons=[...actionRoot.querySelectorAll('button:not([hidden])')].filter(button=>button.getClientRects().length>0).map(button=>{
+          const r=box(button), rects=textRects(button);
+          parts.push({group:`actions-${button.id}`,kind:button.id,value:button.innerText.trim(),rects});
+          return {id:button.id,text:button.innerText.trim(),box:r,rects,
+            textFits:rects.length>0&&rects.every(value=>value.left>=r.left-.5&&value.right<=r.right+.5&&value.top>=r.top-.5&&value.bottom<=r.bottom+.5),
+            scrollWidth:button.scrollWidth,clientWidth:button.clientWidth};
+        });
+        const collisions=[];
+        for(let i=0;i<parts.length;i++) for(let j=i+1;j<parts.length;j++) {
+          if(parts[i].group===parts[j].group) continue;
+          for(const a of parts[i].rects) for(const b of parts[j].rects) if(overlaps(a,b)) collisions.push({first:parts[i],second:parts[j]});
+        }
+        const table=document.querySelector('#online-table'), match=document.querySelector('#online-match');
+        return {viewport:{width:innerWidth,height:innerHeight},documentWidth:document.documentElement.scrollWidth,
+          matchWidth:match.scrollWidth,matchClientWidth:match.clientWidth,table:box(table),center:box(document.querySelector('[data-online-center-info]')),
+          roundText:round.textContent.trim(),wallText:wall.innerText.trim(),nameStarts:rows.map(row=>row.nameStart),rows,
+          buttons,collisions,collisionCount:collisions.length,
+          textFits:rows.every(row=>row.cells.every(cell=>cell.textFits)&&row.partsSequential)&&buttons.every(button=>button.textFits),
+          buttonOverflow:buttons.filter(button=>button.scrollWidth>button.clientWidth+2).map(button=>button.id)};
+      }''')
 
     page.wait_for_selector('#player-hand svg')
     wait_for('typeof window.onlineUiTest === "object"')
@@ -2621,6 +2749,61 @@ with sync_playwright() as p:
         assert abs(geometry['online']['status'][dimension]-geometry['local']['status'][dimension]) <= .5, f'action status {dimension} differs at {width}px'
       for dimension in ['width','height']:
         assert abs(geometry['online']['discard'][dimension]-geometry['local']['discard'][dimension]) <= .5, f'discard button {dimension} differs at {width}px'
+    # Exercise actual English text in the shared online table, score strip,
+    # round/wall readout, and action controls. Range rectangles catch text that
+    # can escape a fixed-width element even when the element box itself fits.
+    english_long_name = 'A Very Long English Player Name for Table Layout Checks'
+    page.evaluate('(name) => window.onlineMock.setGameDisplayName(0, name)', english_long_name)
+    page.evaluate("window.onlineMock.setGameDisplayName(1, 'Test Guest')")
+    english_view_before_switch = page.evaluate('''() => JSON.stringify({status:window.onlineUiTest.onlineGameController.view.status,
+      round:window.onlineUiTest.onlineGameController.view.round,points:window.onlineUiTest.onlineGameController.view.seats.map(seat=>seat.points),
+      revision:window.onlineUiTest.onlineGameController.view.gameRevision})''')
+    select_menu_item('#menu-language-en')
+    wait_for("document.documentElement.lang === 'en'")
+    if page.locator('#main-menu-toggle').get_attribute('aria-expanded') == 'true':
+      page.locator('#main-menu-toggle').click()
+    english_view_after_switch = page.evaluate('''() => JSON.stringify({status:window.onlineUiTest.onlineGameController.view.status,
+      round:window.onlineUiTest.onlineGameController.view.round,points:window.onlineUiTest.onlineGameController.view.seats.map(seat=>seat.points),
+      revision:window.onlineUiTest.onlineGameController.view.gameRevision})''')
+    assert english_view_after_switch == english_view_before_switch, 'changing UI language changed the online game view'
+    assert page.locator('#online-score-strip .seat-name').first.get_attribute('title') == english_long_name
+    assert page.locator('#online-score-strip .seat-details').all_inner_texts() == ['East · Dealer','South','West','North']
+    assert 'East 1' in page.locator('#online-table-round').inner_text()
+    assert 'Wall:' in page.locator('#online-wall-count').inner_text()
+    assert all(text.endswith('points') for text in page.locator('#online-score-strip .seat-points').all_inner_texts())
+    assert not visible_japanese_ui(page, '#online-match'), visible_japanese_ui(page, '#online-match')
+    english_table_reports = []
+    for width, height in [(320,568),(375,567),(390,844),(1280,900)]:
+      page.set_viewport_size({'width': width, 'height': height})
+      measured = measure_english_online_text()
+      assert measured['documentWidth'] <= width + 1, measured
+      assert measured['table']['left'] >= -1 and measured['table']['right'] <= width + 1, measured
+      assert len(measured['rows']) == 4 and max(measured['nameStarts'])-min(measured['nameStarts']) <= .5, measured
+      assert measured['rows'][0]['name'] == english_long_name and measured['rows'][0]['nameEllipsis'], measured
+      assert all(row['partsSequential'] and all(cell['textFits'] for cell in row['cells']) for row in measured['rows']), measured
+      assert measured['textFits'] and not measured['buttonOverflow'] and measured['collisionCount'] == 0, measured
+      assert all(button['box']['left'] >= -1 and button['box']['right'] <= width + 1 for button in measured['buttons']), measured
+      if width == 320:
+        assert measured['rows'][0]['nameOverflow'], measured
+      print(json.dumps({'browser':ENGINE,'locale':'en','viewport':[width,height],
+        'scenario':'online-table-text-geometry','nameStarts':measured['nameStarts'],
+        'roundText':measured['roundText'],'wallText':measured['wallText'],
+        'seatTextFits':all(row['partsSequential'] and all(cell['textFits'] for cell in row['cells']) for row in measured['rows']),
+        'actionButtons':measured['buttons'],'textOverlapCount':measured['collisionCount'],
+        'documentWidth':measured['documentWidth'],'result':'pass'}, ensure_ascii=False), flush=True)
+      if width in (320,375,390,1280):
+        page.screenshot(path=str(OUT / f'{ENGINE}-{width}x{height}-english-online-table.png'), full_page=True)
+      english_table_reports.append({'viewport':[width,height],'nameStarts':measured['nameStarts'],
+        'roundText':measured['roundText'],'wallText':measured['wallText'],'collisions':measured['collisionCount']})
+    select_menu_item('#menu-language-ja')
+    wait_for("document.documentElement.lang === 'ja'")
+    if page.locator('#main-menu-toggle').get_attribute('aria-expanded') == 'true':
+      page.locator('#main-menu-toggle').click()
+    page.evaluate('(name) => window.onlineMock.setGameDisplayName(0, name)', online_long_name)
+    page.evaluate("window.onlineMock.setGameDisplayName(1, 'テスト参加者')")
+    assert page.locator('#online-match').is_visible(), 'changing language closed the online game'
+    assert page.evaluate('window.onlineUiTest.onlineGameController.view.status') == 'playing'
+    print(json.dumps({'browser':ENGINE,'englishOnlineTableGeometry':english_table_reports,'languageSwitchPreservedOnlineGame':True}, ensure_ascii=False), flush=True)
     page.set_viewport_size({'width': 390, 'height': 844})
 
     page.evaluate('window.onlineMock.setViewerSeat(1)')

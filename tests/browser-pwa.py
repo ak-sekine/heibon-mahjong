@@ -372,6 +372,48 @@ with tempfile.TemporaryDirectory(prefix='heibon-pwa-browser-') as tmp:
         assert new_cache_name in cache_names, f'new waiting cache {new_cache_name} is missing: {cache_names}'
         assert page.locator('#local-table').is_visible(), 'update detection reloaded the in-progress CPU game'
 
+        # The update notice is created only once, so change language while a
+        # real waiting worker is present and verify its accessible copy and
+        # drawn button text across phone and desktop widths.
+        page.locator('#main-menu-toggle').click()
+        page.locator('#menu-language-en').click()
+        page.wait_for_function("document.documentElement.lang === 'en'")
+        if page.locator('#main-menu-toggle').get_attribute('aria-expanded') == 'true':
+            page.locator('#main-menu-toggle').click()
+        assert page.locator('#pwa-update-notice button').inner_text() == 'Update available'
+        assert page.locator('#pwa-update-status').text_content() == 'A new version is available. Update between matches.'
+        assert page.get_by_role('button', name='Update available').count() == 1
+        english_notice_measurements = []
+        notice_screenshots = Path(os.environ.get('HEIBON_SCREENSHOTS', '/tmp/heibon-table-ui'))
+        notice_screenshots.mkdir(parents=True, exist_ok=True)
+        for width,height in [(320,568),(375,635),(390,844),(1280,800)]:
+            page.set_viewport_size({'width':width,'height':height})
+            measurement = page.evaluate('''() => {
+              const header=document.querySelector('.app-header'),title=header.querySelector('h1');
+              const button=document.querySelector('#pwa-update-notice button'),menu=document.querySelector('#main-menu-toggle');
+              const rect=element=>{const r=element.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
+              const range=document.createRange();range.selectNodeContents(button);
+              const text=[...range.getClientRects()].map(r=>({left:r.left,right:r.right,top:r.top,bottom:r.bottom}));
+              return {header:rect(header),title:rect(title),button:rect(button),menu:rect(menu),text,
+                label:button.innerText.trim(),status:document.querySelector('#pwa-update-status').textContent,
+                documentWidth:document.documentElement.scrollWidth,viewportWidth:innerWidth};
+            }''')
+            assert measurement['label'] == 'Update available' and measurement['status'] == 'A new version is available. Update between matches.', measurement
+            assert measurement['title']['right'] <= measurement['button']['left'] and measurement['button']['right'] <= measurement['menu']['left'], measurement
+            assert measurement['button']['width'] >= 44 and measurement['button']['height'] >= 44 and measurement['text'], measurement
+            assert all(rect['left'] >= measurement['button']['left']-.5 and rect['right'] <= measurement['button']['right']+.5 and
+                       rect['top'] >= measurement['button']['top']-.5 and rect['bottom'] <= measurement['button']['bottom']+.5
+                       for rect in measurement['text']), measurement
+            assert measurement['documentWidth'] <= width + 1, measurement
+            english_notice_measurements.append({'viewport':[width,height],'button':measurement['button'],'text':measurement['text']})
+            page.screenshot(path=str(notice_screenshots / f'{os.environ.get("HEIBON_BROWSER", "chromium")}-{width}x{height}-english-pwa-update.png'),full_page=True)
+        print('English PWA update notice geometry: ' + json.dumps(english_notice_measurements), flush=True)
+        page.locator('#main-menu-toggle').click()
+        page.locator('#menu-language-ja').click()
+        page.wait_for_function("document.documentElement.lang === 'ja'")
+        if page.locator('#main-menu-toggle').get_attribute('aria-expanded') == 'true':
+            page.locator('#main-menu-toggle').click()
+
         # A regular browser tab and an installed-app-like tab share the same
         # Service Worker scope. A second client must block an approved update.
         second_page = context.new_page()
@@ -425,6 +467,19 @@ with tempfile.TemporaryDirectory(prefix='heibon-pwa-browser-') as tmp:
         print('PWA header measurements: ' + json.dumps(measurements), flush=True)
         page.on('dialog', lambda dialog: dialog.accept())
         second_page.close()
+
+        page.locator('#main-menu-toggle').click()
+        page.locator('#menu-language-en').click()
+        page.wait_for_function("document.documentElement.lang === 'en'")
+        if page.locator('#main-menu-toggle').get_attribute('aria-expanded') == 'true':
+            page.locator('#main-menu-toggle').click()
+        assert page.locator('#pwa-update-status').text_content() == 'This app is open in another tab. Close the other tabs before updating.'
+        assert page.get_by_role('button', name='Update available').count() == 1
+        page.locator('#main-menu-toggle').click()
+        page.locator('#menu-language-ja').click()
+        page.wait_for_function("document.documentElement.lang === 'ja'")
+        if page.locator('#main-menu-toggle').get_attribute('aria-expanded') == 'true':
+            page.locator('#main-menu-toggle').click()
 
         page.locator('#pwa-update-notice button').click()
         page.wait_for_function("document.querySelector('main')?.dataset.pwaVersion === 'v2'", timeout=20000)

@@ -389,6 +389,87 @@ window.loadTurn=()=>{
         assert table.bounding_box() == before and page.evaluate('scrollY') == 0
         print(f'Offline decision parity {width}x{height}: {json.dumps(ron)}')
 
+    # Check the translated call/Ron labels and candidate screen with measured
+    # glyph ranges at narrow phone and desktop widths.
+    page.evaluate('loadCalls("multi")')
+    english_switch_state = page.evaluate('JSON.stringify(callState())')
+    page.locator('#main-menu-toggle').click()
+    page.locator('#menu-language-en').click()
+    page.wait_for_function("document.documentElement.lang === 'en'")
+    if page.locator('#main-menu-toggle').get_attribute('aria-expanded') == 'true':
+        page.locator('#main-menu-toggle').click()
+    assert page.evaluate('JSON.stringify(callState())') == english_switch_state, 'language switching changed the pending call state'
+
+    def measure_action_text(selector):
+        return page.locator(selector).evaluate('''root => {
+          const overlaps=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>.5&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>.5;
+          const buttons=[...root.querySelectorAll('button:not([hidden])')].filter(button=>button.getClientRects().length>0).map(button=>{
+            const box=button.getBoundingClientRect(),walker=document.createTreeWalker(button,NodeFilter.SHOW_TEXT),rects=[];
+            while(walker.nextNode()){
+              if(!walker.currentNode.textContent.trim()||walker.currentNode.parentElement?.closest('svg'))continue;
+              const range=document.createRange();range.selectNodeContents(walker.currentNode);
+              for(const r of range.getClientRects())rects.push({left:r.left,right:r.right,top:r.top,bottom:r.bottom});
+            }
+            return {id:button.id,text:button.innerText.trim(),box:{left:box.left,right:box.right,top:box.top,bottom:box.bottom,width:box.width,height:box.height},rects};
+          });
+          const collisions=[];
+          for(let i=0;i<buttons.length;i++)for(let j=i+1;j<buttons.length;j++)for(const a of buttons[i].rects)for(const b of buttons[j].rects)if(overlaps(a,b))collisions.push([buttons[i].id,buttons[j].id,a,b]);
+          const japanese=/[\\u3040-\\u30ff\\u3400-\\u9fff]/;
+          const nodes=[...root.querySelectorAll('*')].filter(node=>node.getClientRects().length>0&&!node.closest('svg'));
+          const untranslated=nodes.flatMap(node=>[...node.childNodes].filter(child=>child.nodeType===Node.TEXT_NODE&&japanese.test(child.textContent)).map(child=>child.textContent.trim()));
+          return {buttons,collisions,untranslated,scrollWidth:root.scrollWidth,clientWidth:root.clientWidth};
+        }''')
+
+    for width,height in [(320,568),(375,567),(390,844),(1280,720)]:
+        page.set_viewport_size({'width':width,'height':height})
+        page.evaluate('loadCalls("multi")')
+        page.wait_for_function("document.querySelector('#call-controls').hidden === false")
+        assert [page.locator(selector).inner_text().strip() for selector in ('#call-pon','#call-chi','#pass-calls')] == ['Pon','Chi','Pass']
+        call_text = measure_action_text('#call-controls')
+        assert not call_text['untranslated'] and call_text['scrollWidth'] <= call_text['clientWidth'] + 1, call_text
+        assert all(button['rects'] and button['box']['width'] >= 44 and button['box']['height'] >= 44 and
+                   all(rect['left'] >= button['box']['left']-.5 and rect['right'] <= button['box']['right']+.5 and
+                       rect['top'] >= button['box']['top']-.5 and rect['bottom'] <= button['box']['bottom']+.5
+                       for rect in button['rects']) for button in call_text['buttons']), call_text
+        assert not call_text['collisions'], call_text
+        page.locator('#call-chi').click()
+        candidate_state = page.locator('#candidate-controls').evaluate('''root=>{
+          const back=root.querySelector('#candidate-back'),box=back.getBoundingClientRect(),range=document.createRange();
+          range.selectNodeContents(back);
+          return {label:back.innerText.trim(),rects:[...range.getClientRects()].map(r=>({left:r.left,right:r.right,top:r.top,bottom:r.bottom})),
+            box:{left:box.left,right:box.right,top:box.top,bottom:box.bottom,width:box.width,height:box.height},
+            candidates:[...root.querySelectorAll('#candidate-options button')].map(button=>button.getAttribute('aria-label')),
+            passVisible:!document.querySelector('#pass-calls').hidden&&document.querySelector('#pass-calls').getClientRects().length>0};
+        }''')
+        assert candidate_state['label'] == 'Back' and candidate_state['rects'] and candidate_state['box']['width'] >= 44 and candidate_state['box']['height'] >= 44, candidate_state
+        assert all(rect['left'] >= candidate_state['box']['left']-.5 and rect['right'] <= candidate_state['box']['right']+.5 and
+                   rect['top'] >= candidate_state['box']['top']-.5 and rect['bottom'] <= candidate_state['box']['bottom']+.5
+                   for rect in candidate_state['rects']), candidate_state
+        assert candidate_state['candidates'] and all(label and not re.search(r'[\u3040-\u30ff\u3400-\u9fff]',label) for label in candidate_state['candidates']), candidate_state
+        assert not candidate_state['passVisible'] and page.evaluate('callState().phase') == 'awaiting-call', candidate_state
+        page.locator('#candidate-back').click()
+        assert page.locator('#pass-calls').is_visible() and page.evaluate('callState().phase') == 'awaiting-call'
+        page.evaluate('loadTurn()')
+        page.wait_for_function("document.querySelector('#ron-controls').hidden === false")
+        assert page.locator('#ron').inner_text().strip() == 'Ron'
+        assert page.locator('#pass-ron').inner_text().strip() == 'Pass Ron'
+        ron_text = measure_action_text('#ron-controls')
+        assert not ron_text['untranslated'] and not ron_text['collisions'], ron_text
+        assert all(button['rects'] and all(rect['left'] >= button['box']['left']-.5 and rect['right'] <= button['box']['right']+.5
+                   for rect in button['rects']) for button in ron_text['buttons']), ron_text
+        print(json.dumps({'browser':browser_name,'locale':'en','viewport':[width,height],
+            'callLabels':[button['text'] for button in call_text['buttons']],
+            'candidateBack':candidate_state['label'],'candidateAriaLabels':candidate_state['candidates'],
+            'ronLabels':[button['text'] for button in ron_text['buttons']],
+            'callTextCollisions':len(call_text['collisions']),'ronTextCollisions':len(ron_text['collisions']),
+            'result':'pass'},ensure_ascii=False),flush=True)
+    if page.locator('#main-menu-toggle').get_attribute('aria-expanded') != 'true':
+        page.locator('#main-menu-toggle').click()
+    page.locator('#menu-language-ja').click()
+    page.wait_for_function("document.documentElement.lang === 'ja'")
+    if page.locator('#main-menu-toggle').get_attribute('aria-expanded') == 'true':
+        page.locator('#main-menu-toggle').click()
+
     # Issue #52: native keyboard activation, actual Tab order and visual focus.
     for width, height in [(320, 568), (390, 844), (1280, 720)]:
         page.set_viewport_size({'width': width, 'height': height})

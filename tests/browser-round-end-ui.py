@@ -1221,6 +1221,58 @@ with sync_playwright() as p:
             privateIds:game.players.slice(1).flatMap(player=>[...player.hand,...(player.drawnTile?[player.drawnTile]:[])]).every(tile=>!html.includes(tile.id))};
         }''')
         assert reset == {'status':'playing','summaryHidden':True,'showHidden':True,'dialogOpen':False,'faces':0,'privateIds':True}, (width, reset)
+        # Render a real English hand result with yaku, Han, Fu, payment detail,
+        # and the expandable Fu breakdown. Inspect painted text ranges so a
+        # fixed element box cannot hide text escaping or colliding with a peer.
+        if (width,height) in ((320,568),(375,667),(390,844),(1280,800),(320,480),(375,547)):
+            select_language('en')
+            english_result = page.evaluate("window.roundEndTest.prepare('human-tsumo')")
+            assert english_result['status'] == 'round-ended', english_result
+            page.locator('#show-result').click()
+            assert page.locator('#result-dialog').is_visible()
+            assert page.locator('#result-title').inner_text() == 'Tsumo win'
+            assert 'Yaku in this hand' in page.locator('#result-body').inner_text()
+            assert 'Han' in page.locator('#result-body').inner_text() and 'Fu:' in page.locator('#result-body').inner_text()
+            page.locator('#result-body details.fu-details').evaluate('node=>node.open=true')
+            assert 'Fu breakdown' in page.locator('#result-body').inner_text()
+            geometry = page.locator('#result-body').evaluate('''body=>{
+              const left=body.getBoundingClientRect().left+body.clientLeft;
+              const right=left+body.clientWidth;
+              const texts=[...body.querySelectorAll('h1,h2,h3,p,li,summary')]
+                .filter(node=>node.getClientRects().length>0&&!node.closest('.winning-hand')).map(node=>{
+                const range=document.createRange();range.selectNodeContents(node);
+                return {text:node.textContent.trim(),rects:[...range.getClientRects()].map(r=>({left:r.left,right:r.right,top:r.top,bottom:r.bottom}))};
+              }).filter(item=>item.text);
+              const overlaps=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>.5&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>.5;
+              const collisions=[];
+              for(let i=0;i<texts.length;i++)for(let j=i+1;j<texts.length;j++)for(const a of texts[i].rects)for(const b of texts[j].rects)if(overlaps(a,b))collisions.push([texts[i].text,texts[j].text,a,b]);
+              const overflow=texts.flatMap(item=>item.rects.filter(r=>r.left<left-.5||r.right>right+.5).map(r=>({text:item.text,rect:r})));
+              const dialog=document.querySelector('#result-dialog'),footer=document.querySelector('#view-table').getBoundingClientRect();
+              return {viewport:{width:innerWidth,height:innerHeight},body:{left,right,scrollWidth:body.scrollWidth,clientWidth:body.clientWidth,
+                scrollHeight:body.scrollHeight,clientHeight:body.clientHeight},documentWidth:document.documentElement.scrollWidth,
+                dialogWidth:dialog.scrollWidth,dialogClientWidth:dialog.clientWidth,footerBottom:footer.bottom,textCount:texts.length,
+                text:body.innerText,collisions,overflow};
+            }''')
+            assert geometry['textCount'] > 0 and not geometry['collisions'] and not geometry['overflow'], (ENGINE,width,height,geometry)
+            assert geometry['body']['scrollWidth'] <= geometry['body']['clientWidth'] + 1 and geometry['documentWidth'] <= width + 1, (ENGINE,width,height,geometry)
+            assert geometry['dialogWidth'] <= geometry['dialogClientWidth'] + 1 and geometry['footerBottom'] <= height + 1, (ENGINE,width,height,geometry)
+            assert not re.search(r'[\u3040-\u30ff\u3400-\u9fff]', geometry['text']), (ENGINE,width,height,geometry['text'])
+            print(json.dumps({'browser':ENGINE,'locale':'en','viewport':[width,height],
+              'scenario':'hand-result-yaku-han-fu','textCount':geometry['textCount'],
+              'collisionCount':len(geometry['collisions']),'overflowCount':len(geometry['overflow']),
+              'scrollable':geometry['body']['scrollHeight']>geometry['body']['clientHeight'],'result':'pass'},ensure_ascii=False),flush=True)
+            page.screenshot(path=str(OUT / f'{ENGINE}-{width}x{height}-english-hand-result.png'),full_page=True)
+            before_close = page.evaluate('''() => JSON.stringify({status:window.roundEndTest.controller.match.status,
+              round:window.roundEndTest.controller.match.roundNumber,points:window.roundEndTest.controller.match.points,
+              phase:window.roundEndTest.controller.game.phase,win:window.roundEndTest.controller.game.winResult})''')
+            page.locator('#view-table').click()
+            assert not page.locator('#result-dialog').is_visible()
+            assert page.locator('#show-result').evaluate('(button)=>document.activeElement===button')
+            after_close = page.evaluate('''() => JSON.stringify({status:window.roundEndTest.controller.match.status,
+              round:window.roundEndTest.controller.match.roundNumber,points:window.roundEndTest.controller.match.points,
+              phase:window.roundEndTest.controller.game.phase,win:window.roundEndTest.controller.game.winResult})''')
+            assert after_close == before_close, (before_close,after_close)
+            select_language('ja')
         assert not errors, errors
         reports.append({'viewport': [width, height], 'squareTable': True, 'meldLayouts': meld_cases,
             'roundVariants': variant_reports, 'nextRoundOnce': True, 'eastEndAndReset': True,
