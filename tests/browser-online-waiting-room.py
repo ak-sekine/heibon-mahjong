@@ -1854,9 +1854,10 @@ with sync_playwright() as p:
           const entries=[['name',name,true],['wind',wind,false],['points',points,false],...(role?[['role',role,false]]:[])];
           const cells=entries.map(([kind,element,clip])=>{
             const rects=textRects(element,clip);
+            const cellBox=box(element);
             parts.push({group:`seat-${index}-${kind}`,kind:String(kind),value:element.textContent.trim(),rects});
-            return {kind:String(kind),value:element.textContent.trim(),box:box(element),rects,
-              textFits:rects.length>0&&rects.every(r=>r.left>=box(element).left-.5&&r.right<=box(element).right+.5&&r.top>=box(element).top-.5&&r.bottom<=box(element).bottom+.5)};
+            return {kind:String(kind),value:element.textContent.trim(),box:cellBox,rects,
+              textFits:rects.length>0&&rects.every(r=>r.left>=cellBox.left-.5&&r.right<=cellBox.right+.5&&r.top>=rowBox.top-.5&&r.bottom<=rowBox.bottom+.5)};
           });
           return {name:name.textContent.trim(),title:name.title,nameStart:nameBox.left,nameOverflow:name.scrollWidth>name.clientWidth,
             nameEllipsis:getComputedStyle(name).textOverflow==='ellipsis',row:rowBox,nameBox,pointsBox,cells,
