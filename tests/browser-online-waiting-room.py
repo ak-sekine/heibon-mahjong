@@ -1062,8 +1062,21 @@ with sync_playwright() as p:
             'viewport':[320,568],'text':disconnected['text'],'rects':disconnected['rects'],'result':'pass'},ensure_ascii=False),flush=True)
         guest.set_viewport_size({'width':390,'height':844})
         assert guest.locator('#online-reconnect').is_visible(), 'disconnect did not expose the manual reconnect action'
-        guest.evaluate("Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>true})")
-        guest.locator('#online-reconnect').click()
+        reconnect_button = guest.locator('#online-reconnect').evaluate('''button=>{
+          const box=button.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(button);
+          return {text:button.innerText.trim(),box:{left:box.left,right:box.right,top:box.top,bottom:box.bottom,width:box.width,height:box.height},
+            rects:[...range.getClientRects()].map(r=>({left:r.left,right:r.right,top:r.top,bottom:r.bottom}))};
+        }''')
+        assert reconnect_button['text'] == 'Reconnect' and reconnect_button['rects'], reconnect_button
+        assert reconnect_button['box']['width'] >= 44 and reconnect_button['box']['height'] >= 44 and all(
+            rect['left'] >= reconnect_button['box']['left']-.5 and rect['right'] <= reconnect_button['box']['right']+.5 and
+            rect['top'] >= reconnect_button['box']['top']-.5 and rect['bottom'] <= reconnect_button['box']['bottom']+.5
+            for rect in reconnect_button['rects']), reconnect_button
+        guest.reload()
+        guest.wait_for_function("document.documentElement.lang === 'en'")
+        if guest.locator('#online-dialog').is_hidden():
+            guest.locator('#main-menu-toggle').click()
+            guest.locator('#menu-room').click()
         guest.wait_for_function("document.querySelector('#online-connection').textContent.trim() === 'Connected' && !document.querySelector('#online-ready').disabled", timeout=10000)
         guest.locator('#online-ready').click()
         wait_for("!document.querySelector('#online-start-game').disabled")

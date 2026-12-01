@@ -432,7 +432,10 @@ window.loadTurn=()=>{
                        rect['top'] >= button['box']['top']-.5 and rect['bottom'] <= button['box']['bottom']+.5
                        for rect in button['rects']) for button in call_text['buttons']), call_text
         assert not call_text['collisions'], call_text
+        page.evaluate('loadCalls("max")')
+        page.wait_for_function("document.querySelector('#call-controls').hidden === false")
         page.locator('#call-chi').click()
+        page.wait_for_function("!document.querySelector('#candidate-controls').hidden && document.querySelectorAll('#candidate-options button[data-action-choice=call]').length === 5")
         candidate_state = page.locator('#candidate-controls').evaluate('''root=>{
           const back=root.querySelector('#candidate-back'),box=back.getBoundingClientRect(),range=document.createRange();
           range.selectNodeContents(back);
@@ -448,6 +451,7 @@ window.loadTurn=()=>{
         assert candidate_state['candidates'] and all(label and not re.search(r'[\u3040-\u30ff\u3400-\u9fff]',label) for label in candidate_state['candidates']), candidate_state
         assert not candidate_state['passVisible'] and page.evaluate('callState().phase') == 'awaiting-call', candidate_state
         page.locator('#candidate-back').click()
+        page.wait_for_function("!document.querySelector('#call-controls').hidden")
         assert page.locator('#pass-calls').is_visible() and page.evaluate('callState().phase') == 'awaiting-call'
         page.evaluate('loadTurn()')
         page.wait_for_function("document.querySelector('#ron-controls').hidden === false")
