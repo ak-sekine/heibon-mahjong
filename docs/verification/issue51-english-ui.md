@@ -197,9 +197,9 @@ CSSを `#online-seats[data-assigned="true"]` の共有Grid列 `max-content minma
 | 診断画面 | ヘッダー、コード、ログ、コピー/消去、固定フッター | 可変幅ダイアログ、コード折返し、ログpre-wrapと独立スクロールを確認。具体的不具合未確認、変更なし。描画未確認。 |
 | エラー・再接続・PWA更新通知 | 可変エラー文、オンライン状態、更新通知とARIA | エラー/noticeは折返し可能。PWA通知の視覚文字は既存仕様で隠し、44px更新ボタンを表示。具体的不具合未確認、変更なし。描画未確認。 |
 
-**横断調査数:** 静的ソース/CSS確認12画面群、報告された不具合1件、今回の修正1件、新規に確認した別不具合0件。ブラウザー描画による横断確認は0画面群完了／12画面群未確認。既存の過去runは過去SHAの根拠としてのみ参照し、今回候補の結果に流用しない。
+**前回停止時点の横断調査数:** 静的ソース/CSS確認12画面群、報告された不具合1件、今回の修正1件、新規に確認した別不具合0件。前回停止時点ではブラウザー描画による横断確認は0画面群完了／12画面群未確認だった。再開後の結果は末尾の最新追記に記録する。
 
-### 回帰テストとローカル検証
+### 回帰テストとローカル検証（前回停止時点）
 
 `tests/browser-online-dialog-layout.py` を既存 Browser UI verification manifestのままChromium/WebKit双方で実行するテストとして拡張した。320×568、375×667、390×844、1280×800を含む既存viewport群、短い画面高、割当済み/未割当、日英、報告名・長い日英名・CPU・空席・Host・Connected/Readyを検査する。方角/名前/役割/状態のRange描画矩形、方角自身のGrid track内包含、行内包含、相互交差、名前列の位置揃え、dialog/document/行の横overflowを判定する。長い名前は既存のellipsisを確認し、短い高さでは最後の行へのスクロールと操作部の固定を確認する。旧2rem CSS probeが失敗を検知することを同じ自動シナリオで検証し、修正後の状態を続けて判定する。
 
@@ -216,9 +216,9 @@ CSSを `#online-seats[data-assigned="true"]` の共有Grid列 `max-content minma
 | `git diff --check` | 成功。 |
 | Browser UI Chromium/WebKit | **未実施**。Codex Cloudの既知のChromium起動制限に従いローカル起動せず。GitHub Actionsへ到達できず実行結果なし。 |
 
-実装差分は `src/style.css` と `tests/browser-online-dialog-layout.py` の2ファイル。ゲームロジック、得点、通信、Worker、Issue本文/状態、workflow、公開台帳の変更はない。今回のユーザー報告を受けた修正箇所の実機結果はユーザー再確認まで未確認とする。
+初回の待機室修正commitでは `src/style.css` と `tests/browser-online-dialog-layout.py` の2ファイルを変更した。ゲームロジック、得点、通信、Worker、Issue本文/状態、workflow、公開台帳は変更していない。今回のユーザー報告を受けた修正箇所の実機結果はユーザー再確認まで未確認とする。
 
-### 候補・統合・公開・配布候補
+### 前回停止時点の候補・統合・公開・配布候補（履歴）
 
 | 項目 | 状態 |
 | --- | --- |
@@ -231,11 +231,11 @@ CSSを `#online-seats[data-assigned="true"]` の共有Grid列 `max-content minma
 | itch.io | 候補SHA `e37bde9aed322cbb2400475973b00df59401ca88` からローカルZIPを生成: `artifacts/itch/heibon-mahjong.zip`、123,680 bytes、SHA-256 `0b1a2e530c9859111a55dd1d3f0d766d709e88ab424f0d4f51020a2475ad9a9b`。GitHub Actions Artifact ID/有効期限なし（CI未実施）。アップロード・公開設定変更なし。 |
 | Issue #51 | GitHub読み取りでOpenを確認。本文・受入条件・状態を変更していない。 |
 
-GitHub CLI状態は `gh auth status --hostname github.com` が `GH_TOKEN` をinvalidと報告した。保存済みCLIログインへの切替やtoken変更は行っていない。したがって候補push、Actions必須CI、main統合、本番Pages公開、GitHub配布Artifactの作成を行っていない。これはHTTP応答を伴うworkflow失敗ではなく、ローカルCLI認証状態の失敗であり、Actions run URLはない。公開処理を再開するには、ユーザー側でCodex Cloudへ供給されているGitHub CLI認証を有効化したうえで再実行が必要。認証情報自体を会話へ貼り付けないこと。
+この段落は前回停止時点の記録である。その後、許可されたGitHub通信で認証が有効なことを確認し、候補push、CI、main統合、本番Pages公開が完了した。認証情報の変更は行っていない。
 
-### 今回の修正に関するIssue #51受入条件
+### 前回停止時点のIssue #51受入評価（履歴）
 
-| # | 条件 | 現時点の評価 | 根拠・未確認 |
+| # | 条件 | 前回停止時点の評価 | 根拠・未確認 |
 | ---: | --- | --- | --- |
 | 1 | 英語待機室の4方角と名前が重ならない | 一部達成 | 内容依存の共有列を実装。Chromium/WebKitのRange測定未実施。 |
 | 2 | 座席・名前・役割・接続/準備状態が判読可能 | 一部達成 | 各領域と交差を検査するfixtureを実装。表示結果未取得。 |
@@ -250,7 +250,7 @@ GitHub CLI状態は `gh auth status --hostname github.com` が `GH_TOKEN` をinv
 
 前回最終順位不具合の修正済み実機報告6件はOKとして維持する。今回の待機室修正の実機結果は未確認。Issue #51全体はOpenのままとし、実機確認10・11・14の今回候補での結果を成功扱いしない。
 
-### ユーザーによる今回の実機再確認
+### 前回停止時点の実機再確認項目（公開前の履歴）
 
 対象URLは修正版がPagesへ公開されるまで前回版のため、今回の確認開始には使わない。公開後に本番URL <https://ak-sekine.github.io/heibon-mahjong/> で英語を選び、オンラインルームを作成・参加し、座席確定後に4座席を確認する。以下の今回対象結果はすべて公開後に再報告を受けるまで `未確認` とする。
 
@@ -263,3 +263,113 @@ GitHub CLI状態は `gh auth status --hostname github.com` が `GH_TOKEN` をinv
 | iPhone Safari縦画面・PC | 前回の最終順位を開き、ダイアログを閉じる/次対局/再戦 | 前回修正のユーザー報告6項目OKが引き続き再現し、今回CSSで退行しない。 | 未確認 |
 
 実機結果を受領した後も環境情報は報告どおりに記録し、提供されていない端末/OS/配布先を推測しない。
+
+## 2026-12-01 再開後の横断検証・main統合・本番公開
+
+この節が現在のCI・公開状態を示す。上記の「前回停止時点」と記した表は当時の記録として残し、旧版のNGと前回修正版の実機OKを上書きしない。
+
+### 開始時の状態と候補CIの失敗対応
+
+| 項目 | 確認結果 |
+| --- | --- |
+| 作業開始時main | `6d3de55439f56742b8a3d56af5c795cf30326d36`。fetch後も同SHA。 |
+| 候補ブランチ | `issue/51-online-waiting-room-layout`。リモート・ローカル候補は `8c2f4416336c17d358f2e42a379113ebcdccaace`。開始時作業ツリーはclean、mainからbehind 0 / ahead 14。14 commitは本Issueの待機室修正・検証調整・記録だけで、無関係な変更はなかった。 |
+| GitHub接続 | `gh auth status` とGitHub API読み取りが成功。候補push・main push・workflow起動も通常の許可済み経路で成功。認証情報の変更は行っていない。 |
+| 作業差分 | mainとの差は検証記録、ロケール変更時の宣言表示更新、待機室CSS、および既存Browser UI検査の11ファイル。Worker、通信契約、workflow、公開台帳、Issue本文は変更していない。 |
+| 前回候補CI `46535189871` attempt 1 | WebKitのService Worker更新検査が15秒内にactivateを確認できず失敗。テストログと更新処理を切り分け、検査をskipしたり根拠なくtimeoutを延長したりしていない。 |
+| 同 run attempt 2 | 失敗jobだけの再実行で `pages-dist-<SHA>-2` がなくArtifact取得に失敗。Artifact名が `github.run_attempt` を含むため、失敗jobのみの再実行は繰り返さず、新しいpushによる全CIを使った。 |
+| 後続候補run `46551505849` / `46553492111` | 320pxへviewport変更した直後、Riichi宣言bubbleの既存resize処理が終わる前の文字矩形を検査していた。診断ログで原因を限定し、現在のresize処理後に再計測する待機を追加した。製品のサイズ制限は変更していない。 |
+| 後続候補run `46555597655` | Playwright `wait_for_function` の引数を位置引数で渡す検査コードの誤り。keyword-onlyの `arg=` を使うよう修正した。 |
+| 後続候補run `46557160989` | Rangeの文字矩形が子要素spanの境界を1px越える場合があったが、座席行内には収まっていた。検査をセル幅と行の表示範囲で判定するよう正し、文字領域同士の重なり判定は維持した。 |
+| 最終候補CI | [run `46558736433`](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46558736433)、attempt 1、候補SHA `8c2f4416336c17d358f2e42a379113ebcdccaace`、必須job全件成功。 |
+
+### 12画面群の代表Browser UI検証
+
+静的棚卸し済みの12画面群に対し、既存Browser UI manifestの全シナリオをChromiumとWebKitの各2 shardで実行した。各shardが成功し、必要な英語文言・状態を実画面に出す検査を含む。全UI状態を機械的に複製したものではなく、長い英語文言や狭い画面で影響が出る代表ケースを検査した。
+
+| 画面群 | 実行した代表シナリオ | 結果 |
+| --- | --- | --- |
+| メインメニュー | `browser-i18n.py` で英語起動、current language、切替、320/390/1280pxの表示幅を確認。 | Chromium・WebKit成功 |
+| オフライン新規対局 | 英語の新規対局ダイアログ、ルール選択、CPU卓・操作領域とルール表示を確認。 | Chromium・WebKit成功 |
+| オンライン作成・参加 | 英語の作成・参加・診断ダイアログを320/1280pxで開き、文字残存と表示幅を確認。 | Chromium・WebKit成功 |
+| ルール確認 | オンライン待機室のルール表示とオフライン対局中のルール確認を実行。 | Chromium・WebKit成功 |
+| オンライン待機室 | 20 dialogs、32 seat cases。割当前後、日英、CPU/人間/空席、長い名前、Host/You/Connected/Ready、短い高さを確認。 | Chromium・WebKit成功 |
+| 卓の座席・点数・局情報 | 英語の4座席名、`East 1`、`Wall: 86`、DiscardボタンをRange矩形で検査。 | Chromium・WebKit成功 |
+| 打牌・操作領域 | 打牌選択、Riichi、局面操作、押下可能な操作の表示を確認。 | Chromium・WebKit成功 |
+| 鳴き・ロン判断・候補 | Pon/Chi/Pass、候補一覧、戻る、Ron/Pass RonとARIA名、描画文字の交差を検査。 | Chromium・WebKit成功 |
+| 局結果・役・翻符内訳 | 英語の結果、役・牌姿・ドラ行、点数内訳を検査。 | Chromium・WebKit成功 |
+| 最終順位・再戦 | 日本語・英語で4順位、長い名前、負点、次局・再戦の回帰を検査。 | Chromium・WebKit成功 |
+| 診断画面 | `browser-i18n.py` から英語診断を開いて表示幅を確認し、診断の既存Browser UI検査も実行。 | Chromium・WebKit成功 |
+| エラー・再接続・PWA更新 | 英語の待機室エラー、混在言語での参加・準備・再接続・対局、PWA更新通知を確認。 | Chromium・WebKit成功 |
+
+今回の検査で確認した問題は2件で、修正も2件。報告された座席方角の重なり1件は `max-content` と `subgrid` を用いた共有列で修正した。横断検査中に、表示中のRiichi/Ron宣言bubbleが言語切替後も以前の文言のまま残る問題を1件確認し、宣言種別を保持して日英のラベルを再描画するよう修正した。その他の文字重なり・欠けの新規検出は0件。ゲーム状態、得点、通信契約は変更していない。
+
+#### 文字領域と代表画面幅
+
+`browser-online-dialog-layout.py` は各座席の方角・名前・役割・状態に `Range.getClientRects()` を使い、行/track内への包含、相互交差、名前列開始位置、dialogとdocumentの横overflowを判定する。旧 `2rem` CSSを注入するprobeはChromium/WebKitとも4/4代表幅でoverflowを検出し、修正後の共有 `subgrid` は全座席名の開始位置一致と0件の文字交差を確認した。実行幅は320、375、390、1280px。短い画面高、割当済み/未割当、日英、長い名前を含む。
+
+オンライン卓の英語Range検査は320×568、375×567、390×844、1280×900で成功。4座席の名前開始位置はモバイルで `[7,7,7,7]`、1280pxで `[333,333,333,333]`、表示文字の交差0件、席文字の行内包含true、文書幅はviewportと一致した。`East 1`、`Wall: 86`、44px高以上のDiscard操作ボタンも収まった。
+
+鳴き・ロン画面は320×568、375×567、390×844、1280×720で `Pon / Chi / Pass`、候補のARIA名、`Ron / Pass Ron` を確認し、文字交差はいずれも0件。PWA更新通知の `Update available` は320×568、375×635、390×844、1280×800でボタン幅124.30px・高44px、Range文字はボタン内に収まり、document横overflowはなかった。最終順位は320/375/390/1280px、日英で全順位の `rankFitsColumn`、3列の `textFitsCells`、行内包含、非交差を確認した。英語320pxの列幅はRank 61.86px / name 66.72px / score 110.22px。
+
+Browser UI screenshot・計測artifactは候補CI run `46558736433` のChromium group 1 [`15444927662`](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46558736433/artifacts/15444927662)、Chromium group 2 [`15444992448`](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46558736433/artifacts/15444992448)、WebKit group 1 [`15444997191`](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46558736433/artifacts/15444997191)、WebKit group 2 [`15444318765`](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46558736433/artifacts/15444318765) に保存されている。Artifactファイル内部のスクリーンショットをこの環境へダウンロードできなかったため、画像そのものを別途目視したとは記録しない。上記の文字領域値はCIのテスト出力と自動assert結果に基づく。
+
+#### 横断検証の集計と限界
+
+| 対象 | 件数・状態 |
+| --- | --- |
+| 静的調査した製品UI画面群 | 12/12 |
+| Chromium/WebKitのBrowser UI manifest | 4/4 shard成功（両engine） |
+| 今回のIssueで報告された重なり | 1件、修正1件 |
+| 横断中に追加発見した表示不具合 | 1件（宣言bubbleの言語更新）、修正1件 |
+| その他の重なり・欠けの新規発見 | 0件 |
+| 既存manifestで未実行の画面群 | 0件。個別全状態の網羅を意味しない。 |
+| 未確認 | iPhone Safari実機での今回変更の再確認、Artifacts内画像の独立目視、Artifact内のitch ZIPのSHA256。 |
+
+### 候補CI、main統合、Pages公開
+
+| 段階 | SHA・run | 結果 |
+| --- | --- | --- |
+| 候補 | `8c2f4416336c17d358f2e42a379113ebcdccaace`、[run `46558736433`](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46558736433) | 全必須CIとChromium/WebKit Browser UI成功。 |
+| main fast-forward | 開始main `6d3de55439f56742b8a3d56af5c795cf30326d36` から候補SHAへ通常push。 | `origin/main` は候補SHAと一致。fast-forward以外の統合なし。 |
+| main必須CI | `8c2f4416336c17d358f2e42a379113ebcdccaace`、attempt 1、[run `46561182413`](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46561182413) | `npm test`、型検査、build、Chromium/WebKit isolation、local-online、Browser UI 4/4 shard、最終auditすべて成功。 |
+| 本番Pages公開 | `8c2f4416336c17d358f2e42a379113ebcdccaace`、[run `46562888756`](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46562888756) | `production_validation=reuse`。same-run verified Pages artifactを再ビルドせず利用し、Pages-only deployment成功。 |
+| 公開後audit | run `46562888756` の `publish / pages-only-audit` | 成功。served bytes、production snapshot、保持中development snapshotを検証。 |
+| 公開台帳 | `pages-verified` commit `bb4f440cd781d840149f0fc28c8e203f9a012a41` | production SHA `8c2f441...`、`pending=null`。development SHA `da1962ce27c500d9e01b998df2f0828794a7c1cd` は維持。 |
+
+公開対象はPagesだけ。Workerのコードと通信契約は変更せず、`publish / worker-credentials` と `publish / worker-only` はskip。既存production Workerのonline確認は成功したが再公開していない。development Worker/Pagesも変更していない。通常URL <https://ak-sekine.github.io/heibon-mahjong/> のHTTP応答と `release.json` を確認し、配信SHAは `8c2f4416336c17d358f2e42a379113ebcdccaace` だった。Issue #51はOpenのまま。
+
+### 検証済みArtifact
+
+| 用途 | Artifact | ID / digest / size | 有効期限 |
+| --- | --- | --- | --- |
+| 本番Pages元成果物 | [`pages-dist-8c2f4416336c17d358f2e42a379113ebcdccaace-1`](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46561182413/artifacts/15445513864) | ID `15445513864`; `sha256:b1bd5407a3ea273e30a3ac1a3384a7df1522fdd861be41f1a1c558315acbfcf4` | 2027-03-01 02:27:20 UTC |
+| itch.io用production endpoint ZIPを含むArtifact | [`itch-html5-8c2f4416336c17d358f2e42a379113ebcdccaace-1`](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46561182413/artifacts/15445513882) | ID `15445513882`; `sha256:3a2a3cbfb3d3c4d8ceb8d7210b564724800d82bd2bad1d85da80f9896c3c965a`; 124,122 bytes | 2027-03-01 02:27:20 UTC |
+| Browser UIで検証した単一HTML build | [`itch-dist-8c2f4416336c17d358f2e42a379113ebcdccaace-1`](https://github.com/ak-sekine/heibon-mahjong/actions/runs/46561182413/artifacts/15445993150) | ID `15445993150`; `sha256:5905679fde9181aae287752ce6414e691566ce366a5b6a311c0d521b04f6d93d`; 657,611 bytes | 2027-03-01 02:27:20 UTC |
+
+主配布候補は `itch-html5` Artifact。CIではproduction endpoint ZIPのsmoke検査が成功した。外側のGitHub Artifact digestは上表の値で、内部 `heibon-mahjong.zip` のSHA256とは別である。Artifact取得を試みたところ、GitHub Artifact storageがHTTP 403を返したため、ZIP内部のSHA256や内部画像値は未確認。これを理由に認証変更・迂回・再試行はしていない。itch.ioへのアップロードや公開設定変更も行っていない。
+
+### ユーザーによる実機再確認
+
+対象URLは <https://ak-sekine.github.io/heibon-mahjong/>。今回修正の実機結果は、ユーザー本人の再確認まで未確認のままとする。前回の最終順位修正版に対する本人報告6項目OKは別の既存記録として保持し、今回の確認結果へ流用しない。
+
+| 対象環境 | 操作 | 期待結果 | 結果 |
+| --- | --- | --- | --- |
+| iPhone Safari縦画面 | 英語でオンライン部屋を作成・参加し、座席確定後に全4席を表示 | East/South/West/North、名前、You/Host、Connected/Readyが重ならず、4座席の名前開始位置が揃う。 | 未確認 |
+| iPhone Safari縦画面 | 未確定状態、人間/CPU/空席、準備・開始・再接続を確認 | 未確定時は方角なし。状態文字が読め、スクロールと操作ボタンを使える。 | 未確認 |
+| iPhone Safari縦画面 | 同じ待機室のままEnglish→日本語→Englishへ切替 | 各言語で方角と状態が読め、言語切替で参加者・準備・接続状態が変わらない。 | 未確認 |
+| PCブラウザー | 320/375/390/1280px相当幅で割当済み待機室とオンライン卓を確認 | 文字欠け、重なり、意図しない横スクロールがない。 | 未確認 |
+| iPhone Safari縦画面・PC | 最終順位、ダイアログのスクロール/閉じる/再戦を再確認 | Rank、名前、点数が読め、前回報告の操作が引き続き行える。 | 未確認 |
+
+### 再開後の受入評価
+
+| 条件 | 評価 | 根拠・残り |
+| --- | --- | --- |
+| 待機室4座席の方角と名前が重ならない | 自動検証は達成、実機確認は未確認 | Chromium/WebKit、旧2rem probe 4/4、修正後Range検査成功。Safari実機の本人確認待ち。 |
+| 最終順位修正に退行がない | 自動検証は達成 | Chromium/WebKitで日英320/375/390/1280pxが成功。前回の実機6項目OKは保持。今回の実機再確認は未確認。 |
+| 12画面群の代表描画確認 | 自動検証は達成 | Browser UI全4 shardが両engineで成功。Rangeによる重点検査は待機室、卓、判断、順位、PWA通知を含む。画像artifactの別途目視と実機は未確認。 |
+| 候補・mainの必須CI | 達成 | candidate `46558736433`、main同一SHA attempt 1 `46561182413` が成功。 |
+| 本番Pages公開と公開後audit | 達成 | run `46562888756`、Pages-only、served bytes/audit成功、台帳pending null。 |
+| ユーザーが再確認できる状態 | 達成 | 修正版は本番URLで配信中。上記チェックリストの実施結果は未確認。 |
+
+Issue #51はOpenのままとする。実機再確認前の項目を成功扱いせず、他の端末やOSを推定しない。
