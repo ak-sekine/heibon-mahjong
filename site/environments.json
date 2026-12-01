@@ -1,40 +1,40 @@
 {
   "production": {
-    "sha": "c7b380a21b8c3680797fd28f78457e125bf9b679",
-    "digest": "6f56b3c863560b5e36d442d567563c98ac77df4a0ef0edfcdc30f9594e3ee2af",
+    "sha": "8c2f4416336c17d358f2e42a379113ebcdccaace",
+    "digest": "64d4465113442e6c7a0a1e79f22ed3750636ed77e3949f4493aa80bfe2824a7b",
     "workerUrl": "https://heibon-mahjong-online.ak-sekine.workers.dev",
-    "snapshotDigest": "f80731c9a5e4d045258ca4b686757046e1937ef8dfc631b98be132d0992d451b",
+    "snapshotDigest": "64b93a6ca1e0f9536b321904e7b53dcd7a3a240d42fab5b96b234a923983d629",
     "publication": {
-      "runId": "46422117820",
+      "runId": "46562888756",
       "attempt": "1",
       "sourceVerification": {
         "workflowId": 415213931,
         "workflowRef": "ak-sekine/heibon-mahjong/.github/workflows/environments.yml@refs/heads/main",
-        "runId": 46419999451,
+        "runId": 46561182413,
         "attempt": 1,
-        "artifactId": 15377819811,
-        "digest": "sha256:acad5820b6b7d29229c4e47a347b57eb368bc41e45cb7aef7c6d966c47395fd3",
-        "expiresAt": "2027-02-28T12:34:52Z"
+        "artifactId": 15445513864,
+        "digest": "sha256:b1bd5407a3ea273e30a3ac1a3384a7df1522fdd861be41f1a1c558315acbfcf4",
+        "expiresAt": "2027-03-01T02:27:20Z"
       },
       "pagesSource": {
         "version": 1,
         "kind": "production-reuse",
         "environment": "production",
-        "sha": "c7b380a21b8c3680797fd28f78457e125bf9b679",
-        "runId": 46419999451,
+        "sha": "8c2f4416336c17d358f2e42a379113ebcdccaace",
+        "runId": 46561182413,
         "attempt": 1,
-        "artifactId": 15377819811,
-        "digest": "sha256:acad5820b6b7d29229c4e47a347b57eb368bc41e45cb7aef7c6d966c47395fd3",
-        "name": "pages-dist-c7b380a21b8c3680797fd28f78457e125bf9b679-1",
-        "expiresAt": "2027-02-28T12:34:52Z",
+        "artifactId": 15445513864,
+        "digest": "sha256:b1bd5407a3ea273e30a3ac1a3384a7df1522fdd861be41f1a1c558315acbfcf4",
+        "name": "pages-dist-8c2f4416336c17d358f2e42a379113ebcdccaace-1",
+        "expiresAt": "2027-03-01T02:27:20Z",
         "productionEvidence": {
           "workflowId": 415213931,
           "workflowRef": "ak-sekine/heibon-mahjong/.github/workflows/environments.yml@refs/heads/main",
-          "runId": 46419999451,
+          "runId": 46561182413,
           "attempt": 1,
-          "artifactId": 15377819811,
-          "digest": "sha256:acad5820b6b7d29229c4e47a347b57eb368bc41e45cb7aef7c6d966c47395fd3",
-          "expiresAt": "2027-02-28T12:34:52Z"
+          "artifactId": 15445513864,
+          "digest": "sha256:b1bd5407a3ea273e30a3ac1a3384a7df1522fdd861be41f1a1c558315acbfcf4",
+          "expiresAt": "2027-03-01T02:27:20Z"
         }
       }
     }
