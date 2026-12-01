@@ -1251,7 +1251,7 @@ with sync_playwright() as p:
               return {viewport:{width:innerWidth,height:innerHeight},body:{left,right,scrollWidth:body.scrollWidth,clientWidth:body.clientWidth,
                 scrollHeight:body.scrollHeight,clientHeight:body.clientHeight},documentWidth:document.documentElement.scrollWidth,
                 dialogWidth:dialog.scrollWidth,dialogClientWidth:dialog.clientWidth,footerBottom:footer.bottom,textCount:texts.length,
-                text:body.innerText,collisions,overflow};
+                text:texts.map(item=>item.text).join(' '),collisions,overflow};
             }''')
             assert geometry['textCount'] > 0 and not geometry['collisions'] and not geometry['overflow'], (ENGINE,width,height,geometry)
             assert geometry['body']['scrollWidth'] <= geometry['body']['clientWidth'] + 1 and geometry['documentWidth'] <= width + 1, (ENGINE,width,height,geometry)
