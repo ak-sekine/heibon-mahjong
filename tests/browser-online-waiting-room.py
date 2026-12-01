@@ -2828,7 +2828,7 @@ with sync_playwright() as p:
           return rect.left>=tableBox.left+9.5 && rect.top>=tableBox.top+9.5 &&
             rect.right<=tableBox.right-9.5 && rect.bottom<=tableBox.bottom-9.5;
         });
-      }''', width, timeout=1000)
+      }''', arg=width, timeout=1000)
       measured = measure_english_online_text()
       assert measured['documentWidth'] <= width + 1, measured
       assert measured['table']['left'] >= -1 and measured['table']['right'] <= width + 1, measured
