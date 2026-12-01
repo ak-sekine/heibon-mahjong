@@ -1064,7 +1064,7 @@ with sync_playwright() as p:
         assert guest.locator('#online-reconnect').is_visible(), 'disconnect did not expose the manual reconnect action'
         guest.evaluate("Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>true})")
         guest.locator('#online-reconnect').click()
-        guest.wait_for_function("document.querySelector('#online-connection').hidden && !document.querySelector('#online-ready').disabled", timeout=10000)
+        guest.wait_for_function("document.querySelector('#online-connection').textContent.trim() === 'Connected' && !document.querySelector('#online-ready').disabled", timeout=10000)
         guest.locator('#online-ready').click()
         wait_for("!document.querySelector('#online-start-game').disabled")
         page.locator('#online-start-game').click()
@@ -1218,11 +1218,18 @@ with sync_playwright() as p:
         wait_for('document.querySelector("#online-finalize").disabled === false')
         assert page.locator('#online-finalize').is_visible() and page.locator('#online-ready').is_hidden()
         assert page.locator('#online-close-room').count() == 0, 'the room-end button remained in the waiting UI'
-        error_state_before_locale = page.evaluate('JSON.stringify(window.onlineMock.snapshot())')
+        # The waiting room is a modal, so close it before using the header
+        # language menu, then reopen the same retained room and restore host
+        # readiness before exercising the translated rejection.
+        page.locator('#online-close').click()
+        wait_for("document.querySelector('#online-dialog').open === false")
         open_menu_item(page, '#menu-language-en')
         page.wait_for_function("document.documentElement.lang === 'en'")
-        if page.locator('#main-menu-toggle').get_attribute('aria-expanded') == 'true':
-            page.locator('#main-menu-toggle').click()
+        open_menu_item(page, '#menu-room')
+        wait_for("document.querySelector('#online-dialog').open && !document.querySelector('#online-ready').hidden && !document.querySelector('#online-ready').disabled")
+        page.locator('#online-ready').click()
+        wait_for("document.querySelector('#online-finalize').disabled === false")
+        error_state_before_locale = page.evaluate('JSON.stringify(window.onlineMock.snapshot())')
         page.evaluate('window.onlineMock.rejectNextFinalize()')
         page.locator('#online-finalize').click()
         wait_for("document.querySelector('#online-error').hidden === false")
@@ -1243,12 +1250,16 @@ with sync_playwright() as p:
             assert all(rect['left']>=measured['box']['left']-.5 and rect['right']<=measured['box']['right']+.5 for rect in measured['rects']), measured
             assert measured['documentWidth']<=width+1 and measured['dialog']['left']>=-1 and measured['dialog']['right']<=width+1, measured
             error_geometry.append({'viewport':[width,height],'rects':measured['rects']})
-        assert page.evaluate('JSON.stringify(window.onlineMock.snapshot())') == error_state_before_locale, 'error rendering or language selection changed the shared room state'
+        assert page.evaluate('JSON.stringify(window.onlineMock.snapshot())') == error_state_before_locale, 'the rejected finalize action changed the shared room state'
         assert page.evaluate("document.documentElement.lang === 'en'")
+        page.locator('#online-close').click()
+        wait_for("document.querySelector('#online-dialog').open === false")
         open_menu_item(page, '#menu-language-ja')
         page.wait_for_function("document.documentElement.lang === 'ja'")
-        if page.locator('#main-menu-toggle').get_attribute('aria-expanded') == 'true':
-            page.locator('#main-menu-toggle').click()
+        open_menu_item(page, '#menu-room')
+        wait_for("document.querySelector('#online-dialog').open && !document.querySelector('#online-ready').hidden && !document.querySelector('#online-ready').disabled")
+        page.locator('#online-ready').click()
+        wait_for("document.querySelector('#online-finalize').disabled === false")
         assert guest_page.evaluate("document.documentElement.lang === 'ja'")
         page.set_viewport_size({'width':390,'height':844})
         print(json.dumps({'browser':ENGINE,'locale':'en','scenario':'waiting-room-error-text-geometry',
