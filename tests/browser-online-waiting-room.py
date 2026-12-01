@@ -1883,8 +1883,18 @@ with sync_playwright() as p:
           for(const a of parts[i].rects) for(const b of parts[j].rects) if(overlaps(a,b)) collisions.push({first:parts[i],second:parts[j]});
         }
         const table=document.querySelector('#online-table'), match=document.querySelector('#online-match');
+        const matchRect=box(match);
+        const overflowNodes=[...match.querySelectorAll('*')].filter(node=>node.getClientRects().length).map(node=>{
+          const r=box(node),style=getComputedStyle(node);
+          return {tag:node.tagName.toLowerCase(),id:node.id,className:typeof node.className==='string'?node.className:'',
+            text:node.children.length?'':node.textContent.trim().slice(0,80),rect:r,
+            scrollWidth:node.scrollWidth,clientWidth:node.clientWidth,overflowX:style.overflowX,position:style.position};
+        }).filter(node=>node.rect.left < -1 || node.rect.right > innerWidth + 1 || node.scrollWidth > node.clientWidth + 2)
+          .sort((a,b)=>Math.max(b.rect.right-innerWidth,-b.rect.left,b.scrollWidth-b.clientWidth)-
+            Math.max(a.rect.right-innerWidth,-a.rect.left,a.scrollWidth-a.clientWidth)).slice(0,40);
         return {viewport:{width:innerWidth,height:innerHeight},documentWidth:document.documentElement.scrollWidth,
-          matchWidth:match.scrollWidth,matchClientWidth:match.clientWidth,table:box(table),center:box(document.querySelector('[data-online-center-info]')),
+          match:matchRect,matchWidth:match.scrollWidth,matchClientWidth:match.clientWidth,overflowNodes,
+          table:box(table),center:box(document.querySelector('[data-online-center-info]')),
           roundText:round.textContent.trim(),wallText:wall.innerText.trim(),nameStarts:rows.map(row=>row.nameStart),rows,
           buttons,collisions,collisionCount:collisions.length,
           textFits:rows.every(row=>row.cells.every(cell=>cell.textFits)&&row.partsSequential)&&buttons.every(button=>button.textFits),
