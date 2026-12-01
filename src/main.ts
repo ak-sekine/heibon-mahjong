@@ -327,6 +327,7 @@ document.querySelector('#player-hand')!.addEventListener('click', event => {
 });
 onLocaleChange(() => {
   refreshStaticHtml();
+  localDeclarationBubbles.refreshLanguage();
   controller.refreshLanguage();
   newGameDialog.refreshLanguage();
   refreshOpenReadOnlyRules();

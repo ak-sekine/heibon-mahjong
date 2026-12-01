@@ -55,7 +55,13 @@ export function calculateDeclarationBubblePoint(
   };
 }
 
-type ActiveBubble = { node: HTMLDivElement; river: HTMLElement; position: RiverPosition; timer: number };
+type ActiveBubble = {
+  node: HTMLDivElement;
+  river: HTMLElement;
+  position: RiverPosition;
+  kind: DeclarationKind;
+  timer: number;
+};
 
 /** A non-interactive overlay shared by the local and online tables. */
 export class DeclarationBubbleRenderer {
@@ -70,6 +76,10 @@ export class DeclarationBubbleRenderer {
   private readonly repositionAll = (): void => {
     for (const bubble of this.active.values()) this.position(bubble.node, bubble.river, bubble.position);
   };
+
+  refreshLanguage(): void {
+    for (const bubble of this.active.values()) bubble.node.textContent = declarationLabel(bubble.kind);
+  }
 
   private position(node: HTMLDivElement, river: HTMLElement, position: RiverPosition): void {
     const point = calculateDeclarationBubblePoint(
@@ -104,7 +114,7 @@ export class DeclarationBubbleRenderer {
     this.position(node, river, position);
 
     const timer = window.setTimeout(() => this.clear(seat), durationMs);
-    this.active.set(seat, { node, river, position, timer });
+    this.active.set(seat, { node, river, position, kind, timer });
   }
 
   clear(seat: number): void {

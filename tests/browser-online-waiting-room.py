@@ -2786,6 +2786,9 @@ with sync_playwright() as p:
     wait_for("document.documentElement.lang === 'en'")
     if page.locator('#main-menu-toggle').get_attribute('aria-expanded') == 'true':
       page.locator('#main-menu-toggle').click()
+    translated_bubbles = page.locator('#online-table .declaration-bubble').evaluate_all('''nodes =>
+      Object.fromEntries(nodes.map(node => [node.dataset.seat, node.textContent]))''')
+    assert translated_bubbles == {'0': 'Riichi', '2': 'Ron'}, translated_bubbles
     english_view_after_switch = page.evaluate('''() => JSON.stringify({status:window.onlineUiTest.onlineGameController.view.status,
       round:window.onlineUiTest.onlineGameController.view.round,points:window.onlineUiTest.onlineGameController.view.seats.map(seat=>seat.points),
       revision:window.onlineUiTest.onlineGameController.view.gameRevision})''')

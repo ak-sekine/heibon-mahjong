@@ -137,6 +137,7 @@ export class OnlineGameController {
     if (this.connectionNoticeKey) this.connectionNotice = t(this.connectionNoticeKey);
     if (this.actionNoticeKey) this.actionNotice = t(this.actionNoticeKey);
     if (this.roomNoticeData) this.roomNotice = this.localizedRoomNotice(this.roomNoticeData);
+    this.declarationBubbles.refreshLanguage();
     if (this.view) this.render();
   }
 

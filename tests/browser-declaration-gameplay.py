@@ -106,6 +106,12 @@ window.declarationGameplayTest = { controller, render, onlineGameController };
 
     assert_visible_bubble('local 320px', local_metrics, 'リーチ')
     page.screenshot(path=str(OUT / f'declaration-gameplay-local-320-{ENGINE}.png'))
+    page.evaluate("import('/heibon-mahjong/src/i18n/index.ts').then(({setLocale}) => setLocale('en'))")
+    page.wait_for_function("document.documentElement.lang === 'en'")
+    assert page.locator('#local-table .declaration-bubble').inner_text() == 'Riichi', 'an active local declaration bubble did not update to English'
+    page.evaluate("import('/heibon-mahjong/src/i18n/index.ts').then(({setLocale}) => setLocale('ja'))")
+    page.wait_for_function("document.documentElement.lang === 'ja'")
+    assert page.locator('#local-table .declaration-bubble').inner_text() == 'リーチ', 'an active local declaration bubble did not update to Japanese'
     page.wait_for_function('''() => {
       const show = window.declarationBubbleShows.find(event => event.mode === 'local');
       return show && performance.now() - show.at >= 1800 &&
