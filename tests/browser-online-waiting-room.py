@@ -1884,6 +1884,9 @@ with sync_playwright() as p:
         }
         const table=document.querySelector('#online-table'), match=document.querySelector('#online-match');
         const matchRect=box(match);
+        const declarationBubbles=[...table.querySelectorAll('.declaration-bubble')].map(node=>({
+          text:node.textContent.trim(),rect:box(node),offsetParent:node.offsetParent?.id||node.offsetParent?.className||null,
+          inlineLeft:node.style.left,inlineTop:node.style.top,offsetWidth:node.offsetWidth,offsetHeight:node.offsetHeight}));
         const overflowNodes=[...match.querySelectorAll('*')].filter(node=>node.getClientRects().length).map(node=>{
           const r=box(node),style=getComputedStyle(node);
           return {tag:node.tagName.toLowerCase(),id:node.id,className:typeof node.className==='string'?node.className:'',
@@ -1894,6 +1897,7 @@ with sync_playwright() as p:
             Math.max(a.rect.right-innerWidth,-a.rect.left,a.scrollWidth-a.clientWidth)).slice(0,40);
         return {viewport:{width:innerWidth,height:innerHeight},documentWidth:document.documentElement.scrollWidth,
           match:matchRect,matchWidth:match.scrollWidth,matchClientWidth:match.clientWidth,overflowNodes,
+          declarationBubbles,
           table:box(table),center:box(document.querySelector('[data-online-center-info]')),
           roundText:round.textContent.trim(),wallText:wall.innerText.trim(),nameStarts:rows.map(row=>row.nameStart),rows,
           buttons,collisions,collisionCount:collisions.length,
@@ -2812,9 +2816,28 @@ with sync_playwright() as p:
     english_table_reports = []
     for width, height in [(320,568),(375,567),(390,844),(1280,900)]:
       page.set_viewport_size({'width': width, 'height': height})
+      # Viewport changes update CSS geometry and dispatch resize asynchronously.
+      # Wait for the renderer's existing resize handler to place its active bubbles
+      # against the resized table before measuring the settled layout.
+      page.wait_for_function('''expectedWidth => {
+        const table=document.querySelector('#online-table');
+        const tableBox=table.getBoundingClientRect();
+        const bubbles=[...table.querySelectorAll('.declaration-bubble')];
+        return innerWidth===expectedWidth && bubbles.length===2 && bubbles.every(node=>{
+          const rect=node.getBoundingClientRect();
+          return rect.left>=tableBox.left+9.5 && rect.top>=tableBox.top+9.5 &&
+            rect.right<=tableBox.right-9.5 && rect.bottom<=tableBox.bottom-9.5;
+        });
+      }''', width, timeout=1000)
       measured = measure_english_online_text()
       assert measured['documentWidth'] <= width + 1, measured
       assert measured['table']['left'] >= -1 and measured['table']['right'] <= width + 1, measured
+      assert len(measured['declarationBubbles']) == 2 and all(
+        bubble['rect']['left'] >= measured['table']['left']+9.5 and
+        bubble['rect']['top'] >= measured['table']['top']+9.5 and
+        bubble['rect']['right'] <= measured['table']['right']-9.5 and
+        bubble['rect']['bottom'] <= measured['table']['bottom']-9.5
+        for bubble in measured['declarationBubbles']), measured
       assert len(measured['rows']) == 4 and max(measured['nameStarts'])-min(measured['nameStarts']) <= .5, measured
       assert measured['rows'][0]['name'] == english_long_name and measured['rows'][0]['nameEllipsis'], measured
       assert all(row['partsSequential'] and all(cell['textFits'] for cell in row['cells']) for row in measured['rows']), measured
