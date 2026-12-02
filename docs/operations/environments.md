@@ -1,5 +1,7 @@
 # 本番・開発の独立公開運用
 
+設定の再確認用の索引は[GitHub・Cloudflare設定索引](infrastructure-settings.md)です。設定値の現行実測・過去確認・ソース上の期待・未確認を区別し、公開直前に必要な差分だけ再確認します。
+
 本手順はIssue #69の独立公開方式を説明する。移行中は実際に有効なworkflow refと独立基準の初期化状況を確認し、候補コードの存在だけで本番切替済みと扱わない。従来の一体公開と移行の履歴は[Issue #47の切替手順](issue-47-cutover.md)および[検証記録](../verification/issue-47-environments.md)に残す。
 
 | 対象 | 本番 | 開発 |
