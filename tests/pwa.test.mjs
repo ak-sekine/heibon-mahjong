@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { buildPwa, DEV_PWA_BASE, DEV_ROOT_PWA_BASE, makeIcon, PWA_BASE, serviceWorkerSource } from '../scripts/build-pwa.mjs';
+import { LEGACY_DEVELOPMENT_CACHE_PREFIX, LEGACY_DEVELOPMENT_SCOPE, removeLegacyDevelopmentScope } from '../scripts/legacy-dev-scope-migration.mjs';
 
 test('manifest is scoped to GitHub Pages and has all Android icon purposes', () => {
   const manifest = JSON.parse(readFileSync(new URL('../public/manifest.webmanifest', import.meta.url), 'utf8'));
@@ -150,4 +151,23 @@ test('development root-base candidate is isolated from production and legacy /de
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+test('legacy /dev/ migration fixture removes only its exact same-origin scope and cache prefix', async () => {
+  const origin = 'https://dev-pages.example.invalid';
+  const removed = [], deleted = [];
+  const registration = (scope, script) => ({ scope, active: { scriptURL: script }, unregister: async () => removed.push(scope) });
+  const registrations = [
+    registration(`${origin}${LEGACY_DEVELOPMENT_SCOPE}`, `${origin}${LEGACY_DEVELOPMENT_SCOPE}sw.js`),
+    registration(`${origin}${PWA_BASE}`, `${origin}${PWA_BASE}sw.js`),
+    registration(`${origin}${LEGACY_DEVELOPMENT_SCOPE}`, `${origin}/other/sw.js`),
+    registration(`https://other.example.invalid${LEGACY_DEVELOPMENT_SCOPE}`, `https://other.example.invalid${LEGACY_DEVELOPMENT_SCOPE}sw.js`),
+  ];
+  const cacheStorage = { keys: async () => [
+    `${LEGACY_DEVELOPMENT_CACHE_PREFIX}old`, 'heibon-mahjong-shell-production',
+    'heibon-mahjong-dev-shell-lookalike-but-not-prefix', 'unrelated',
+  ], delete: async name => { deleted.push(name); return true; } };
+  await removeLegacyDevelopmentScope({ registrations: { getRegistrations: async () => registrations }, cacheStorage, location: { origin } });
+  assert.deepEqual(removed, [`${origin}${LEGACY_DEVELOPMENT_SCOPE}`]);
+  assert.deepEqual(deleted, [`${LEGACY_DEVELOPMENT_CACHE_PREFIX}old`, 'heibon-mahjong-dev-shell-lookalike-but-not-prefix']);
 });
