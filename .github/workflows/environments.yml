@@ -420,10 +420,15 @@ jobs:
           PROJECT_JSON="$(cat "$RUNNER_TEMP/project.json")" node --input-type=module -e "import {validateDevelopmentPagesProject as v} from './.github/scripts/validate-development-pages-project.mjs'; const p=v(JSON.parse(process.env.PROJECT_JSON)); console.log(p.branch)"
           test -s "$RUNNER_TEMP/root-pwa/source-sha.txt"; test "$(cat "$RUNNER_TEMP/root-pwa/source-sha.txt")" = "$GITHUB_SHA"
           test -s "$RUNNER_TEMP/root-pwa/development-worker-url.txt"; test "$(cat "$RUNNER_TEMP/root-pwa/development-worker-url.txt")" = "$WORKER"
-          js="$(find "$RUNNER_TEMP/root-pwa/assets" -maxdepth 1 -type f -name '*.js' -print -quit)"
-          test -n "$js"
-          grep -F -q "$WORKER" "$js"
-          ! grep -R -F -q 'validation.workers.dev' "$RUNNER_TEMP/root-pwa"
+          node --input-type=module - "$RUNNER_TEMP/root-pwa" "$WORKER" <<'NODE'
+          import { readFileSync, readdirSync } from 'node:fs';
+          import { join } from 'node:path';
+          import { validateDevelopmentJavascript } from './.github/scripts/validate-development-pages-audit.mjs';
+          const [root, worker] = process.argv.slice(2);
+          const index = readFileSync(join(root, 'index.html'), 'utf8');
+          const files = new Map(readdirSync(join(root, 'assets')).filter(n => n.endsWith('.js')).map(n => [`/assets/${n}`, readFileSync(join(root, 'assets', n), 'utf8')]));
+          validateDevelopmentJavascript(index, files, worker);
+          NODE
       - name: Publish only the validated Direct Upload project
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEVELOPMENT_PAGES_API_TOKEN }}
@@ -436,9 +441,14 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/live"
-          for file in source-sha.txt index.html manifest.webmanifest sw.js; do curl --fail --silent --show-error --max-time 20 "https://heibon-mahjong-dev.pages.dev/$file" -o "$RUNNER_TEMP/live/$file"; done
-          cmp "$RUNNER_TEMP/root-pwa/source-sha.txt" "$RUNNER_TEMP/live/source-sha.txt"
-          for file in index.html manifest.webmanifest sw.js; do cmp "$RUNNER_TEMP/root-pwa/$file" "$RUNNER_TEMP/live/$file"; done
+          test "$(cat "$RUNNER_TEMP/root-pwa/source-sha.txt")" = "$GITHUB_SHA"
+          while IFS= read -r -d '' path; do
+            rel="${path#"$RUNNER_TEMP/root-pwa/"}"
+            url="$(node --input-type=module -e "import {publicPathForAsset as p} from './.github/scripts/validate-development-pages-audit.mjs'; process.stdout.write(p(process.argv[1]))" "$rel")"
+            mkdir -p "$RUNNER_TEMP/live/$(dirname "$rel")"
+            curl --fail --silent --show-error --max-time 20 "https://heibon-mahjong-dev.pages.dev$url" -o "$RUNNER_TEMP/live/$rel"
+            cmp "$path" "$RUNNER_TEMP/live/$rel"
+          done < <(find "$RUNNER_TEMP/root-pwa" -type f ! -name source-sha.txt -print0)
   publish:
     if: >-
       ${{ !cancelled() && github.event_name == 'workflow_dispatch'

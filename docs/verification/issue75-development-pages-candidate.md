@@ -9,6 +9,6 @@ The candidate artifact is built once by `build:dev:root`, carries the source SHA
 - Development URL CPU game, reload recovery to the same table, and discard: reported OK by the owner on 2026-12-04 JST.
 - Home-screen launch followed by airplane mode and Wi-Fi off, then offline CPU game: reported OK by the owner on 2026-12-04 JST.
 - Device and iOS versions: not reported.
-- Development Worker publication and version evidence: supplied separately by the owner; this candidate does not re-publish or query it.
+- Development Worker publication evidence: [run 47143148124](https://github.com/ak-sekine/heibon-mahjong/actions/runs/47143148124), version `be9966fe-9574-4a4a-8a78-632843ee47d1` (GitHub-verified). Development Pages manual ZIP `085193b6`, iPhone Safari checks, and Chrome resume/打牌 evidence remain owner/Dot evidence respectively; they are not conflated with this candidate's CI.
 
 These reports are owner-provided real-device evidence and remain distinct from GitHub Actions Chromium/WebKit checks. Actual Cloudflare Pages API/project state and a new Pages publication are not verified by this candidate work.

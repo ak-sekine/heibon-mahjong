@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { hasRequiredIssueJobs } from '../.github/scripts/check-issue-publication-ci.mjs';
 import { validateDevelopmentPagesProject } from '../.github/scripts/validate-development-pages-project.mjs';
+import { publicPathForAsset, validateDevelopmentJavascript } from '../.github/scripts/validate-development-pages-audit.mjs';
 import { publicationMode } from '../.github/scripts/validate-publication-mode.mjs';
 import { classifyChanges } from '../.github/scripts/classify-changes.mjs';
 const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
@@ -77,6 +78,19 @@ test('production and development configs bind their own DO namespace, with no ex
 test('development Pages project validation is fixed, Direct Upload only, and fail-closed', () => {
   assert.deepEqual(validateDevelopmentPagesProject({ success: true, result: { name: 'heibon-mahjong-dev', subdomain: 'heibon-mahjong-dev.pages.dev', production_branch: 'main' } }), { name: 'heibon-mahjong-dev', subdomain: 'heibon-mahjong-dev.pages.dev', branch: 'main' });
   for (const bad of [{ success: false }, { success: true, result: { name: 'other', subdomain: 'heibon-mahjong-dev.pages.dev', production_branch: 'main' } }, { success: true, result: { name: 'heibon-mahjong-dev', subdomain: 'evil.pages.dev', production_branch: 'main' } }, { success: true, result: { name: 'heibon-mahjong-dev', subdomain: 'heibon-mahjong-dev.pages.dev', production_branch: '' } }, { success: true, result: { name: 'heibon-mahjong-dev', subdomain: 'heibon-mahjong-dev.pages.dev', production_branch: 'main', source: {} } }]) assert.throws(() => validateDevelopmentPagesProject(bad));
+});
+
+test('development Pages audit follows public URL mapping and the index-referenced JS', () => {
+  assert.equal(publicPathForAsset('index.html'), '/');
+  assert.equal(publicPathForAsset('room.html'), '/room');
+  assert.equal(publicPathForAsset('assets/main.js'), '/assets/main.js');
+  assert.throws(() => publicPathForAsset('../secret.js'));
+  const files = new Map([
+    ['/assets/other.js', 'validation.workers.dev'],
+    ['/assets/main.js', 'https://heibon-mahjong-online-dev.ak-sekine.workers.dev'],
+  ]);
+  assert.deepEqual(validateDevelopmentJavascript('<script src="/assets/main.js"></script>', files, 'https://heibon-mahjong-online-dev.ak-sekine.workers.dev'), ['/assets/main.js']);
+  assert.throws(() => validateDevelopmentJavascript('<script src="/assets/other.js"></script>', files, 'https://heibon-mahjong-online-dev.ak-sekine.workers.dev'));
 });
 test('publication mode accepts unset, false, and true, rejects other values, and logs no raw value', () => {
   const workflow = read('.github/workflows/environments.yml');
@@ -244,8 +258,19 @@ test('development Pages candidate is explicit, same-run artifact bound, and isol
   assert.doesNotMatch(publisher, /development-pages-only:/);
   assert.doesNotMatch(caller, /deployment: false/);
   assert.match(caller, /sha256sum \"\$RUNNER_TEMP\/root-pwa\.zip\"/);
-  assert.match(caller, /find \"\$RUNNER_TEMP\/root-pwa\/assets\"/);
+  assert.match(caller, /find \"\$RUNNER_TEMP\/root-pwa\" -type f/);
   assert.match(caller, /Verify fixed URL source SHA and core bytes/);
+});
+
+test('development Pages publication job only runs for its exact successful dispatch', () => {
+  const workflow = read('.github/workflows/environments.yml');
+  const condition = jobCondition(workflow, 'development-pages-publish');
+  const base = { branch: 'issue/75-development-ui-isolation', publicationTarget: 'development-pages', developmentPagesSha: 'sha', results: {}, event: 'workflow_dispatch' };
+  const context = opts => ({ ...workflowContext({ ...base, ...opts }), github: { ...workflowContext({ ...base, ...opts }).github, sha: opts.sha ?? 'sha' }, inputs: { ...workflowContext({ ...base, ...opts }).inputs, development_pages_sha: opts.developmentPagesSha ?? 'sha' } });
+  assert.equal(evaluateJobCondition(condition, context({ sha: 'sha' }), []), true);
+  for (const opts of [{ event: 'push' }, { branch: 'main' }, { sha: 'other' }, { results: { verify: 'failure' } }, { publicationTarget: 'pages' }]) {
+    assert.equal(evaluateJobCondition(condition, context(opts), []), false);
+  }
 });
 
 test('worker-only caller requires every same-run CI gate and never enables production reuse', () => {
