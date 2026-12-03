@@ -18,6 +18,9 @@ from playwright.sync_api import TimeoutError as PlaywrightTimeoutError, sync_pla
 BASE_PATH = os.environ.get('HEIBON_PWA_BASE_PATH', '/heibon-mahjong/')
 DIST = Path(os.environ.get('HEIBON_PWA_DIST', 'dist')).resolve()
 EXPECTED_API_URL = os.environ.get('HEIBON_EXPECTED_API_URL')
+EXPECTED_CACHE_PREFIX = os.environ.get('HEIBON_PWA_CACHE_PREFIX', 'heibon-mahjong-shell-')
+EXPECTED_WORKER_SUFFIX = os.environ.get('HEIBON_PWA_WORKER_SUFFIX', '/heibon-mahjong/sw.js')
+LOCALE_STORAGE_KEY = os.environ.get('HEIBON_PWA_LOCALE_KEY', 'heibon-mahjong.locale')
 if EXPECTED_API_URL:
     bundles = b''.join(path.read_bytes() for path in sorted((DIST / 'assets').glob('*.js')))
     assert EXPECTED_API_URL.encode() in bundles, 'expected Worker URL is absent from the built JavaScript'
@@ -249,11 +252,9 @@ with tempfile.TemporaryDirectory(prefix='heibon-pwa-browser-') as tmp:
         assert all(item['status'] == 200 and item['type'].startswith('image/png') and
                    item['signature'] == [137, 80, 78, 71, 13, 10, 26, 10] for item in icon_results), icon_results
         assert icon_results[0]['width'] == 192 and icon_results[-1]['width'] == 180
-        expected_cache_prefix = os.environ.get('HEIBON_PWA_CACHE_PREFIX', 'heibon-mahjong-shell-')
-        expected_worker_suffix = os.environ.get('HEIBON_PWA_WORKER_SUFFIX', '/heibon-mahjong/sw.js')
-        assert page.evaluate("suffix => navigator.serviceWorker.controller.scriptURL.endsWith(suffix)", expected_worker_suffix)
+        assert page.evaluate("suffix => navigator.serviceWorker.controller.scriptURL === new URL(suffix, location.origin).href", EXPECTED_WORKER_SUFFIX)
         cache_names = page.evaluate('caches.keys()')
-        app_caches = [name for name in cache_names if name.startswith(expected_cache_prefix)]
+        app_caches = [name for name in cache_names if name.startswith(EXPECTED_CACHE_PREFIX)]
         assert len(app_caches) == 1, cache_names
         old_cache_name = app_caches[0]
         cached_urls = page.evaluate("""async name => (await (await caches.open(name)).keys()).map(request => new URL(request.url).pathname)""", old_cache_name)
@@ -495,8 +496,8 @@ with tempfile.TemporaryDirectory(prefix='heibon-pwa-browser-') as tmp:
 
         page.locator('#pwa-update-notice button').click()
         page.wait_for_function("document.querySelector('main')?.dataset.pwaVersion === 'v2'", timeout=20000)
-        page.wait_for_function("navigator.serviceWorker.controller?.scriptURL.endsWith('/heibon-mahjong/sw.js')")
-        page.wait_for_function("name => caches.keys().then(keys => keys.filter(key => key.startsWith('heibon-mahjong-shell-')).length === 1 && keys.includes(name))", arg=new_cache_name)
+        page.wait_for_function("suffix => navigator.serviceWorker.controller?.scriptURL === new URL(suffix, location.origin).href", arg=EXPECTED_WORKER_SUFFIX)
+        page.wait_for_function("({prefix, name}) => caches.keys().then(keys => keys.filter(key => key.startsWith(prefix)).length === 1 && keys.includes(name))", arg={'prefix': EXPECTED_CACHE_PREFIX, 'name': new_cache_name})
         assert page.locator('#app-idle').is_visible()
         assert page.evaluate('navigator.onLine') is True
 
@@ -505,7 +506,7 @@ with tempfile.TemporaryDirectory(prefix='heibon-pwa-browser-') as tmp:
         page.locator('#main-menu-toggle').click()
         page.locator('#menu-language-en').click()
         page.wait_for_function("document.documentElement.lang === 'en'")
-        assert page.evaluate("localStorage.getItem('heibon-mahjong.locale')") == 'en'
+        assert page.evaluate("key => localStorage.getItem(key)", LOCALE_STORAGE_KEY) == 'en'
         context.set_offline(True)
         page.reload(wait_until='domcontentloaded')
         page.locator('#app-idle').wait_for(state='visible')
