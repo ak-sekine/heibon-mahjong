@@ -16,9 +16,18 @@ export function scriptAssetsFromIndex(html) {
 
 export function validateDevelopmentJavascript(indexHtml, files, workerUrl) {
   const scripts = scriptAssetsFromIndex(indexHtml);
+  for (const path of scripts) assert.ok(files.has(path), `missing referenced JavaScript: ${path}`);
   const body = scripts.map(path => files.get(path)).join('\n');
   assert.ok(body.includes(workerUrl), 'referenced JavaScript must contain the development Worker URL');
   assert.ok(!body.includes('validation.workers.dev'));
   assert.ok(!body.includes('heibon-mahjong-online.ak-sekine.workers.dev'));
   return scripts;
+}
+
+export function validateRootPwa(files) {
+  const manifest = JSON.parse(files.get('manifest.webmanifest'));
+  assert.equal(manifest.id, '/');
+  assert.equal(manifest.scope, '/');
+  assert.equal(manifest.start_url, '/');
+  assert.match(files.get('sw.js'), /heibon-mahjong-dev-shell-[a-z0-9-]+/);
 }

@@ -423,11 +423,12 @@ jobs:
           node --input-type=module - "$RUNNER_TEMP/root-pwa" "$WORKER" <<'NODE'
           import { readFileSync, readdirSync } from 'node:fs';
           import { join } from 'node:path';
-          import { validateDevelopmentJavascript } from './.github/scripts/validate-development-pages-audit.mjs';
+          import { validateDevelopmentJavascript, validateRootPwa } from './.github/scripts/validate-development-pages-audit.mjs';
           const [root, worker] = process.argv.slice(2);
           const index = readFileSync(join(root, 'index.html'), 'utf8');
           const files = new Map(readdirSync(join(root, 'assets')).filter(n => n.endsWith('.js')).map(n => [`/assets/${n}`, readFileSync(join(root, 'assets', n), 'utf8')]));
           validateDevelopmentJavascript(index, files, worker);
+          validateRootPwa(new Map(['manifest.webmanifest', 'sw.js'].map(n => [n, readFileSync(join(root, n), 'utf8')] ).map(([n, v]) => [n, v])));
           NODE
       - name: Publish only the validated Direct Upload project
         env:
@@ -448,7 +449,7 @@ jobs:
             mkdir -p "$RUNNER_TEMP/live/$(dirname "$rel")"
             curl --fail --silent --show-error --max-time 20 "https://heibon-mahjong-dev.pages.dev$url" -o "$RUNNER_TEMP/live/$rel"
             cmp "$path" "$RUNNER_TEMP/live/$rel"
-          done < <(find "$RUNNER_TEMP/root-pwa" -type f ! -name source-sha.txt -print0)
+          done < <(find "$RUNNER_TEMP/root-pwa" -type f -print0)
   publish:
     if: >-
       ${{ !cancelled() && github.event_name == 'workflow_dispatch'
