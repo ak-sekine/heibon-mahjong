@@ -249,6 +249,7 @@ jobs:
           HEIBON_PWA_DIST: dist-dev-root
           HEIBON_PWA_CACHE_PREFIX: heibon-mahjong-dev-shell-
           HEIBON_PWA_WORKER_SUFFIX: /sw.js
+          HEIBON_PWA_LOCALE_KEY: heibon-mahjong-dev:heibon-mahjong.locale
           HEIBON_EXPECTED_API_URL: ${{ vars.DEVELOPMENT_WORKER_URL || 'https://heibon-mahjong-online-dev.validation.workers.dev' }}
         run: python tests/browser-pwa.py
   local-online:
