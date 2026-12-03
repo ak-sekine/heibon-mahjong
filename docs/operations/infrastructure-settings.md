@@ -14,7 +14,7 @@
 
 | 項目 | 確認結果 | 確認日・方法 | 確度と根拠 |
 | --- | --- | --- | --- |
-| `worker-development` の許可ref | `issue/*` | 2026-11-23、GitHub API確認 | 過去確認。[#64記録](../verification/issue64-github-flow-migration.md#ciの照合方法) |
+| `worker-development` の許可ref | `issue/*` | 2026-11-23、GitHub API確認 | 過去確認。[#64記録](../verification/issue64-github-flow-migration.md#2026-11-23-停止後の運用と全件分類) |
 | `github-pages` の許可ref | `main` と `issue/*` | 2026-11-23、GitHub API確認 | 過去確認。[#64記録](../verification/issue64-github-flow-migration.md#2026-11-23-停止後の運用と全件分類) |
 | `worker-production` の許可ref | `main` | 2026-11-23、GitHub API確認 | 過去確認。同上 |
 | Rulesets / classic Branch protection | 設定なし | 2026-12-03 JST、所有者提供画面 | 現行実測。ただし画面確認の範囲のみ。 |
@@ -22,7 +22,7 @@
 
 設定名の公開ソース上の用途は次のとおりです。`PRODUCTION_WORKER_URL` と `DEVELOPMENT_WORKER_URL` はビルド、検証、公開先の照合先、`CLOUDFLARE_ACCOUNT_ID` はWrangler/API対象のアカウント識別子、`DUAL_PAGES_ENABLED` は独立公開経路の切替です。参照箇所は [environments workflow](../../.github/workflows/environments.yml)、[publish workflow](../../.github/workflows/publish-environments.yml)、[設定検証](../../.github/scripts/validate-publication-settings.mjs) です。
 
-公開ソースに現れるSecret名は、`CLOUDFLARE_PRODUCTION_API_TOKEN`（本番Worker公開）、`CLOUDFLARE_DEVELOPMENT_API_TOKEN`（開発Worker公開）、旧一体経路の `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` です。値、権限範囲、実際の登録先は未記録・未確認です。Secretが存在することや、トークンが必要最小限の範囲であることをこの索引から推測しません。
+公開ソースに現れるSecret名は、`CLOUDFLARE_PRODUCTION_API_TOKEN`（本番Worker公開）、`CLOUDFLARE_DEVELOPMENT_API_TOKEN`（開発Worker公開）、旧一体経路の `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` です。前二者についてソースが想定するEnvironmentはそれぞれ `worker-production` / `worker-development` ですが、これは実登録の証明ではありません。旧名は歴史資料上の経路です。値、権限範囲、実際の登録先は未記録・未確認です。Secretが存在することや、トークンが必要最小限の範囲であることをこの索引から推測しません。
 
 ## Actions・Pages 運用
 
@@ -38,11 +38,15 @@
 | 本番Worker | `heibon-mahjong-online`、`wrangler.jsonc`、`RoomDurableObject` / `RateLimitDurableObject` | ソース上の期待。現行稼働version、traffic、アカウント、token範囲は未確認 |
 | 開発Worker | `heibon-mahjong-online-dev`、`wrangler.development.jsonc`、本番と別のDO binding/保存領域 | ソース上の期待。現行稼働version、traffic、アカウント、token範囲は未確認 |
 | Durable Objects | 両Workerに `ROOMS` と `RATE_LIMITER`、migration `v1`/`v2` | ソース上の期待。実namespace IDは秘密・識別情報として記録しない |
-| Pages | 本番 `/`、開発 `/dev/`。Worker・DO・保存キー・PWAを分離 | 設計上の期待。Pagesの現行Source・deployment・配信状態は未確認 |
+| Cloudflare Pages | 新しい開発Cloudflare Pages | 未作成を断定せず、実設定未確認・計画段階 |
 | 権限・監査 | GitHub ActionsのEnvironmentとSecret、Cloudflare API、GitHub Deployment記録、Worker observability | 所在はソース上で確認。Cloudflare側の実権限、監査保持・縮小状況は未確認 |
 | 復旧 | Pages専用resume/reconcile、Workerは独立DeploymentとCloudflare versionを照合 | 手順・設計は記録済み。実障害からの復旧可否は未確認 |
 
 Cloudflareの管理画面上の新しい開発Pages、トークンの正確な範囲、監査保持の縮小は未決です。これらを既成事実や承認済み変更として扱いません。Cloudflareの本番/開発Worker、DO、Pages、権限、復旧・監査の詳細は [Issue #47の復旧計画](issue-47-pages-recovery.md)、[#47切替手順](issue-47-cutover.md)、[Wrangler本番設定](../../wrangler.jsonc)、[Wrangler開発設定](../../wrangler.development.jsonc) を参照してください。
+
+## 現行のGitHub Pages
+
+現行の共有配信はCloudflare PagesではなくGitHub Pagesです。本番URLは `https://ak-sekine.github.io/heibon-mahjong/`、開発URLは `https://ak-sekine.github.io/heibon-mahjong/dev/` です。PagesのEnvironmentは `github-pages` で、本番・開発の共有配信、Artifact、deploymentの扱いは [現行環境運用](environments.md) と [deploy workflow](../../.github/workflows/deploy.yml) に従います。URL、ホスト、現行Sourceの実測は必要な公開前に再確認します。
 
 ## 公開前の短い確認
 
