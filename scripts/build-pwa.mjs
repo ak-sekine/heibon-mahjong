@@ -9,6 +9,7 @@ import { deflateSync } from 'node:zlib';
 export const PWA_BASE = '/heibon-mahjong/';
 const CACHE_PREFIX = 'heibon-mahjong-shell-';
 export const DEV_PWA_BASE = '/heibon-mahjong/dev/';
+export const DEV_ROOT_PWA_BASE = '/';
 // Outside the legacy production prefix: old installed workers cannot delete this cache.
 export const DEV_CACHE_PREFIX = 'heibon-mahjong-dev-shell-';
 
@@ -90,8 +91,8 @@ function filesUnder(folder, prefix = '') {
 }
 
 /** Service Worker handles only this site's immutable build assets and its app shell. */
-export function serviceWorkerSource(cacheName, urls, environment = 'production') {
-  const root = environment === 'development' ? DEV_PWA_BASE : PWA_BASE;
+export function serviceWorkerSource(cacheName, urls, environment = 'production', base = undefined) {
+  const root = base ?? (environment === 'development' ? DEV_PWA_BASE : PWA_BASE);
   const prefix = environment === 'development' ? DEV_CACHE_PREFIX : CACHE_PREFIX;
   return [
     "'use strict';",
@@ -154,9 +155,9 @@ export function serviceWorkerSource(cacheName, urls, environment = 'production')
   ].join('\n');
 }
 
-export function buildPwa(distDir, environment = 'production') {
+export function buildPwa(distDir, environment = 'production', options = {}) {
   if (!['production', 'development'].includes(environment)) throw new Error('Unknown PWA environment');
-  const root = environment === 'development' ? DEV_PWA_BASE : PWA_BASE;
+  const root = options.base ?? (environment === 'development' ? DEV_PWA_BASE : PWA_BASE);
   const prefix = environment === 'development' ? DEV_CACHE_PREFIX : CACHE_PREFIX;
   for (const name of ['index.html', 'manifest.webmanifest']) {
     if (!existsSync(path.join(distDir, name))) throw new Error('Missing build asset: ' + name);
@@ -196,12 +197,14 @@ export function buildPwa(distDir, environment = 'production') {
   }
   const cacheName = prefix + digest.digest('hex').slice(0, 20);
   const urls = [root, ...paths.map(name => root + name)];
-  writeFileSync(path.join(distDir, 'sw.js'), serviceWorkerSource(cacheName, urls, environment), 'utf8');
+  writeFileSync(path.join(distDir, 'sw.js'), serviceWorkerSource(cacheName, urls, environment, root), 'utf8');
   return { cacheName, urls };
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  const environment = process.argv[2] ?? 'production';
-  const result = buildPwa(path.resolve(environment === 'development' ? 'dist-dev' : 'dist'), environment);
+  const requested = process.argv[2] ?? 'production';
+  const rootBuild = requested === 'development-root';
+  const environment = rootBuild ? 'development' : requested;
+  const result = buildPwa(path.resolve(environment === 'development' ? (rootBuild ? 'dist-dev-root' : 'dist-dev') : 'dist'), environment, rootBuild ? { base: DEV_ROOT_PWA_BASE } : {});
   process.stdout.write('PWA shell: ' + result.cacheName + ', precached URLs: ' + result.urls.length + '\n');
 }

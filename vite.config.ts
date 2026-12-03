@@ -16,6 +16,7 @@ export default defineConfig(({ mode }) => {
   const buildInfo = { gitSha, buildTimeUtc, appVersion, mode, schemaVersion: 2, buildId: `${gitSha}@${buildTimeUtc}` };
   const isItchBuild = mode === 'itch';
   const isDevelopmentPages = mode === 'development-pages';
+  const isDevelopmentRootBuild = isDevelopmentPages && process.env.VITE_DEVELOPMENT_PAGES_ROOT_BASE === 'true';
   if (isDevelopmentPages) {
     const api = process.env.VITE_ONLINE_API_URL;
     if (!api || !/^https:\/\/heibon-mahjong-online-dev\.[a-z0-9-]+\.workers\.dev$/.test(api)) {
@@ -34,7 +35,7 @@ export default defineConfig(({ mode }) => {
     ? { main: 'index.html' }
     : { main: 'index.html', kanTest: 'kan-test.html', test: 'test.html', callTest: 'call-test.html' };
   return {
-    base: isItchBuild ? './' : isDevelopmentPages ? '/heibon-mahjong/dev/' : '/heibon-mahjong/',
+    base: isItchBuild ? './' : isDevelopmentPages ? (isDevelopmentRootBuild ? '/' : '/heibon-mahjong/dev/') : '/heibon-mahjong/',
     plugins: [{
       name: 'development-pages-identity',
       transformIndexHtml: (html, context) => {

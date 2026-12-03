@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { buildPwa, makeIcon, PWA_BASE, serviceWorkerSource } from '../scripts/build-pwa.mjs';
+import { buildPwa, DEV_PWA_BASE, DEV_ROOT_PWA_BASE, makeIcon, PWA_BASE, serviceWorkerSource } from '../scripts/build-pwa.mjs';
 
 test('manifest is scoped to GitHub Pages and has all Android icon purposes', () => {
   const manifest = JSON.parse(readFileSync(new URL('../public/manifest.webmanifest', import.meta.url), 'utf8'));
@@ -126,4 +126,28 @@ test('generated Service Worker ignores unrelated requests', () => {
   assert.match(source, /url\.pathname\.startsWith\(ROOT\)/);
   assert.match(source, /if \(!PATHS\.has\(url\.pathname\)\) return/);
   assert.match(source, /return await cache\.match\(ROOT\) \|\| Response\.error\(\)/);
+});
+
+test('development root-base candidate is isolated from production and legacy /dev/', () => {
+  const tmp = mkdtempSync(path.join(os.tmpdir(), 'heibon-pwa-dev-root-'));
+  try {
+    mkdirSync(path.join(tmp, 'assets'));
+    writeFileSync(path.join(tmp, 'index.html'), '<!doctype html><title>dev</title>');
+    writeFileSync(path.join(tmp, 'manifest.webmanifest'), readFileSync(new URL('../public/manifest.webmanifest', import.meta.url)));
+    writeFileSync(path.join(tmp, 'assets', 'app.js'), 'console.log(1)');
+    writeFileSync(path.join(tmp, 'assets', 'app.css'), 'body{}');
+    const result = buildPwa(tmp, 'development', { base: DEV_ROOT_PWA_BASE });
+    const manifest = JSON.parse(readFileSync(path.join(tmp, 'manifest.webmanifest'), 'utf8'));
+    const worker = readFileSync(path.join(tmp, 'sw.js'), 'utf8');
+    assert.equal(manifest.id, DEV_ROOT_PWA_BASE);
+    assert.equal(manifest.start_url, DEV_ROOT_PWA_BASE);
+    assert.equal(manifest.scope, DEV_ROOT_PWA_BASE);
+    assert.equal(manifest.name, 'Heibon Mahjong DEV');
+    assert(result.urls.every(url => url.startsWith(DEV_ROOT_PWA_BASE)));
+    assert.match(worker, /heibon-mahjong-dev-shell-/);
+    assert.doesNotMatch(worker, new RegExp(DEV_PWA_BASE.replaceAll('/', '\\/')));
+    assert.doesNotMatch(worker, /workers\.dev|api\/rooms/);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
 });
