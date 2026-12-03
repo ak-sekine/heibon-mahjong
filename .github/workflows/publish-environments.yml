@@ -2,9 +2,6 @@ name: Publish verified environment snapshots
 on:
   workflow_call:
     inputs:
-      publish:
-        type: boolean
-        default: false
       worker_first_publication:
         type: boolean
         default: false
@@ -26,12 +23,6 @@ on:
       verified_artifact_digest:
         type: string
         default: ''
-      verified_development_root_artifact_id:
-        type: string
-        default: ''
-      verified_development_root_artifact_digest:
-        type: string
-        default: ''
       publication_target:
         type: string
         default: auto
@@ -43,8 +34,6 @@ on:
         required: true
       CLOUDFLARE_DEVELOPMENT_API_TOKEN:
         required: true
-      CLOUDFLARE_DEVELOPMENT_PAGES_API_TOKEN:
-        required: false
 permissions:
   contents: read
 # Hold this lock across the Worker and Pages jobs, including pending finalization.
@@ -52,88 +41,6 @@ concurrency:
   group: pages-publication
   cancel-in-progress: false
 jobs:
-  development-pages-only:
-    if: ${{ !cancelled() && inputs.publication_target == 'development-pages' && inputs.publish == true }}
-    runs-on: ubuntu-latest
-    environment:
-      name: pages-development
-      url: https://heibon-mahjong-dev.pages.dev/
-      deployment: false
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-          cache: npm
-      - run: npm ci
-      - name: Require the dedicated development Pages credential and same-run artifact
-        env:
-          TOKEN: ${{ secrets.CLOUDFLARE_DEVELOPMENT_PAGES_API_TOKEN }}
-          ARTIFACT_ID: ${{ inputs.verified_development_root_artifact_id }}
-          ARTIFACT_DIGEST: ${{ inputs.verified_development_root_artifact_digest }}
-          SHA: ${{ github.sha }}
-          DEVELOPMENT_WORKER_URL: ${{ vars.DEVELOPMENT_WORKER_URL }}
-        run: |
-          set -euo pipefail
-          test -n "$TOKEN"
-          [[ "$ARTIFACT_ID" =~ ^[0-9]+$ ]]
-          [[ "$ARTIFACT_DIGEST" =~ ^(sha256:)?[a-f0-9]{64}$ ]]
-          test "$GITHUB_REF" = refs/heads/issue/75-development-ui-isolation
-          test "$SHA" = "${{ github.sha }}"
-      - name: Verify the artifact digest from this run
-        env:
-          GH_TOKEN: ${{ github.token }}
-          ARTIFACT_ID: ${{ inputs.verified_development_root_artifact_id }}
-          EXPECTED_DIGEST: ${{ inputs.verified_development_root_artifact_digest }}
-        run: |
-          set -euo pipefail
-          actual="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID" --jq .digest)"
-          expected="sha256:${EXPECTED_DIGEST#sha256:}"
-          test "$actual" = "$expected"
-      - name: Verify the Direct Upload project and production branch
-        id: project
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEVELOPMENT_PAGES_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          set -euo pipefail
-          curl --fail-with-body --silent --show-error \
-            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/heibon-mahjong-dev" > "$RUNNER_TEMP/pages-project.json"
-          PROJECT_JSON="$(cat "$RUNNER_TEMP/pages-project.json")" node .github/scripts/validate-development-pages-project.mjs
-          branch="$(PROJECT_JSON="$(cat "$RUNNER_TEMP/pages-project.json")" node --input-type=module -e "import { validateDevelopmentPagesProject as v } from './.github/scripts/validate-development-pages-project.mjs'; process.stdout.write(v(JSON.parse(process.env.PROJECT_JSON)).branch)")"
-          printf 'branch=%s\n' "$branch" >> "$GITHUB_OUTPUT"
-      - uses: actions/download-artifact@v4
-        with:
-          artifact-ids: ${{ inputs.verified_development_root_artifact_id }}
-          path: root-pwa
-      - name: Verify fixed development Pages artifact contents
-        env:
-          SHA: ${{ github.sha }}
-          DEVELOPMENT_WORKER_URL: ${{ vars.DEVELOPMENT_WORKER_URL }}
-        run: |
-          set -euo pipefail
-          test -s root-pwa/index.html
-          test -s root-pwa/manifest.webmanifest
-          test -s root-pwa/sw.js
-          test "$(cat root-pwa/source-sha.txt)" = "$SHA"
-          test "$(cat root-pwa/development-worker-url.txt)" = "$DEVELOPMENT_WORKER_URL"
-          test -n "$DEVELOPMENT_WORKER_URL"
-          grep -R -F -q "$DEVELOPMENT_WORKER_URL" root-pwa
-          ! grep -R -F -q 'validation.workers.dev' root-pwa
-          grep -Fq '"id": "/"' root-pwa/manifest.webmanifest
-          grep -Fq 'heibon-mahjong-dev-shell-' root-pwa/sw.js
-          ! grep -R -F -q 'heibon-mahjong-online.ak-sekine.workers.dev' root-pwa
-      - name: Publish only the fixed development Pages project
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEVELOPMENT_PAGES_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx wrangler pages deploy root-pwa --project-name heibon-mahjong-dev --branch "${{ steps.project.outputs.branch }}"
   verify-production-source:
     needs: worker-credentials
     if: ${{ !cancelled() && inputs.reuse_production && (needs.worker-credentials.result == 'success' || (inputs.publication_target == 'pages' && needs.worker-credentials.result == 'skipped')) }}

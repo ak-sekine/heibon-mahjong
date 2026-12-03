@@ -36,6 +36,10 @@ on:
         type: choice
         options: [auto, pages, worker, development-pages, both, none]
         default: auto
+      development_pages_sha:
+        description: Expected candidate SHA for the explicit development Pages publication.
+        type: string
+        required: false
       production_validation:
         description: Reuse verified main push CI, or explicitly run full validation for production.
         type: choice
@@ -355,10 +359,91 @@ jobs:
           path: ${{ runner.temp }}/pages-audit.txt
           if-no-files-found: error
           retention-days: 90
+  development-pages-publish:
+    needs: [classify-changes, docs-check, verify, browser-ui, isolation-browser, local-online, audit, validate-worker-first-publication]
+    if: >-
+      ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.publish == true
+        && inputs.publication_target == 'development-pages'
+        && github.repository == 'ak-sekine/heibon-mahjong'
+        && github.ref == 'refs/heads/issue/75-development-ui-isolation'
+        && inputs.pages_resume != true && inputs.worker_first_publication != true
+        && inputs.development_pages_sha == github.sha
+        && needs.classify-changes.result == 'success' && needs.docs-check.result == 'success'
+        && needs.verify.result == 'success' && needs.browser-ui.result == 'success'
+        && needs.isolation-browser.result == 'success' && needs.local-online.result == 'success'
+        && needs.audit.result == 'success' && needs.validate-worker-first-publication.result == 'skipped' }}
+    runs-on: ubuntu-latest
+    concurrency:
+      group: development-pages-publication
+      cancel-in-progress: false
+    environment:
+      name: pages-development
+      url: https://heibon-mahjong-dev.pages.dev/
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - run: npm ci --ignore-scripts
+      - name: Validate same-run artifact metadata and ZIP bytes
+        id: artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ needs.verify.outputs.development_root_id }}
+          EXPECTED_DIGEST: ${{ needs.verify.outputs.development_root_digest }}
+        run: |
+          set -euo pipefail
+          meta="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID")"
+          test "$(jq -r .id <<<"$meta")" = "$ARTIFACT_ID"
+          test "$(jq -r .name <<<"$meta")" = "development-root-pwa-$GITHUB_SHA-$GITHUB_RUN_ATTEMPT"
+          test "$(jq -r .workflow_run.id <<<"$meta")" = "$GITHUB_RUN_ID"
+          test "$(jq -r .workflow_run.head_sha <<<"$meta")" = "$GITHUB_SHA"
+          test "$(jq -r .expired <<<"$meta")" = false
+          digest="sha256:${EXPECTED_DIGEST#sha256:}"
+          test "$(jq -r .digest <<<"$meta")" = "$digest"
+          mkdir -p "$RUNNER_TEMP/root-pwa"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" > "$RUNNER_TEMP/root-pwa.zip"
+          test "$(sha256sum "$RUNNER_TEMP/root-pwa.zip" | cut -d' ' -f1)" = "${digest#sha256:}"
+          unzip -q "$RUNNER_TEMP/root-pwa.zip" -d "$RUNNER_TEMP/root-pwa"
+      - name: Validate fixed project and artifact contents
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_DEVELOPMENT_PAGES_API_TOKEN }}
+          ACCOUNT: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          WORKER: ${{ vars.DEVELOPMENT_WORKER_URL }}
+        run: |
+          set -euo pipefail
+          test -n "$TOKEN"; test "$WORKER" = 'https://heibon-mahjong-online-dev.ak-sekine.workers.dev'
+          curl --fail --silent --show-error --max-time 20 -H "Authorization: Bearer $TOKEN" "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/pages/projects/heibon-mahjong-dev" > "$RUNNER_TEMP/project.json"
+          PROJECT_JSON="$(cat "$RUNNER_TEMP/project.json")" node --input-type=module -e "import {validateDevelopmentPagesProject as v} from './.github/scripts/validate-development-pages-project.mjs'; const p=v(JSON.parse(process.env.PROJECT_JSON)); console.log(p.branch)"
+          test -s "$RUNNER_TEMP/root-pwa/source-sha.txt"; test "$(cat "$RUNNER_TEMP/root-pwa/source-sha.txt")" = "$GITHUB_SHA"
+          test -s "$RUNNER_TEMP/root-pwa/development-worker-url.txt"; test "$(cat "$RUNNER_TEMP/root-pwa/development-worker-url.txt")" = "$WORKER"
+          js="$(find "$RUNNER_TEMP/root-pwa/assets" -maxdepth 1 -type f -name '*.js' -print -quit)"
+          test -n "$js"
+          grep -F -q "$WORKER" "$js"
+          ! grep -R -F -q 'validation.workers.dev' "$RUNNER_TEMP/root-pwa"
+      - name: Publish only the validated Direct Upload project
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEVELOPMENT_PAGES_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          branch="$(PROJECT_JSON="$(cat "$RUNNER_TEMP/project.json")" node --input-type=module -e "import {validateDevelopmentPagesProject as v} from './.github/scripts/validate-development-pages-project.mjs'; process.stdout.write(v(JSON.parse(process.env.PROJECT_JSON)).branch)")"
+          npx wrangler pages deploy "$RUNNER_TEMP/root-pwa" --project-name heibon-mahjong-dev --branch "$branch"
+      - name: Verify fixed URL source SHA and core bytes
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/live"
+          for file in source-sha.txt index.html manifest.webmanifest sw.js; do curl --fail --silent --show-error --max-time 20 "https://heibon-mahjong-dev.pages.dev/$file" -o "$RUNNER_TEMP/live/$file"; done
+          cmp "$RUNNER_TEMP/root-pwa/source-sha.txt" "$RUNNER_TEMP/live/source-sha.txt"
+          for file in index.html manifest.webmanifest sw.js; do cmp "$RUNNER_TEMP/root-pwa/$file" "$RUNNER_TEMP/live/$file"; done
   publish:
     if: >-
       ${{ !cancelled() && github.event_name == 'workflow_dispatch'
         && inputs.publish == true
+        && inputs.publication_target != 'development-pages'
         && ((inputs.worker_first_publication == true && needs.validate-worker-first-publication.result == 'success') || (inputs.worker_first_publication != true && needs.validate-worker-first-publication.result == 'skipped'))
         && vars.DUAL_PAGES_ENABLED == 'true'
         && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'
@@ -380,7 +465,6 @@ jobs:
       deployments: write
     uses: ./.github/workflows/publish-environments.yml
     with:
-      publish: ${{ inputs.publish == true }}
       reuse_production: ${{ needs.classify-changes.outputs.reuse == 'true' }}
       worker_first_publication: ${{ inputs.worker_first_publication || false }}
       expected_current_worker_version: ${{ inputs.expected_current_worker_version || '' }}
@@ -390,9 +474,6 @@ jobs:
       publication_target: ${{ inputs.publication_target || 'auto' }}
       verified_artifact_id: ${{ github.ref_name == 'main' && needs.verify.outputs.pages_id || needs.verify.outputs.development_id }}
       verified_artifact_digest: ${{ github.ref_name == 'main' && needs.verify.outputs.pages_digest || needs.verify.outputs.development_digest }}
-      verified_development_root_artifact_id: ${{ needs.verify.outputs.development_root_id }}
-      verified_development_root_artifact_digest: ${{ needs.verify.outputs.development_root_digest }}
     secrets:
       CLOUDFLARE_PRODUCTION_API_TOKEN: ${{ inputs.publication_target != 'pages' && inputs.publication_target != 'none' && github.ref == 'refs/heads/main' && secrets.CLOUDFLARE_PRODUCTION_API_TOKEN || '' }}
       CLOUDFLARE_DEVELOPMENT_API_TOKEN: ${{ inputs.publication_target != 'pages' && inputs.publication_target != 'none' && secrets.CLOUDFLARE_DEVELOPMENT_API_TOKEN || '' }}
-      CLOUDFLARE_DEVELOPMENT_PAGES_API_TOKEN: ${{ inputs.publication_target == 'development-pages' && secrets.CLOUDFLARE_DEVELOPMENT_PAGES_API_TOKEN || '' }}

@@ -235,12 +235,17 @@ test('development Pages candidate is explicit, same-run artifact bound, and isol
   assert.match(caller, /options: \[auto, pages, worker, development-pages, both, none\]/);
   assert.match(caller, /name: development-root-pwa-\$\{\{ github\.sha \}\}-\$\{\{ github\.run_attempt \}\}/);
   assert.match(caller, /retention-days: 90/);
-  assert.match(caller, /verified_development_root_artifact_id: \$\{\{ needs\.verify\.outputs\.development_root_id \}\}/);
-  assert.match(publisher, /development-pages-only:/);
-  assert.match(publisher, /inputs\.publication_target == 'development-pages'/);
-  assert.match(publisher, /test \"\$GITHUB_REF\" = refs\/heads\/issue\/75-development-ui-isolation/);
-  assert.match(publisher, /actions\/artifacts\/\$ARTIFACT_ID/);
-  assert.match(publisher, /--project-name heibon-mahjong-dev/);
+  assert.match(caller, /ARTIFACT_ID: \$\{\{ needs\.verify\.outputs\.development_root_id \}\}/);
+  assert.match(caller, /development-pages-publish:/);
+  assert.match(caller, /inputs\.publication_target == 'development-pages'/);
+  assert.match(caller, /github\.ref == 'refs\/heads\/issue\/75-development-ui-isolation'/);
+  assert.match(caller, /actions\/artifacts\/\$ARTIFACT_ID/);
+  assert.match(caller, /--project-name heibon-mahjong-dev/);
+  assert.doesNotMatch(publisher, /development-pages-only:/);
+  assert.doesNotMatch(caller, /deployment: false/);
+  assert.match(caller, /sha256sum \"\$RUNNER_TEMP\/root-pwa\.zip\"/);
+  assert.match(caller, /find \"\$RUNNER_TEMP\/root-pwa\/assets\"/);
+  assert.match(caller, /Verify fixed URL source SHA and core bytes/);
 });
 
 test('worker-only caller requires every same-run CI gate and never enables production reuse', () => {
