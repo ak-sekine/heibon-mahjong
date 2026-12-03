@@ -255,7 +255,7 @@ test('development Pages candidate is explicit, same-run artifact bound, and isol
   assert.match(caller, /ARTIFACT_ID: \$\{\{ needs\.verify\.outputs\.development_root_id \}\}/);
   assert.match(caller, /development-pages-publish:/);
   assert.match(caller, /inputs\.publication_target == 'development-pages'/);
-  assert.match(caller, /github\.ref == 'refs\/heads\/issue\/75-development-ui-isolation'/);
+  assert.match(caller, /startsWith\(github\.ref, 'refs\/heads\/issue\/'\)/);
   assert.match(caller, /actions\/artifacts\/\$ARTIFACT_ID/);
   assert.match(caller, /--project-name heibon-mahjong-dev/);
   assert.doesNotMatch(publisher, /development-pages-only:/);
@@ -271,7 +271,7 @@ test('development Pages publication job only runs for its exact successful dispa
   const base = { branch: 'issue/75-development-ui-isolation', publicationTarget: 'development-pages', developmentPagesSha: 'sha', results: {}, event: 'workflow_dispatch' };
   const context = opts => ({ ...workflowContext({ ...base, ...opts }), github: { ...workflowContext({ ...base, ...opts }).github, sha: opts.sha ?? 'sha' }, inputs: { ...workflowContext({ ...base, ...opts }).inputs, development_pages_sha: opts.developmentPagesSha ?? 'sha' } });
   assert.equal(evaluateJobCondition(condition, context({ sha: 'sha' }), []), true);
-  for (const opts of [{ event: 'push' }, { branch: 'main' }, { sha: 'other' }, { results: { verify: 'failure' } }, { publicationTarget: 'pages' }]) {
+  for (const opts of [{ event: 'push' }, { branch: 'main' }, { branch: 'develop' }, { ref: 'refs/tags/v1.0.0', branch: 'main' }, { repository: 'other/repo' }, { sha: 'other' }, { results: { verify: 'failure' } }, { publicationTarget: 'pages' }]) {
     assert.equal(evaluateJobCondition(condition, context(opts), []), false);
   }
 });

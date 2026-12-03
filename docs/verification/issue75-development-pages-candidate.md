@@ -2,6 +2,8 @@
 
 This candidate adds a fail-closed, explicit `development-pages` publication target. It is not a publication record and does not assert that the Cloudflare project, Environment, or credential exists.
 
+The intended permanent GitHub setup is a new `pages-development` Environment with selected branches/tags restricted to `issue/*`, Required reviewers configured by the owner, and `CLOUDFLARE_DEVELOPMENT_PAGES_API_TOKEN` stored only as an Environment secret. The workflow accepts only an explicit `workflow_dispatch` on the repository's `refs/heads/issue/*` branch, with `publish=true`, the development-pages target, the exact SHA, and all required gates successful. GitHub Environment rules are operational configuration and are not claimed by this source file; no repository or Cloudflare settings were changed for this candidate.
+
 The candidate artifact is built once by `build:dev:root`, carries the source SHA and configured development Worker URL, is retained for 90 days, and is checked by artifact ID, run SHA/attempt/name, expiry, REST digest normalization, ZIP bytes, fixed manifest/SW identity, and the exact `heibon-mahjong-dev.pages.dev` project response. A Git-connected Pages project or unknown production branch stops the job. The publish command passes the returned production branch explicitly.
 
 ## Evidence supplied by the owner

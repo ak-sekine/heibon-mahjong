@@ -365,7 +365,7 @@ jobs:
       ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.publish == true
         && inputs.publication_target == 'development-pages'
         && github.repository == 'ak-sekine/heibon-mahjong'
-        && github.ref == 'refs/heads/issue/75-development-ui-isolation'
+        && startsWith(github.ref, 'refs/heads/issue/')
         && inputs.pages_resume != true && inputs.worker_first_publication != true
         && inputs.development_pages_sha == github.sha
         && needs.classify-changes.result == 'success' && needs.docs-check.result == 'success'
