@@ -3,7 +3,7 @@ import { RoomDurableObject } from './room.ts';
 import { logWorker } from './diagnostics.ts';
 import { isValidGameRules, normalizeGameRules, rulesForFormat, type GameRules } from '../src/model/rules.ts';
 
-const allowedOrigins = new Set([
+export const productionAllowedOrigins = new Set([
   'https://ak-sekine.github.io',
   'https://html-classic.itch.zone',
   'http://localhost:5173',
@@ -244,21 +244,19 @@ async function handleApi(request: Request, env: Env, origin: string): Promise<Re
   return json({ error: 'not_found' }, 404, origin);
 }
 
-export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
-    try {
-      return await handleFetch(request, env);
-    } catch {
+export function createWorker(allowedOrigins: ReadonlySet<string>) {
+  return { async fetch(request: Request, env: Env): Promise<Response> {
+    try { return await handleFetch(request, env, allowedOrigins); }
+    catch {
       logWorker({ event: 'server_internal_error', level: 'ERROR', errorCode: 'request_handler_failed' });
-      return new Response(JSON.stringify({ error: 'internal_error' }), {
-        status: 500,
-        headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
-      });
+      return new Response(JSON.stringify({ error: 'internal_error' }), { status: 500, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
     }
-  },
-};
+  } };
+}
 
-async function handleFetch(request: Request, env: Env): Promise<Response> {
+export default createWorker(productionAllowedOrigins);
+
+async function handleFetch(request: Request, env: Env, allowedOrigins: ReadonlySet<string>): Promise<Response> {
     const origin = request.headers.get('Origin');
     if (!origin || !allowedOrigins.has(origin)) {
       const communicationType = request.headers.get('Upgrade')?.toLowerCase() === 'websocket' ? 'websocket' : 'http';

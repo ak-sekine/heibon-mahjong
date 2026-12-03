@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import worker from '../worker/index.ts';
+import developmentWorker from '../worker/development.ts';
 
 const pagesOrigin = 'https://ak-sekine.github.io';
 const itchOrigin = 'https://html-classic.itch.zone';
+const developmentPagesOrigin = 'https://heibon-mahjong-dev.pages.dev';
 
 function mockEnv(onRoomRequest: (request: Request) => Response = () => new Response(null, { status: 418 })) {
   let roomRequest: Request | null = null;
@@ -31,6 +33,28 @@ test('Pages Origin is accepted with exact CORS headers and wildcard remains abse
   assert.equal(response.headers.get('Access-Control-Allow-Origin'), pagesOrigin);
   assert.equal(response.headers.get('Vary'), 'Origin');
   assert.notEqual(response.headers.get('Access-Control-Allow-Origin'), '*');
+});
+
+test('development Worker accepts only the fixed development Pages Origin while production rejects it', async () => {
+  for (const current of [worker, developmentWorker]) {
+    const response = await current.fetch(new Request('https://worker.invalid/health', { headers: { Origin: developmentPagesOrigin } }), {} as Env);
+    assert.equal(response.status, current === developmentWorker ? 200 : 403);
+    if (current === developmentWorker) assert.equal(response.headers.get('Access-Control-Allow-Origin'), developmentPagesOrigin);
+  }
+  const preflight = await developmentWorker.fetch(new Request('https://worker.invalid/health', {
+    method: 'OPTIONS', headers: { Origin: developmentPagesOrigin, 'Access-Control-Request-Headers': 'authorization' },
+  }), {} as Env);
+  assert.equal(preflight.status, 204);
+  const lookalike = await developmentWorker.fetch(new Request('https://worker.invalid/health', { headers: { Origin: 'https://heibon-mahjong-dev.pages.dev.evil.invalid' } }), {} as Env);
+  assert.equal(lookalike.status, 403);
+  const developmentSocket = await developmentWorker.fetch(new Request('https://worker.invalid/api/rooms/ABCDEF/socket', {
+    headers: { Origin: developmentPagesOrigin, Upgrade: 'websocket' },
+  }), {} as Env);
+  assert.notEqual(developmentSocket.status, 403, 'development WebSocket reached the shared protocol/auth checks');
+  const productionSocket = await worker.fetch(new Request('https://worker.invalid/api/rooms/ABCDEF/socket', {
+    headers: { Origin: developmentPagesOrigin, Upgrade: 'websocket' },
+  }), {} as Env);
+  assert.equal(productionSocket.status, 403);
 });
 
 test('itch.io Origin is accepted exactly for preflight and normal API requests', async () => {
