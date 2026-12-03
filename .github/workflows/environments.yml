@@ -34,7 +34,7 @@ on:
       publication_target:
         description: Choose the existing combined publication or the independent Worker route.
         type: choice
-        options: [auto, pages, worker, both, none]
+        options: [auto, pages, worker, development-pages, both, none]
         default: auto
       production_validation:
         description: Reuse verified main push CI, or explicitly run full validation for production.
@@ -128,6 +128,8 @@ jobs:
       pages_digest: ${{ steps.pages.outputs.artifact-digest }}
       development_id: ${{ steps.development.outputs.artifact-id }}
       development_digest: ${{ steps.development.outputs.artifact-digest }}
+      development_root_id: ${{ steps.development-root.outputs.artifact-id }}
+      development_root_digest: ${{ steps.development-root.outputs.artifact-digest }}
     steps:
       - uses: actions/checkout@v4
       - name: Validate raw publication variables without exposing values
@@ -180,11 +182,12 @@ jobs:
           if-no-files-found: error
           retention-days: 90
       - uses: actions/upload-artifact@v4
+        id: development-root
         with:
           name: development-root-pwa-${{ github.sha }}-${{ github.run_attempt }}
           path: dist-dev-root
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 90
       - uses: actions/upload-artifact@v4
         with:
           name: itch-dist-${{ github.sha }}-${{ github.run_attempt }}
@@ -375,6 +378,7 @@ jobs:
       deployments: write
     uses: ./.github/workflows/publish-environments.yml
     with:
+      publish: ${{ inputs.publish == true }}
       reuse_production: ${{ needs.classify-changes.outputs.reuse == 'true' }}
       worker_first_publication: ${{ inputs.worker_first_publication || false }}
       expected_current_worker_version: ${{ inputs.expected_current_worker_version || '' }}
@@ -384,6 +388,9 @@ jobs:
       publication_target: ${{ inputs.publication_target || 'auto' }}
       verified_artifact_id: ${{ github.ref_name == 'main' && needs.verify.outputs.pages_id || needs.verify.outputs.development_id }}
       verified_artifact_digest: ${{ github.ref_name == 'main' && needs.verify.outputs.pages_digest || needs.verify.outputs.development_digest }}
+      verified_development_root_artifact_id: ${{ needs.verify.outputs.development_root_id }}
+      verified_development_root_artifact_digest: ${{ needs.verify.outputs.development_root_digest }}
     secrets:
       CLOUDFLARE_PRODUCTION_API_TOKEN: ${{ inputs.publication_target != 'pages' && inputs.publication_target != 'none' && github.ref == 'refs/heads/main' && secrets.CLOUDFLARE_PRODUCTION_API_TOKEN || '' }}
       CLOUDFLARE_DEVELOPMENT_API_TOKEN: ${{ inputs.publication_target != 'pages' && inputs.publication_target != 'none' && secrets.CLOUDFLARE_DEVELOPMENT_API_TOKEN || '' }}
+      CLOUDFLARE_DEVELOPMENT_PAGES_API_TOKEN: ${{ inputs.publication_target == 'development-pages' && secrets.CLOUDFLARE_DEVELOPMENT_PAGES_API_TOKEN || '' }}

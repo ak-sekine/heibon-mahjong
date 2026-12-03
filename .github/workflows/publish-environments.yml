@@ -2,6 +2,9 @@ name: Publish verified environment snapshots
 on:
   workflow_call:
     inputs:
+      publish:
+        type: boolean
+        default: false
       worker_first_publication:
         type: boolean
         default: false
@@ -23,6 +26,12 @@ on:
       verified_artifact_digest:
         type: string
         default: ''
+      verified_development_root_artifact_id:
+        type: string
+        default: ''
+      verified_development_root_artifact_digest:
+        type: string
+        default: ''
       publication_target:
         type: string
         default: auto
@@ -34,6 +43,8 @@ on:
         required: true
       CLOUDFLARE_DEVELOPMENT_API_TOKEN:
         required: true
+      CLOUDFLARE_DEVELOPMENT_PAGES_API_TOKEN:
+        required: false
 permissions:
   contents: read
 # Hold this lock across the Worker and Pages jobs, including pending finalization.
@@ -41,6 +52,65 @@ concurrency:
   group: pages-publication
   cancel-in-progress: false
 jobs:
+  development-pages-only:
+    if: ${{ !cancelled() && inputs.publication_target == 'development-pages' && inputs.publish == true }}
+    runs-on: ubuntu-latest
+    environment:
+      name: pages-development
+      url: https://heibon-mahjong-dev.pages.dev/
+      deployment: false
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Require the dedicated development Pages credential and same-run artifact
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_DEVELOPMENT_PAGES_API_TOKEN }}
+          ARTIFACT_ID: ${{ inputs.verified_development_root_artifact_id }}
+          ARTIFACT_DIGEST: ${{ inputs.verified_development_root_artifact_digest }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          test -n "$TOKEN"
+          [[ "$ARTIFACT_ID" =~ ^[0-9]+$ ]]
+          [[ "$ARTIFACT_DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
+          test "$GITHUB_REF" = refs/heads/issue/75-development-ui-isolation
+          test "$SHA" = "${{ github.sha }}"
+      - name: Verify the artifact digest from this run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ inputs.verified_development_root_artifact_id }}
+          EXPECTED_DIGEST: ${{ inputs.verified_development_root_artifact_digest }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID" --jq .digest)" = "$EXPECTED_DIGEST"
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ inputs.verified_development_root_artifact_id }}
+          path: root-pwa
+      - name: Verify fixed development Pages artifact contents
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          test -s root-pwa/index.html
+          test -s root-pwa/manifest.webmanifest
+          test -s root-pwa/sw.js
+          grep -Fq '"id": "/"' root-pwa/manifest.webmanifest
+          grep -Fq 'heibon-mahjong-dev-shell-' root-pwa/sw.js
+          ! grep -R -F -q 'heibon-mahjong-online.ak-sekine.workers.dev' root-pwa
+          printf '%s\n' "$SHA" > root-pwa/source-sha.txt
+      - name: Publish only the fixed development Pages project
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEVELOPMENT_PAGES_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler pages deploy root-pwa --project-name heibon-mahjong-dev
   verify-production-source:
     needs: worker-credentials
     if: ${{ !cancelled() && inputs.reuse_production && (needs.worker-credentials.result == 'success' || (inputs.publication_target == 'pages' && needs.worker-credentials.result == 'skipped')) }}

@@ -223,6 +223,20 @@ test('independent Worker job is manual, branch scoped, requires credentials and 
   assert.doesNotMatch(publisher, /^  reserve:/m);
 });
 
+test('development Pages candidate is explicit, same-run artifact bound, and isolated from existing targets', () => {
+  const caller = read('.github/workflows/environments.yml');
+  const publisher = read('.github/workflows/publish-environments.yml');
+  assert.match(caller, /options: \[auto, pages, worker, development-pages, both, none\]/);
+  assert.match(caller, /name: development-root-pwa-\$\{\{ github\.sha \}\}-\$\{\{ github\.run_attempt \}\}/);
+  assert.match(caller, /retention-days: 90/);
+  assert.match(caller, /verified_development_root_artifact_id: \$\{\{ needs\.verify\.outputs\.development_root_id \}\}/);
+  assert.match(publisher, /development-pages-only:/);
+  assert.match(publisher, /inputs\.publication_target == 'development-pages'/);
+  assert.match(publisher, /test \"\$GITHUB_REF\" = refs\/heads\/issue\/75-development-ui-isolation/);
+  assert.match(publisher, /actions\/artifacts\/\$ARTIFACT_ID/);
+  assert.match(publisher, /--project-name heibon-mahjong-dev/);
+});
+
 test('worker-only caller requires every same-run CI gate and never enables production reuse', () => {
   const workflow = read('.github/workflows/environments.yml');
   const condition = jobCondition(workflow, 'publish');
