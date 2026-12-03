@@ -164,10 +164,24 @@ test('legacy /dev/ migration fixture removes only its exact same-origin scope an
     registration(`https://other.example.invalid${LEGACY_DEVELOPMENT_SCOPE}`, `https://other.example.invalid${LEGACY_DEVELOPMENT_SCOPE}sw.js`),
   ];
   const cacheStorage = { keys: async () => [
-    `${LEGACY_DEVELOPMENT_CACHE_PREFIX}old`, 'heibon-mahjong-shell-production',
-    'heibon-mahjong-dev-shell-lookalike-but-not-prefix', 'unrelated',
+    `${LEGACY_DEVELOPMENT_CACHE_PREFIX}${'a'.repeat(20)}`, 'heibon-mahjong-shell-production',
+    `${LEGACY_DEVELOPMENT_CACHE_PREFIX}not-a-valid-cache`, 'unrelated',
   ], delete: async name => { deleted.push(name); return true; } };
-  await removeLegacyDevelopmentScope({ registrations: { getRegistrations: async () => registrations }, cacheStorage, location: { origin } });
+  await removeLegacyDevelopmentScope({ registrations: { getRegistrations: async () => registrations }, cacheStorage, location: { origin, pathname: LEGACY_DEVELOPMENT_SCOPE }, expectedOrigin: origin });
   assert.deepEqual(removed, [`${origin}${LEGACY_DEVELOPMENT_SCOPE}`]);
-  assert.deepEqual(deleted, [`${LEGACY_DEVELOPMENT_CACHE_PREFIX}old`, 'heibon-mahjong-dev-shell-lookalike-but-not-prefix']);
+  assert.deepEqual(deleted, [`${LEGACY_DEVELOPMENT_CACHE_PREFIX}${'a'.repeat(20)}`]);
+});
+
+test('legacy migration refuses production, lookalike, and foreign-origin pages before reading browser state', async () => {
+  let reads = 0;
+  const untouched = { getRegistrations: async () => { reads += 1; return []; } };
+  const cacheStorage = { keys: async () => { reads += 1; return []; } };
+  for (const location of [
+    { origin: 'https://pages.example.invalid', pathname: PWA_BASE },
+    { origin: 'https://pages.example.invalid', pathname: '/heibon-mahjong/development/' },
+    { origin: 'https://other.example.invalid', pathname: LEGACY_DEVELOPMENT_SCOPE },
+  ]) {
+    assert.equal(await removeLegacyDevelopmentScope({ registrations: untouched, cacheStorage, location, expectedOrigin: 'https://pages.example.invalid' }), false);
+  }
+  assert.equal(reads, 0);
 });

@@ -15,8 +15,12 @@ from urllib.parse import unquote, urlsplit
 
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError, sync_playwright
 
-BASE_PATH = '/heibon-mahjong/'
-DIST = Path('dist').resolve()
+BASE_PATH = os.environ.get('HEIBON_PWA_BASE_PATH', '/heibon-mahjong/')
+DIST = Path(os.environ.get('HEIBON_PWA_DIST', 'dist')).resolve()
+EXPECTED_API_URL = os.environ.get('HEIBON_EXPECTED_API_URL')
+if EXPECTED_API_URL:
+    bundles = b''.join(path.read_bytes() for path in sorted((DIST / 'assets').glob('*.js')))
+    assert EXPECTED_API_URL.encode() in bundles, 'expected Worker URL is absent from the built JavaScript'
 
 
 def report_browser_failure(exception_type, exception, trace):
@@ -240,9 +244,11 @@ with tempfile.TemporaryDirectory(prefix='heibon-pwa-browser-') as tmp:
         assert all(item['status'] == 200 and item['type'].startswith('image/png') and
                    item['signature'] == [137, 80, 78, 71, 13, 10, 26, 10] for item in icon_results), icon_results
         assert icon_results[0]['width'] == 192 and icon_results[-1]['width'] == 180
-        assert page.evaluate("navigator.serviceWorker.controller.scriptURL.endsWith('/heibon-mahjong/sw.js')")
+        expected_cache_prefix = os.environ.get('HEIBON_PWA_CACHE_PREFIX', 'heibon-mahjong-shell-')
+        expected_worker_suffix = os.environ.get('HEIBON_PWA_WORKER_SUFFIX', '/heibon-mahjong/sw.js')
+        assert page.evaluate("suffix => navigator.serviceWorker.controller.scriptURL.endsWith(suffix)", expected_worker_suffix)
         cache_names = page.evaluate('caches.keys()')
-        app_caches = [name for name in cache_names if name.startswith('heibon-mahjong-shell-')]
+        app_caches = [name for name in cache_names if name.startswith(expected_cache_prefix)]
         assert len(app_caches) == 1, cache_names
         old_cache_name = app_caches[0]
         cached_urls = page.evaluate("""async name => (await (await caches.open(name)).keys()).map(request => new URL(request.url).pathname)""", old_cache_name)
