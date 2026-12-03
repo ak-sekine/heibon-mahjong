@@ -3,7 +3,7 @@ import { RoomDurableObject } from './room.ts';
 import { logWorker } from './diagnostics.ts';
 import { isValidGameRules, normalizeGameRules, rulesForFormat, type GameRules } from '../src/model/rules.ts';
 
-export const productionAllowedOrigins = new Set([
+const productionAllowedOrigins = new Set([
   'https://ak-sekine.github.io',
   'https://html-classic.itch.zone',
   'http://localhost:5173',

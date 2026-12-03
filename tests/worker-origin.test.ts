@@ -47,10 +47,14 @@ test('development Worker accepts only the fixed development Pages Origin while p
   assert.equal(preflight.status, 204);
   const lookalike = await developmentWorker.fetch(new Request('https://worker.invalid/health', { headers: { Origin: 'https://heibon-mahjong-dev.pages.dev.evil.invalid' } }), {} as Env);
   assert.equal(lookalike.status, 403);
+  const developmentSocketEnv = mockEnv(() => new Response(null, { status: 404 }));
   const developmentSocket = await developmentWorker.fetch(new Request('https://worker.invalid/api/rooms/ABCDEF/socket', {
     headers: { Origin: developmentPagesOrigin, Upgrade: 'websocket' },
-  }), {} as Env);
+  }), developmentSocketEnv.env);
   assert.notEqual(developmentSocket.status, 403, 'development WebSocket reached the shared protocol/auth checks');
+  assert.equal(developmentSocketEnv.getRoomRequest()?.headers.get('Origin'), developmentPagesOrigin);
+  const developmentItch = await developmentWorker.fetch(new Request('https://worker.invalid/health', { headers: { Origin: itchOrigin } }), {} as Env);
+  assert.equal(developmentItch.status, 403);
   const productionSocket = await worker.fetch(new Request('https://worker.invalid/api/rooms/ABCDEF/socket', {
     headers: { Origin: developmentPagesOrigin, Upgrade: 'websocket' },
   }), {} as Env);
