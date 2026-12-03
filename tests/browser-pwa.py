@@ -142,6 +142,7 @@ def wait_for_human_discard(page):
     Stop at a human input boundary, without selecting a tile or changing the
     game during the notification comparisons. Pass intervening call/ron offers.
     """
+    print('PWA_PROGRESS wait-for-human-discard:start', flush=True)
     deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
         page.wait_for_function("""() => {
@@ -154,6 +155,7 @@ def wait_for_human_discard(page):
         }""", timeout=max(1, int((deadline - time.monotonic()) * 1000)))
         if page.locator('#player-hand button:enabled').count():
             page.locator('#discard').wait_for(state='visible')
+            print('PWA_PROGRESS wait-for-human-discard:ready', flush=True)
             return
         for selector in ('#pass-calls', '#pass-ron'):
             button = page.locator(selector)
@@ -219,9 +221,12 @@ with tempfile.TemporaryDirectory(prefix='heibon-pwa-browser-') as tmp:
         # the human dealer's opening discard, not a timing race against CPUs.
         page.add_init_script('Math.random = () => 0.999999;')
         page.goto(base_url, wait_until='networkidle')
+        print(f'PWA_PROGRESS root-entry:{BASE_PATH}', flush=True)
         page.evaluate('async () => { await navigator.serviceWorker.ready; }')
+        print('PWA_PROGRESS sw-ready:first-navigation', flush=True)
         page.reload()  # Root SW avoids clients.claim: it must not steal dev clients.
         page.wait_for_function('navigator.serviceWorker.controller !== null', timeout=20000)
+        print('PWA_PROGRESS sw-controller:after-reload', flush=True)
         assert page.evaluate('async () => { await navigator.serviceWorker.ready; return true; }')
 
         manifest = page.evaluate("""async () => {
@@ -266,6 +271,7 @@ with tempfile.TemporaryDirectory(prefix='heibon-pwa-browser-') as tmp:
         page.locator('#new-game').click()
         page.locator('#confirm-new-game').click()
         page.locator('#local-table').wait_for(state='visible')
+        print('PWA_PROGRESS offline-cpu-entry:ready', flush=True)
         assert page.locator('#player-hand li').count() in (13, 14)
         context.set_offline(False)
         page.reload(wait_until='networkidle')
