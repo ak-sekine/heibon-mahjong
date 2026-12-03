@@ -161,6 +161,8 @@ jobs:
           VITE_ONLINE_API_URL="$PRODUCTION_URL" npm run build
           VITE_ONLINE_API_URL="$DEVELOPMENT_URL" npm run build:dev
           VITE_ONLINE_API_URL="$DEVELOPMENT_URL" npm run build:dev:root
+          printf '%s\n' "$GITHUB_SHA" > dist-dev-root/source-sha.txt
+          printf '%s\n' "$DEVELOPMENT_URL" > dist-dev-root/development-worker-url.txt
           VITE_ONLINE_API_URL=https://online-mock.invalid npm run build:itch
           test -s artifacts/itch/heibon-mahjong.zip
           node scripts/environments/artifacts.mjs seal dist production "$GITHUB_SHA" "$PRODUCTION_URL"

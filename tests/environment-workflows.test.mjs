@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { hasRequiredIssueJobs } from '../.github/scripts/check-issue-publication-ci.mjs';
+import { validateDevelopmentPagesProject } from '../.github/scripts/validate-development-pages-project.mjs';
 import { publicationMode } from '../.github/scripts/validate-publication-mode.mjs';
 import { classifyChanges } from '../.github/scripts/classify-changes.mjs';
 const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
@@ -71,6 +72,11 @@ test('production and development configs bind their own DO namespace, with no ex
     }
     assert.deepEqual(config.migrations, prod.migrations);
   }
+});
+
+test('development Pages project validation is fixed, Direct Upload only, and fail-closed', () => {
+  assert.deepEqual(validateDevelopmentPagesProject({ success: true, result: { name: 'heibon-mahjong-dev', subdomain: 'heibon-mahjong-dev.pages.dev', production_branch: 'main' } }), { name: 'heibon-mahjong-dev', subdomain: 'heibon-mahjong-dev.pages.dev', branch: 'main' });
+  for (const bad of [{ success: false }, { success: true, result: { name: 'other', subdomain: 'heibon-mahjong-dev.pages.dev', production_branch: 'main' } }, { success: true, result: { name: 'heibon-mahjong-dev', subdomain: 'evil.pages.dev', production_branch: 'main' } }, { success: true, result: { name: 'heibon-mahjong-dev', subdomain: 'heibon-mahjong-dev.pages.dev', production_branch: '' } }, { success: true, result: { name: 'heibon-mahjong-dev', subdomain: 'heibon-mahjong-dev.pages.dev', production_branch: 'main', source: {} } }]) assert.throws(() => validateDevelopmentPagesProject(bad));
 });
 test('publication mode accepts unset, false, and true, rejects other values, and logs no raw value', () => {
   const workflow = read('.github/workflows/environments.yml');
