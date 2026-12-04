@@ -20,8 +20,14 @@ export function validateProductionPagesLayout(root) {
     if (/(?:heibon-mahjong[-_]dev.*(?:guide|redirect)|(?:guide|redirect).*heibon-mahjong[-_]dev)/i.test(name)) {
       throw new Error(`legacy /dev/ guide or redirect: ${name}`);
     }
-    const content = readFileSync(path);
-    if (legacyDevUrl.test(content.toString('utf8'))) throw new Error(`legacy /dev/ URL: ${name}`);
+    const content = readFileSync(path).toString('utf8');
+    // Production's generated SW has one deliberate, exact exclusion predicate;
+    // every other old URL reference remains forbidden.
+    const allowedSwPredicate = name === 'sw.js' ? ' && !pathname.startsWith("/heibon-mahjong/dev/")' : '';
+    const inspected = allowedSwPredicate && content.includes(allowedSwPredicate)
+      ? content.replace(allowedSwPredicate, '')
+      : content;
+    if (legacyDevUrl.test(inspected)) throw new Error(`legacy /dev/ URL: ${name}`);
   }
   return files.map(path => relative(root, path).replaceAll('\\', '/'));
 }

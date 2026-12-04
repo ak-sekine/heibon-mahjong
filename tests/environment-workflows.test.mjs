@@ -103,12 +103,16 @@ test('production Pages layout rejects only legacy dev fixtures', () => {
   const root = mkdtempSync(join(tmpdir(), 'production-pages-'));
   try {
     writeFileSync(join(root, 'index.html'), '<main>ok</main>');
+    writeFileSync(join(root, 'sw.js'), 'const owns = pathname => pathname.startsWith(ROOT) && !pathname.startsWith("/heibon-mahjong/dev/");');
     validateProductionPagesLayout(root);
     mkdirSync(join(root, 'dev'));
     writeFileSync(join(root, 'dev', 'index.html'), 'legacy');
     assert.throws(() => validateProductionPagesLayout(root), /legacy \/dev\//);
     rmSync(join(root, 'dev'), { recursive: true, force: true });
     writeFileSync(join(root, 'index.html'), '<a href="/heibon-mahjong/dev/">old</a>');
+    assert.throws(() => validateProductionPagesLayout(root), /legacy \/dev\//);
+    writeFileSync(join(root, 'index.html'), '<main>ok</main>');
+    writeFileSync(join(root, 'sw.js'), 'const old = "/heibon-mahjong/dev/";');
     assert.throws(() => validateProductionPagesLayout(root), /legacy \/dev\//);
   } finally {
     rmSync(root, { recursive: true, force: true });
