@@ -8,6 +8,10 @@ import { validateDevelopmentPagesProject } from '../.github/scripts/validate-dev
 import { publicPathForAsset, validateDevelopmentJavascript, validateRootPwa } from '../.github/scripts/validate-development-pages-audit.mjs';
 import { publicationMode } from '../.github/scripts/validate-publication-mode.mjs';
 import { classifyChanges } from '../.github/scripts/classify-changes.mjs';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { validateProductionPagesLayout } from '../.github/scripts/validate-production-pages-layout.mjs';
 const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
 function jobSection(workflow, id) {
   const jobsStart = workflow.indexOf('\njobs:\n');
@@ -94,6 +98,21 @@ test('development Pages audit follows public URL mapping and the index-reference
   assert.throws(() => validateDevelopmentJavascript('<script src="/assets/missing.js"></script>', files, 'https://heibon-mahjong-online-dev.ak-sekine.workers.dev'));
   validateRootPwa(new Map([['manifest.webmanifest', JSON.stringify({ id: '/', scope: '/', start_url: '/' })], ['sw.js', 'heibon-mahjong-dev-shell-ab12']]));
   assert.throws(() => validateRootPwa(new Map([['manifest.webmanifest', JSON.stringify({ id: '/dev/', scope: '/dev/', start_url: '/dev/' })], ['sw.js', 'heibon-mahjong-dev-shell-ab12']])));
+});
+test('production Pages layout rejects only legacy dev fixtures', () => {
+  const root = mkdtempSync(join(tmpdir(), 'production-pages-'));
+  try {
+    writeFileSync(join(root, 'index.html'), '<main>ok</main>');
+    validateProductionPagesLayout(root);
+    mkdirSync(join(root, 'dev'));
+    writeFileSync(join(root, 'dev', 'index.html'), 'legacy');
+    assert.throws(() => validateProductionPagesLayout(root), /legacy \/dev\//);
+    rmSync(join(root, 'dev'), { recursive: true, force: true });
+    writeFileSync(join(root, 'index.html'), '<a href="/heibon-mahjong/dev/">old</a>');
+    assert.throws(() => validateProductionPagesLayout(root), /legacy \/dev\//);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 test('publication mode accepts unset, false, and true, rejects other values, and logs no raw value', () => {
   const workflow = read('.github/workflows/environments.yml');
@@ -281,7 +300,8 @@ test('production Pages candidate is main-only, manual-only, same-run and isolate
   assert.match(workflow, /Hold production Pages until integration and cutover are separately approved[\s\S]*exit 1/);
   assert.match(workflow, /git\/ref\/heads\/main[\s\S]*test \"\$latest_main\" = \"\$GITHUB_SHA\"/);
   assert.doesNotMatch(workflow, /production_pages_legacy_dev_migration_approved/);
-  assert.match(workflow, /-path '.*\/dev\/\*'/);
+  assert.match(workflow, /validate-production-pages-layout\.mjs "\$RUNNER_TEMP\/production-pages-audit"/);
+  assert.match(workflow, /validate-production-pages-layout\.mjs "\$RUNNER_TEMP\/production-pages"/);
 });
 
 test('development Pages publication job only runs for its exact successful dispatch', () => {

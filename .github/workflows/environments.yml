@@ -345,6 +345,7 @@ jobs:
           ! grep -R -F -q 'heibon-mahjong-online-dev.ak-sekine.workers.dev' "$RUNNER_TEMP/production-pages-audit"
           ! grep -R -F -q 'heibon-mahjong-dev-shell-' "$RUNNER_TEMP/production-pages-audit"
           grep -Fq 'heibon-mahjong-shell-' "$RUNNER_TEMP/production-pages-audit/sw.js"
+          node .github/scripts/validate-production-pages-layout.mjs "$RUNNER_TEMP/production-pages-audit"
       - name: Confirm intentional docs-only skips
         if: ${{ needs.classify-changes.outputs.run_full_suite == 'false' }}
         env:
@@ -540,9 +541,7 @@ jobs:
           ! grep -R -F -q 'heibon-mahjong-online-dev.ak-sekine.workers.dev' "$RUNNER_TEMP/production-pages"
           ! grep -R -F -q 'heibon-mahjong-dev-shell-' "$RUNNER_TEMP/production-pages"
           grep -Fq 'heibon-mahjong-shell-' "$RUNNER_TEMP/production-pages/sw.js"
-          ! test -d "$RUNNER_TEMP/production-pages/dev"
-          ! find "$RUNNER_TEMP/production-pages" -type f -path '*/dev/*' -print -quit | grep -q .
-          ! find "$RUNNER_TEMP/production-pages" -type f \( -iname '*redirect*' -o -iname '*guide*' \) -print -quit | grep -q .
+          node .github/scripts/validate-production-pages-layout.mjs "$RUNNER_TEMP/production-pages"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
