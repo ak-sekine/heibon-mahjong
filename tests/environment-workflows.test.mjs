@@ -32,15 +32,15 @@ function jobCondition(workflow, id) {
   assert.match(expression, /^\$\{\{[\s\S]*\}\}$/);
   return expression.slice(3, -2).trim();
 }
-function workflowContext({ branch = 'develop', repository = 'ak-sekine/heibon-mahjong', ref = `refs/heads/${branch}`, event = 'workflow_dispatch', publish = true, dualPages = 'true', canceled = false, results = {}, fullSuite = 'true', reuse = 'false', reuseProduction = false, productionValidation = 'full', publicationTarget = 'both', pagesResume = false, firstWorker = false, autoPages = 'false', autoWorker = 'false', autoClassification = 'none' } = {}) {
+function workflowContext({ branch = 'develop', repository = 'ak-sekine/heibon-mahjong', ref = `refs/heads/${branch}`, event = 'workflow_dispatch', sha = 'sha', publish = true, dualPages = 'true', canceled = false, results = {}, fullSuite = 'true', reuse = 'false', reuseProduction = false, productionValidation = 'full', publicationTarget = 'both', pagesResume = false, firstWorker = false, productionPagesSha = 'sha', legacyDevMigrationApproved = true, autoPages = 'false', autoWorker = 'false', autoClassification = 'none' } = {}) {
   const jobResults = {
     'classify-changes': 'success', 'docs-check': 'success', verify: 'success', 'browser-ui': 'success', 'isolation-browser': 'success',
     'local-online': 'success', audit: 'success', 'worker-credentials': 'success', 'verify-production-source': 'skipped', 'plan-auto': 'skipped', 'resume-preflight': 'skipped', 'validate-worker-first-publication': firstWorker ? 'success' : 'skipped', ...results,
   };
   return {
-    github: { ref, event_name: event, repository },
+    github: { ref, event_name: event, repository, sha },
     startsWith: (value, prefix) => value.startsWith(prefix),
-    inputs: { publish, reuse_production: reuseProduction, production_validation: productionValidation, publication_target: publicationTarget, pages_resume: pagesResume, worker_first_publication: firstWorker },
+    inputs: { publish, reuse_production: reuseProduction, production_validation: productionValidation, publication_target: publicationTarget, pages_resume: pagesResume, worker_first_publication: firstWorker, production_pages_sha: productionPagesSha, production_pages_legacy_dev_migration_approved: legacyDevMigrationApproved },
     vars: { DUAL_PAGES_ENABLED: dualPages },
     needs: Object.fromEntries(Object.entries(jobResults).map(([name, result]) => [name, {
       result,
@@ -268,10 +268,10 @@ test('development Pages candidate is explicit, same-run artifact bound, and isol
 test('production Pages candidate is main-only, manual-only, same-run and isolated from old publish', () => {
   const workflow = read('.github/workflows/environments.yml');
   const condition = jobCondition(workflow, 'production-pages-publish');
-  const base = { branch: 'main', publicationTarget: 'production-pages', event: 'workflow_dispatch', productionValidation: 'full' };
+  const base = { branch: 'main', publicationTarget: 'production-pages', event: 'workflow_dispatch', productionValidation: 'full', productionPagesSha: 'sha', legacyDevMigrationApproved: true };
   const context = opts => workflowContext({ ...base, ...opts });
   assert.equal(evaluateJobCondition(condition, context({}), []), true);
-  for (const opts of [{ event: 'push' }, { branch: 'develop' }, { publicationTarget: 'pages' }, { productionValidation: 'reuse' }, { pagesResume: true }, { firstWorker: true }, { results: { audit: 'failure' } }]) {
+  for (const opts of [{ event: 'push' }, { branch: 'develop' }, { publicationTarget: 'pages' }, { productionValidation: 'reuse' }, { productionPagesSha: 'other' }, { legacyDevMigrationApproved: false }, { pagesResume: true }, { firstWorker: true }, { results: { audit: 'failure' } }]) {
     assert.equal(evaluateJobCondition(condition, context(opts), []), false);
   }
   assert.match(workflow, /production-pages-publish:/);
