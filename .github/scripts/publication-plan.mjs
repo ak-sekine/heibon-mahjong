@@ -15,7 +15,7 @@ const pipelinePaths = new Set([
   '.github/scripts/extract-pages-zip.py', '.github/scripts/inspect-development-worker.mjs',
   '.github/scripts/issue67-recovery-preflight.mjs', '.github/scripts/timed-playwright-install.py',
   '.github/scripts/validate-publication-mode.mjs', '.github/scripts/validate-publication-settings.mjs',
-  '.github/scripts/validate-development-pages-audit.mjs', '.github/scripts/validate-development-pages-project.mjs',
+  '.github/scripts/validate-development-pages-audit.mjs', '.github/scripts/validate-development-pages-project.mjs', '.github/scripts/validate-production-pages-layout.mjs',
   '.github/workflows/bootstrap-development-worker.yml', '.github/workflows/issue47-phase6a-live-audit.yml',
   '.github/workflows/issue67-pages-recovery.yml', '.github/workflows/live-development-e2e.yml',
   '.github/workflows/production-diagnostics.yml', '.github/workflows/production-live-audit.yml',
