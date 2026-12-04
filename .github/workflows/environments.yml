@@ -49,10 +49,6 @@ on:
         description: Exact main SHA authorized for the isolated production Pages candidate.
         type: string
         required: false
-      production_pages_legacy_dev_migration_approved:
-        description: Explicit owner approval that legacy /dev/ migration has been completed; keep false until then.
-        type: boolean
-        default: false
 permissions:
   contents: read
 jobs:
@@ -497,7 +493,6 @@ jobs:
         && github.ref == 'refs/heads/main'
         && inputs.pages_resume != true && inputs.worker_first_publication != true
         && inputs.production_pages_sha == github.sha
-        && inputs.production_pages_legacy_dev_migration_approved == true
         && inputs.production_validation == 'full'
         && needs.classify-changes.result == 'success' && needs.docs-check.result == 'success'
         && needs.verify.result == 'success' && needs.browser-ui.result == 'success'
@@ -545,13 +540,16 @@ jobs:
           ! grep -R -F -q 'heibon-mahjong-online-dev.ak-sekine.workers.dev' "$RUNNER_TEMP/production-pages"
           ! grep -R -F -q 'heibon-mahjong-dev-shell-' "$RUNNER_TEMP/production-pages"
           grep -Fq 'heibon-mahjong-shell-' "$RUNNER_TEMP/production-pages/sw.js"
+          ! test -d "$RUNNER_TEMP/production-pages/dev"
+          ! find "$RUNNER_TEMP/production-pages" -type f -path '*/dev/*' -print -quit | grep -q .
+          ! find "$RUNNER_TEMP/production-pages" -type f \( -iname '*redirect*' -o -iname '*guide*' \) -print -quit | grep -q .
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ${{ runner.temp }}/production-pages
-      - name: Hold production Pages until legacy /dev/ migration is separately approved
+      - name: Hold production Pages until integration and cutover are separately approved
         run: |
-          echo '::error::Production Pages publication is locked until the separately approved legacy /dev/ migration and verification are complete.'
+          echo '::error::Production Pages publication is locked in this candidate until a separate integration and cutover approval.'
           exit 1
       - name: Recheck remote main tip immediately before deployment
         env:
