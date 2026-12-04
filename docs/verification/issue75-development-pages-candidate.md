@@ -6,6 +6,8 @@ The permanent GitHub setup is the `pages-development` Environment with selected 
 
 The candidate artifact is built once by `build:dev:root`, carries the source SHA and configured development Worker URL, is retained for 90 days, and is checked by artifact ID, run SHA/attempt/name, expiry, REST digest normalization, ZIP bytes, fixed manifest/SW identity, and the exact `heibon-mahjong-dev.pages.dev` project response. A Git-connected Pages project or unknown production branch stops the job. The publish command passes the returned production branch explicitly.
 
+The separate production Pages candidate uses only the same-run `pages-dist` artifact, verifies the `/heibon-mahjong/` manifest/SW and production Worker reference, and uses the standard GitHub Pages upload/deploy actions. It is manual-dispatch/main-only with `production_validation=full`; candidate pushes and the legacy `pages` target do not select it. It does not combine the development artifact or old `/dev/` site. Because this candidate would replace the currently served `/dev/` behavior when used for a real cutover, old `/dev/` migration/retention and its SW/cache/storage verification require separate approval before any production publication or cutover.
+
 ## Evidence supplied by the owner
 
 - Development URL online room creation, reload recovery to the same table, and discard: reported OK by the owner on 2026-12-04 JST; this is separately verified real-device evidence, not a claim about the just-published SHA.

@@ -249,7 +249,7 @@ test('independent Worker job is manual, branch scoped, requires credentials and 
 test('development Pages candidate is explicit, same-run artifact bound, and isolated from existing targets', () => {
   const caller = read('.github/workflows/environments.yml');
   const publisher = read('.github/workflows/publish-environments.yml');
-  assert.match(caller, /options: \[auto, pages, worker, development-pages, both, none\]/);
+  assert.match(caller, /options: \[auto, pages, production-pages, worker, development-pages, both, none\]/);
   assert.match(caller, /name: development-root-pwa-\$\{\{ github\.sha \}\}-\$\{\{ github\.run_attempt \}\}/);
   assert.match(caller, /retention-days: 90/);
   assert.match(caller, /ARTIFACT_ID: \$\{\{ needs\.verify\.outputs\.development_root_id \}\}/);
@@ -263,6 +263,21 @@ test('development Pages candidate is explicit, same-run artifact bound, and isol
   assert.match(caller, /sha256sum \"\$RUNNER_TEMP\/root-pwa\.zip\"/);
   assert.match(caller, /find \"\$RUNNER_TEMP\/root-pwa\" -type f/);
   assert.match(caller, /Verify fixed URL source SHA and core bytes/);
+});
+
+test('production Pages candidate is main-only, manual-only, same-run and isolated from old publish', () => {
+  const workflow = read('.github/workflows/environments.yml');
+  const condition = jobCondition(workflow, 'production-pages-publish');
+  const base = { branch: 'main', publicationTarget: 'production-pages', event: 'workflow_dispatch', productionValidation: 'full' };
+  const context = opts => workflowContext({ ...base, ...opts });
+  assert.equal(evaluateJobCondition(condition, context({}), []), true);
+  for (const opts of [{ event: 'push' }, { branch: 'develop' }, { publicationTarget: 'pages' }, { productionValidation: 'reuse' }, { pagesResume: true }, { firstWorker: true }, { results: { audit: 'failure' } }]) {
+    assert.equal(evaluateJobCondition(condition, context(opts), []), false);
+  }
+  assert.match(workflow, /production-pages-publish:/);
+  assert.match(workflow, /actions\/upload-pages-artifact@v3/);
+  assert.match(workflow, /actions\/deploy-pages@[^\s]+/);
+  assert.match(workflow, /inputs\.publication_target != 'production-pages'/);
 });
 
 test('development Pages publication job only runs for its exact successful dispatch', () => {

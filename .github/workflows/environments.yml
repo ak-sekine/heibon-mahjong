@@ -34,7 +34,7 @@ on:
       publication_target:
         description: Choose the existing combined publication or the independent Worker route.
         type: choice
-        options: [auto, pages, worker, development-pages, both, none]
+        options: [auto, pages, production-pages, worker, development-pages, both, none]
         default: auto
       development_pages_sha:
         description: Expected candidate SHA for the explicit development Pages publication.
@@ -450,11 +450,73 @@ jobs:
             curl --fail --silent --show-error --max-time 20 "https://heibon-mahjong-dev.pages.dev$url" -o "$RUNNER_TEMP/live/$rel"
             cmp "$path" "$RUNNER_TEMP/live/$rel"
           done < <(find "$RUNNER_TEMP/root-pwa" -type f -print0)
+  production-pages-publish:
+    needs: [classify-changes, docs-check, verify, browser-ui, isolation-browser, local-online, audit, validate-worker-first-publication]
+    if: >-
+      ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.publish == true
+        && inputs.publication_target == 'production-pages'
+        && github.repository == 'ak-sekine/heibon-mahjong'
+        && github.ref == 'refs/heads/main'
+        && inputs.pages_resume != true && inputs.worker_first_publication != true
+        && inputs.production_validation == 'full'
+        && needs.classify-changes.result == 'success' && needs.docs-check.result == 'success'
+        && needs.verify.result == 'success' && needs.browser-ui.result == 'success'
+        && needs.isolation-browser.result == 'success' && needs.local-online.result == 'success'
+        && needs.audit.result == 'success' && needs.validate-worker-first-publication.result == 'skipped' }}
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages-publication
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: https://ak-sekine.github.io/heibon-mahjong/
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: Download and verify same-run production artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ needs.verify.outputs.pages_id }}
+          EXPECTED_DIGEST: ${{ needs.verify.outputs.pages_digest }}
+        run: |
+          set -euo pipefail
+          meta="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID")"
+          test "$(jq -r .id <<<"$meta")" = "$ARTIFACT_ID"
+          test "$(jq -r .name <<<"$meta")" = "pages-dist-$GITHUB_SHA-$GITHUB_RUN_ATTEMPT"
+          test "$(jq -r .workflow_run.id <<<"$meta")" = "$GITHUB_RUN_ID"
+          test "$(jq -r .workflow_run.head_sha <<<"$meta")" = "$GITHUB_SHA"
+          test "$(jq -r .expired <<<"$meta")" = false
+          digest="sha256:${EXPECTED_DIGEST#sha256:}"
+          test "$(jq -r .digest <<<"$meta")" = "$digest"
+          mkdir -p "$RUNNER_TEMP/production-pages"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" > "$RUNNER_TEMP/production-pages.zip"
+          test "$(sha256sum "$RUNNER_TEMP/production-pages.zip" | cut -d' ' -f1)" = "${digest#sha256:}"
+          unzip -q "$RUNNER_TEMP/production-pages.zip" -d "$RUNNER_TEMP/production-pages"
+          test -s "$RUNNER_TEMP/production-pages/index.html"
+          grep -Fq '"id": "/heibon-mahjong/"' "$RUNNER_TEMP/production-pages/manifest.webmanifest"
+          grep -Fq '"start_url": "/heibon-mahjong/"' "$RUNNER_TEMP/production-pages/manifest.webmanifest"
+          grep -Fq '"scope": "/heibon-mahjong/"' "$RUNNER_TEMP/production-pages/manifest.webmanifest"
+          grep -R -F -q 'heibon-mahjong-online.ak-sekine.workers.dev' "$RUNNER_TEMP/production-pages"
+          ! grep -R -F -q 'heibon-mahjong-online-dev.ak-sekine.workers.dev' "$RUNNER_TEMP/production-pages"
+          ! grep -R -F -q 'heibon-mahjong-dev-shell-' "$RUNNER_TEMP/production-pages"
+          grep -Fq 'heibon-mahjong-shell-' "$RUNNER_TEMP/production-pages/sw.js"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/production-pages
+      - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+        id: deploy
   publish:
     if: >-
       ${{ !cancelled() && github.event_name == 'workflow_dispatch'
         && inputs.publish == true
         && inputs.publication_target != 'development-pages'
+        && inputs.publication_target != 'production-pages'
         && ((inputs.worker_first_publication == true && needs.validate-worker-first-publication.result == 'success') || (inputs.worker_first_publication != true && needs.validate-worker-first-publication.result == 'skipped'))
         && vars.DUAL_PAGES_ENABLED == 'true'
         && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'
