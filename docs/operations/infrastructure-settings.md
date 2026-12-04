@@ -38,7 +38,7 @@
 | 本番Worker | `heibon-mahjong-online`、`wrangler.jsonc`、`RoomDurableObject` / `RateLimitDurableObject` | ソース上の期待。現行稼働version、traffic、アカウント、token範囲は未確認 |
 | 開発Worker | `heibon-mahjong-online-dev`、`wrangler.development.jsonc`、本番と別のDO binding/保存領域 | ソース上の期待。現行稼働version、traffic、アカウント、token範囲は未確認 |
 | Durable Objects | 両Workerに `ROOMS` と `RATE_LIMITER`、migration `v1`/`v2` | ソース上の期待。実namespace IDは秘密・識別情報として記録しない |
-| Cloudflare Pages | 新しい開発Cloudflare Pages | 未作成を断定せず、実設定未確認・計画段階 |
+| Cloudflare Pages | `heibon-mahjong-dev.pages.dev` の開発Cloudflare Pages | 所有者登録と [Actions run 47279986595](https://github.com/ak-sekine/heibon-mahjong/actions/runs/47279986595) の開発Pages公開・固定URL監査を確認。Cloudflare API project metadata/アカウント権限は未確認 |
 | 権限・監査 | GitHub ActionsのEnvironmentとSecret、Cloudflare API、GitHub Deployment記録、Worker observability | 所在はソース上で確認。Cloudflare側の実権限、監査保持・縮小状況は未確認 |
 | 復旧 | Pages専用resume/reconcile、Workerは独立DeploymentとCloudflare versionを照合 | 手順・設計は記録済み。実障害からの復旧可否は未確認 |
 

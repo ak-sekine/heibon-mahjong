@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   detect-changes:
-    if: ${{ vars.DUAL_PAGES_ENABLED != 'true' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && vars.DUAL_PAGES_ENABLED != 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read

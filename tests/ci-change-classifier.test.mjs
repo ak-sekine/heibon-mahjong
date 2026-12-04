@@ -138,6 +138,11 @@ test('missing or empty diffs fail safe', () => {
 });
 
 test('production deployment requires successful full verification and Browser UI', () => {
+  const detectCondition = jobCondition(deployWorkflow, 'detect-changes');
+  assert.match(detectCondition, /github\.event_name == 'workflow_dispatch'/);
+  for (const [event, dualPages, expected] of [['push', 'false', false], ['push', undefined, false], ['workflow_dispatch', 'true', false], ['workflow_dispatch', 'false', true], ['workflow_dispatch', undefined, true]]) {
+    assert.equal(evaluateActionsCondition(detectCondition, { github: { event_name: event }, vars: { DUAL_PAGES_ENABLED: dualPages } }), expected, `${event}/${dualPages}`);
+  }
   const workerJob = jobBlock(deployWorkflow, 'deploy-worker');
   const pagesJob = jobBlock(deployWorkflow, 'pages-deploy');
   const releaseFreshness = jobBlock(deployWorkflow, 'release-freshness');
