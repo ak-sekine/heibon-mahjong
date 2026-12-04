@@ -549,6 +549,18 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ${{ runner.temp }}/production-pages
+      - name: Hold production Pages until legacy /dev/ migration is separately approved
+        run: |
+          echo '::error::Production Pages publication is locked until the separately approved legacy /dev/ migration and verification are complete.'
+          exit 1
+      - name: Recheck remote main tip immediately before deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          latest_main="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+          [[ "$latest_main" =~ ^[0-9a-f]{40}$ ]]
+          test "$latest_main" = "$GITHUB_SHA"
       - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
         id: deploy
   publish:
