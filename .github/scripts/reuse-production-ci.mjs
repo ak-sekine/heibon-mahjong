@@ -47,12 +47,16 @@ function runMatches(run, id, sha) {
     run.run_attempt === 1 && success(run);
 }
 
-function candidateRunMatches(run, id, sha) {
+function candidateRunIdentity(run, id, sha) {
   return run?.id === id && run.workflow_id === WORKFLOW_ID &&
     (run.path === WORKFLOW_PATH || run.path === `${WORKFLOW_PATH}@refs/heads/${run.head_branch}` || run.path === `${WORKFLOW_PATH}@${run.head_branch}`) &&
     repositoryMatches(run.repository) && repositoryMatches(run.head_repository) &&
     /^issue\/[a-z0-9][a-z0-9-]*$/.test(run.head_branch ?? '') && run.head_sha === sha &&
-    run.event === 'push' && run.run_attempt === 1 && success(run);
+    run.event === 'push' && Number.isSafeInteger(run.run_attempt) && run.run_attempt > 0;
+}
+
+function candidateRunMatches(run, id, sha) {
+  return candidateRunIdentity(run, id, sha) && success(run);
 }
 
 export function isPermittedMainCandidatePaths(files) {
@@ -115,24 +119,28 @@ export function findVerifiedCandidateArtifact(sha, api, now = Date.now()) {
   const workflow = api(actions + '/workflows/' + WORKFLOW_ID);
   if (workflow?.id !== WORKFLOW_ID || workflow.path !== WORKFLOW_PATH || workflow.state !== 'active') throw new Error('Unexpected verification workflow');
   const runs = readPages(actions + '/workflows/' + WORKFLOW_ID + '/runs?event=push&head_sha=' + sha, 'workflow_runs', api);
-  if (runs.length !== 1 || !candidateRunMatches(runs[0], runs[0].id, sha)) throw new Error('Expected one successful issue candidate verification');
-  const run = runs[0], runId = run.id, runPath = actions + '/runs/' + runId;
-  if (!candidateRunMatches(api(runPath), runId, sha) || !candidateRunMatches(api(runPath + '/attempts/1'), runId, sha)) throw new Error('Candidate run identity changed');
-  const jobs = readPages(runPath + '/attempts/1/jobs', 'jobs', api);
+  const candidates = runs.filter(run => candidateRunIdentity(run, run.id, sha));
+  if (candidates.length !== 1) throw new Error('Expected one issue candidate run after excluding main and other refs');
+  const listed = candidates[0], runId = listed.id, runPath = actions + '/runs/' + runId;
+  const run = api(runPath), attempt = run.run_attempt;
+  if (!candidateRunMatches(run, runId, sha)) throw new Error('Candidate run is not a completed success');
+  const attemptRun = api(runPath + '/attempts/' + attempt);
+  if (!candidateRunMatches(attemptRun, runId, sha) || attemptRun.run_attempt !== attempt) throw new Error('Candidate attempt identity changed');
+  const jobs = readPages(runPath + '/attempts/' + attempt + '/jobs', 'jobs', api);
   for (const name of REQUIRED_ENVIRONMENT_JOBS) {
     const matching = jobs.filter(job => job.name === name);
-    if (matching.length !== 1 || matching[0].run_id !== runId || matching[0].run_attempt !== 1 || matching[0].head_sha !== sha || !success(matching[0])) throw new Error('Missing candidate verification job: ' + name);
+    if (matching.length !== 1 || matching[0].run_id !== runId || (matching[0].run_attempt != null && matching[0].run_attempt !== attempt) || matching[0].head_sha !== sha || !success(matching[0])) throw new Error('Missing candidate verification job: ' + name);
   }
   const audit = jobs.find(job => job.name === 'audit');
   if (!audit?.steps?.some(step => step.name === 'Audit the same-run production Pages artifact without publishing' && step.conclusion === 'success')) throw new Error('Candidate production audit did not pass');
   const artifacts = readPages(runPath + '/artifacts', 'artifacts', api);
-  const source = artifacts.filter(item => item.name === 'pages-dist-' + sha + '-1');
+  const source = artifacts.filter(item => item.name === 'pages-dist-' + sha + '-' + attempt);
   const artifact = source[0];
   if (source.length !== 1 || !liveArtifact(artifact, now)) throw new Error('Missing or expired candidate Pages artifact');
-  const proofs = artifacts.filter(item => item.name === 'pages-source-evidence-' + runId + '-1');
+  const proofs = artifacts.filter(item => item.name === 'pages-source-evidence-' + runId + '-' + attempt);
   const detail = api(actions + '/artifacts/' + artifact.id);
   if (proofs.length !== 1 || !liveArtifact(proofs[0], now) || !liveArtifact(detail, now) || detail.id !== artifact.id || detail.name !== artifact.name || detail.digest !== artifact.digest || detail.workflow_run?.id !== runId || detail.workflow_run.repository_id !== REPOSITORY_ID || detail.workflow_run.head_repository_id !== REPOSITORY_ID || detail.workflow_run.head_sha !== sha || detail.workflow_run.head_branch !== run.head_branch) throw new Error('Candidate artifact provenance mismatch');
-  return { workflowId: WORKFLOW_ID, workflowRef: REPOSITORY + '/' + WORKFLOW_PATH + '@' + run.head_branch, runId, attempt: 1, branch: run.head_branch, artifactId: artifact.id, digest: artifact.digest, proofId: proofs[0].id, expiresAt: artifact.expires_at };
+  return { workflowId: WORKFLOW_ID, workflowRef: REPOSITORY + '/' + WORKFLOW_PATH + '@' + run.head_branch, runId, attempt, branch: run.head_branch, artifactId: artifact.id, digest: artifact.digest, proofId: proofs[0].id, expiresAt: artifact.expires_at };
 }
 
 export function checkArchive(bytes, digest) {
@@ -178,7 +186,7 @@ function main() {
     const proofDir = path.join(env.RUNNER_TEMP, 'verified-main-candidate-proof');
     execFileSync('python3', ['.github/scripts/extract-pages-zip.py', proofArchive, proofDir]);
     const proof = JSON.parse(readFileSync(path.join(proofDir, 'pages-source-evidence.json'), 'utf8'));
-    if (proof.sha !== sha || proof.run_id !== evidence.runId || proof.attempt !== 1 || proof.artifact_id !== evidence.artifactId || proof.digest !== evidence.digest) throw new Error('Candidate evidence contents mismatch');
+    if (proof.sha !== sha || proof.run_id !== evidence.runId || proof.attempt !== evidence.attempt || proof.artifact_id !== evidence.artifactId || proof.digest !== evidence.digest) throw new Error('Candidate evidence contents mismatch');
     appendFileSync(env.GITHUB_OUTPUT, 'verified=true\nclassification=verified-candidate-on-main\n');
     return;
   }

@@ -94,12 +94,34 @@ test('reuse requires one current main push attempt and the audit-bound immutable
 test('candidate reuse requires one successful issue push with complete provenance', () => {
   const api = apiFixture(replies => {
     replies['actions/workflows/415213931/runs'].workflow_runs[0].head_branch = 'issue/75-development-ui-isolation';
+    replies['actions/workflows/415213931/runs'].workflow_runs.push({ ...replies['actions/workflows/415213931/runs'].workflow_runs[0], id: 2, head_branch: 'main', status: 'in_progress', conclusion: null });
+    replies['actions/workflows/415213931/runs'].total_count = 2;
     replies['actions/runs/1'].head_branch = 'issue/75-development-ui-isolation';
     replies['actions/runs/1/attempts/1'].head_branch = 'issue/75-development-ui-isolation';
     replies['actions/runs/1/artifacts'].artifacts[1].name = 'pages-source-evidence-1-1';
     replies['actions/artifacts/30'].workflow_run.head_branch = 'issue/75-development-ui-isolation';
   });
   assert.equal(findVerifiedCandidateArtifact(sha, api).branch, 'issue/75-development-ui-isolation');
+});
+
+test('candidate reuse fixes the latest complete attempt and rejects duplicate candidates', () => {
+  const api = apiFixture(replies => {
+    const run = replies['actions/workflows/415213931/runs'].workflow_runs[0];
+    run.head_branch = 'issue/75-development-ui-isolation'; run.run_attempt = 2;
+    replies['actions/runs/1'].head_branch = run.head_branch; replies['actions/runs/1'].run_attempt = 2;
+    replies['actions/runs/1/attempts/2'] = { ...replies['actions/runs/1/attempts/1'], head_branch: run.head_branch, run_attempt: 2 };
+    replies['actions/runs/1/attempts/2/jobs'] = { ...replies['actions/runs/1/attempts/1/jobs'], jobs: replies['actions/runs/1/attempts/1/jobs'].jobs.map(job => ({ ...job, run_attempt: 2 })) };
+    replies['actions/runs/1/artifacts'].artifacts[0].name = 'pages-dist-' + sha + '-2';
+    replies['actions/runs/1/artifacts'].artifacts[1].name = 'pages-source-evidence-1-2';
+    replies['actions/artifacts/30'].name = 'pages-dist-' + sha + '-2'; replies['actions/artifacts/30'].workflow_run.head_branch = run.head_branch;
+  });
+  assert.equal(findVerifiedCandidateArtifact(sha, api).attempt, 2);
+  const duplicate = apiFixture(replies => {
+    replies['actions/workflows/415213931/runs'].workflow_runs[0].head_branch = 'issue/75-development-ui-isolation';
+    replies['actions/workflows/415213931/runs'].workflow_runs.push({ ...replies['actions/workflows/415213931/runs'].workflow_runs[0], id: 2, head_branch: 'issue/other' });
+    replies['actions/workflows/415213931/runs'].total_count = 2;
+  });
+  assert.throws(() => findVerifiedCandidateArtifact(sha, duplicate), /one issue candidate/);
 });
 
 test('main candidate preflight permits only the initial UI path and fails closed on ambiguity', () => {
