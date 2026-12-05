@@ -65,6 +65,19 @@ jobs:
           VERSION: ${{ inputs.expected_current_worker_version }}
         run: |
           [[ "$FIRST" == true && "$PUBLISH" == true && "$TARGET" == worker && "$VERSION" =~ ^[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}$ ]]
+  reject-retired-pages-publication:
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' && inputs.publish == true
+        && (inputs.publication_target == 'pages' || inputs.publication_target == 'both'
+          || inputs.publication_target == 'auto'
+          || (inputs.pages_resume == true && inputs.publication_target == 'pages')) }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Reject retired shared Pages route
+        run: |
+          echo '::error::The retired shared Pages route is disabled; select production-pages or development-pages explicitly.'
+          exit 1
   classify-changes:
     runs-on: ubuntu-latest
     outputs:
@@ -561,12 +574,14 @@ jobs:
       ${{ !cancelled() && github.event_name == 'workflow_dispatch'
         && inputs.publish == true
         && inputs.publication_target != 'development-pages'
+        && inputs.publication_target == 'worker'
         && inputs.publication_target != 'production-pages'
         && ((inputs.worker_first_publication == true && needs.validate-worker-first-publication.result == 'success') || (inputs.worker_first_publication != true && needs.validate-worker-first-publication.result == 'skipped'))
         && vars.DUAL_PAGES_ENABLED == 'true'
         && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'
           || (github.repository == 'ak-sekine/heibon-mahjong' && startsWith(github.ref, 'refs/heads/issue/')))
         && needs.classify-changes.result == 'success' && needs.docs-check.result == 'success'
+        && needs.reject-retired-pages-publication.result == 'skipped'
         && ((((needs.classify-changes.outputs.reuse == 'true' && inputs.pages_resume != true) || (needs.classify-changes.outputs.resume == 'true' && inputs.pages_resume == true && inputs.publication_target == 'pages')) && needs.verify.result == 'skipped'
             && needs.browser-ui.result == 'skipped' && needs.isolation-browser.result == 'skipped'
             && needs.local-online.result == 'skipped' && needs.audit.result == 'skipped')
@@ -574,7 +589,7 @@ jobs:
             && needs.browser-ui.result == 'success' && needs.isolation-browser.result == 'success'
             && needs.local-online.result == 'success' && needs.audit.result == 'success'
             && (github.ref != 'refs/heads/main' || inputs.production_validation == 'full' || inputs.publication_target == 'worker' || inputs.publication_target == 'auto'))) }}
-    needs: [classify-changes, docs-check, verify, browser-ui, isolation-browser, local-online, audit, validate-worker-first-publication]
+    needs: [classify-changes, docs-check, verify, browser-ui, isolation-browser, local-online, audit, validate-worker-first-publication, reject-retired-pages-publication]
     permissions:
       contents: write
       pages: write

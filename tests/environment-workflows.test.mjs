@@ -39,7 +39,7 @@ function jobCondition(workflow, id) {
 function workflowContext({ branch = 'develop', repository = 'ak-sekine/heibon-mahjong', ref = `refs/heads/${branch}`, event = 'workflow_dispatch', sha = 'sha', publish = true, dualPages = 'true', canceled = false, results = {}, fullSuite = 'true', reuse = 'false', reuseProduction = false, productionValidation = 'full', publicationTarget = 'both', pagesResume = false, firstWorker = false, productionPagesSha = 'sha', autoPages = 'false', autoWorker = 'false', autoClassification = 'none' } = {}) {
   const jobResults = {
     'classify-changes': 'success', 'docs-check': 'success', verify: 'success', 'browser-ui': 'success', 'isolation-browser': 'success',
-    'local-online': 'success', audit: 'success', 'worker-credentials': 'success', 'verify-production-source': 'skipped', 'plan-auto': 'skipped', 'resume-preflight': 'skipped', 'validate-worker-first-publication': firstWorker ? 'success' : 'skipped', ...results,
+    'local-online': 'success', audit: 'success', 'worker-credentials': 'success', 'verify-production-source': 'skipped', 'plan-auto': 'skipped', 'resume-preflight': 'skipped', 'validate-worker-first-publication': firstWorker ? 'success' : 'skipped', 'reject-retired-pages-publication': 'skipped', ...results,
   };
   return {
     github: { ref, event_name: event, repository, sha },
@@ -211,7 +211,7 @@ test('environment workflow reuses safe change classification and reserves light 
     ['workflow_dispatch', false, 'true', true],
     ['workflow_dispatch', true, 'true', true],
   ]) {
-    const context = workflowContext({ event, publish, fullSuite });
+    const context = workflowContext({ event, publish, fullSuite, publicationTarget: 'worker' });
     const heavyCondition = jobCondition(workflow, 'browser-ui');
     const allowed = evaluateJobCondition(heavyCondition, context, ['success', expectedVerify ? 'success' : 'skipped']);
     assert.equal(allowed, expectedVerify, `${event} publish=${publish} fullSuite=${fullSuite}`);
@@ -306,6 +306,21 @@ test('production Pages candidate is main-only, manual-only, same-run and isolate
   assert.doesNotMatch(workflow, /production_pages_legacy_dev_migration_approved/);
   assert.match(workflow, /validate-production-pages-layout\.mjs "\$RUNNER_TEMP\/production-pages-audit"/);
   assert.match(workflow, /validate-production-pages-layout\.mjs "\$RUNNER_TEMP\/production-pages"/);
+});
+
+test('retired shared Pages targets fail closed and never reach the reusable publisher', () => {
+  const workflow = read('.github/workflows/environments.yml');
+  const retired = jobCondition(workflow, 'reject-retired-pages-publication');
+  const publisher = jobCondition(workflow, 'publish');
+  const base = { branch: 'issue/75-test', publicationTarget: 'worker', event: 'workflow_dispatch' };
+  for (const target of ['pages', 'both', 'auto']) {
+    assert.equal(evaluateJobCondition(retired, workflowContext({ ...base, publicationTarget: target }), []), true, target);
+    assert.equal(evaluateJobCondition(publisher, workflowContext({ ...base, publicationTarget: target }), []), false, target);
+  }
+  assert.equal(evaluateJobCondition(retired, workflowContext({ ...base, publicationTarget: 'pages', pagesResume: true }), []), true, 'pages resume');
+  assert.equal(evaluateJobCondition(publisher, workflowContext({ ...base, publicationTarget: 'worker' }), []), true, 'worker remains available');
+  assert.match(workflow, /retired shared Pages route is disabled/);
+  assert.match(workflow, /inputs\.publication_target == 'worker'/);
 });
 
 test('development Pages publication job only runs for its exact successful dispatch', () => {
@@ -456,7 +471,7 @@ test('independent publication preserves CI, Issue identity, target isolation and
   const gate = jobCondition(caller, 'publish');
   for (const branch of ['main', 'issue/69-test']) for (const target of ['pages', 'worker', 'both', 'auto']) {
     const options = { branch, publicationTarget: target };
-    assert.equal(evaluateJobCondition(gate, workflowContext(options), []), true);
+    assert.equal(evaluateJobCondition(gate, workflowContext(options), []), target === 'worker');
     for (const required of ['classify-changes', 'docs-check', 'verify', 'browser-ui', 'isolation-browser', 'local-online', 'audit']) {
       assert.equal(evaluateJobCondition(gate, workflowContext({ ...options, results: { [required]: 'failure' } }), []), false, `${target} ${required}`);
     }
@@ -481,7 +496,7 @@ test('Pages resume uses the same publication job only after preflight and skips 
   const skipped = Object.fromEntries(heavy.map(job => [job, 'skipped']));
   for (const branch of ['main', 'issue/69-test']) {
     const callerContext = workflowContext({ branch, pagesResume: true, publicationTarget: 'pages', results: skipped });
-    assert.equal(evaluateJobCondition(jobCondition(caller, 'publish'), callerContext, Object.values(skipped)), true);
+    assert.equal(evaluateJobCondition(jobCondition(caller, 'publish'), callerContext, Object.values(skipped)), false);
     assert.equal(evaluateJobCondition(jobCondition(caller, 'verify'), callerContext, ['success']), false);
     assert.equal(evaluateJobCondition(jobCondition(caller, 'audit'), callerContext, ['success']), false);
     const pageContext = workflowContext({ branch, pagesResume: true, publicationTarget: 'pages', results: { 'worker-credentials': 'skipped', 'resume-preflight': 'success' } });

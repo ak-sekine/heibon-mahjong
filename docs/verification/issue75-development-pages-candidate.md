@@ -8,6 +8,8 @@ The candidate artifact is built once by `build:dev:root`, carries the source SHA
 
 The separate production Pages candidate uses only the same-run `pages-dist` artifact, verifies the `/heibon-mahjong/` manifest/SW and production Worker reference, and uses the standard GitHub Pages upload/deploy actions. It is manual-dispatch/main-only with `production_validation=full`; candidate pushes and the legacy `pages` target do not select it. It does not combine a development artifact, old `/dev/` subtree, guide, or redirect. Historical `/dev/` records are retained, but no migration or cleanup is implemented here.
 
+The candidate caller now rejects the retired shared `pages`, `both`, `auto`, and Pages-resume requests explicitly; it does not translate them into Worker publication. The reusable recovery implementation and historical records remain in place for separately controlled recovery work, but the normal caller cannot invoke the old shared Pages publication.
+
 ## Evidence supplied by the owner
 
 - Development URL online room creation, reload recovery to the same table, and discard: reported OK by the owner on 2026-12-04 JST; this is separately verified real-device evidence, not a claim about the just-published SHA.
