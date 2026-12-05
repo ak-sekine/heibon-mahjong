@@ -2056,9 +2056,12 @@ with sync_playwright() as p:
     page.set_viewport_size({'width': 844, 'height': 390})
     landscape = page.locator('#main-menu-items').evaluate('element => { const {top, bottom, left, right} = element.getBoundingClientRect(); return {top, bottom, left, right, width: innerWidth, height: innerHeight}; }')
     assert landscape['left'] >= 0 and landscape['right'] <= landscape['width'] and landscape['top'] >= 0 and landscape['bottom'] <= landscape['height'], landscape
+    page.locator('#menu-licenses').scroll_into_view_if_needed()
+    assert page.locator('#menu-licenses').is_visible(), 'license menu item was not reachable in the short viewport'
     page.set_viewport_size({'width': 1280, 'height': 812})
     assert [item.inner_text() for item in page.locator('#main-menu-items > button:not([hidden])').all()] == [
       'オフラインで新規対局', 'ルール確認', '河テスト', '新しくルームを作る', 'ルームに参加する', '診断ログ',
+      '第三者ライセンス',
     ], 'the shared menu actions were not available in order'
     assert page.locator('#menu-room').is_hidden(), 'room operations were shown before joining a room'
     assert page.locator('#main-menu-toggle').get_attribute('aria-expanded') == 'true', 'menu expanded state was not announced'
@@ -2528,6 +2531,7 @@ with sync_playwright() as p:
     assert page.evaluate("sessionStorage.getItem('heibon-mahjong-online-session') !== null"), 'closing the dialog discarded the session token'
     assert [item.inner_text() for item in page.locator('#main-menu-items > button:not([hidden])').all()] == [
       'オフラインで新規対局', 'ルール確認', '河テスト', '新しくルームを作る', 'ルームに参加する', 'ルーム操作', '診断ログ',
+      '第三者ライセンス',
     ], 'the shared menu actions and room operation were not available during a room session'
     request_count_before_blocked_actions = page.evaluate('window.onlineMock.requests.length')
     select_menu_item('#online-create-open')
