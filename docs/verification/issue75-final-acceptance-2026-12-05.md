@@ -20,20 +20,24 @@
 
 ## 最終集計（同一ルールの暫定測定）
 
-既存Issue comment [7436694774](https://github.com/ak-sekine/heibon-mahjong/issues/75#issuecomment-7436694774)の比較方針に合わせ、現行mainで機械的に再計測した。`if` はworkflow YAMLの行頭 `if:` の件数、コード行は`wc -l`、対象フォルダは重複を避けて `.github/scripts`、`scripts/environments`、直下の `scripts`（`scripts/environments`を除外）とした。
+既存Issue comment [7436694774](https://github.com/ak-sekine/heibon-mahjong/issues/75#issuecomment-7436694774)の比較方針に合わせ、比較基準 `18beeccbf23be76357b24abfdf67cfaef55771b1` と公開SHA `45c173f8ee560715c3938f383d3672855bf5edad` を同じ規則で再計測した。対象は `.github/scripts`、`.github/actions`、`scripts/environments` の3フォルダ。コードファイルは拡張子 `.mjs`、`.cjs`、`.py` のみとし、空行を含むコード行は`wc -l`、非空行は`awk 'NF'`、コード中の`if (`相当は正規表現 `if\s*\(` の出現数、YAMLは全workflowの行頭正規表現 `^\s*if:` の件数とした。`.github/actions`の`action.yml`・JSONはコード行集計から除外した。
 
 | 指標 | 現行値 | 注記 |
 | --- | ---: | --- |
 | workflow YAML | 7 | 退役済み旧経路は現行ツリー外。履歴は保持 |
 | YAML行頭 `if:` | 60 | 条件式内部の`if`は含めない |
-| `.github/scripts` | 27 files / 1,682 lines / 235 `if` | `.mjs/.js/.ts` |
-| `scripts/environments` | 5 files / 1,499 lines / 208 `if` | `.mjs/.js/.ts` |
-| 直下 `scripts` | 3 files / 459 lines / 53 `if` | nested environmentsを二重計上しない |
+| 3フォルダのコードファイル | 36 → 36 | `.mjs/.cjs/.py`。先行記録の旧値36は再現 |
+| 3フォルダの全行 | 3,412 → 3,390 | 空行を含む`wc -l`。先行記録の基準3,412は再現 |
+| 3フォルダの非空行 | 3,228 → 3,197 | `awk 'NF'` |
+| コード中の `if (` 相当 | 425 → 453 | `if\s*\(`。先行記録の基準425は再現したが、公開SHAの旧値419は再現不能 |
+| `.github/scripts` | 30 → 30 | `.mjs/.cjs/.py` |
+| `.github/actions` | 1 → 1 | `index.cjs`のみ。action.yml/JSONは除外 |
+| `scripts/environments` | 5 → 5 | `.mjs/.cjs/.py` |
 
-workflow数や条件数を合わせるため、独立Pages経路、Worker復旧保護、証跡検証、docs差分の機能は削除していない。
+workflow数や条件数を合わせるため、独立Pages経路、Worker復旧保護、証跡検証、docs差分の機能は削除していない。先行記録の「36→34」「419」「3,219」「3,038」は、今回明記した3フォルダ・拡張子・空行規則では再現できないため採用せず、両端の再計測値を記録した。
 
 ## 残る確認範囲
 
-- 実機iPhone Safari、開発Pagesの以前の実機確認、実事故・切戻しは今回未実施。
+- 実機iPhone Safariと開発Pagesの以前の確認は、今回実施したものではない。以前の所有者確認（開発URLの部屋作成・CPU対局・Safari再読み込み後の復帰、ホーム画面起動後の機内モードCPU対局）は別証跡であり、本記録の公開runとは区別する。今回の受入条件では、意図的な本番障害・rollbackを起こさないこととしており、実事故・切戻しは実施していない。
 - candidate公開の実配信・17/17バイト一致は確認済みだが、Workerの再公開や設定変更はしていない。
 - 本質的な受入ブロッカーは、実機確認または意図的な障害・切戻しを受入条件に含める場合のみ。実施には別途実機所有者の操作または障害対応承認が必要で、今回のコード/公開完了を阻む未解決CI条件はない。
