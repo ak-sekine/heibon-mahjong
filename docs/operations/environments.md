@@ -16,14 +16,14 @@
 
 対象SHAの必須CI、通信契約、Chromium/WebKit、環境分離、local-online、PWA、成果物検証を維持する。本番は最新main refのみ、開発は明示的に承認されたIssue候補refとSHAのみ。main統合と開発公開は別に扱い、明示された公開保留を優先する。Environmentの承認・ブランチ制限、Secrets、権限、共有排他、対象のWorker名・URL・Cloudflare accountを確認する。各公開直前にSHAと基準、競合を再確認する。未解決の結果不明、必要証跡・権限不足、品質ゲート失敗時は該当操作を停止する。
 
-承認済みrefから `Verify isolated environments` を手動実行し `publish=true` と `publication_target` を指定する。`publish=false` は実公開しない。
+現行の通常公開は、承認済みmainの対象SHAで `Verify isolated environments` を手動実行し `publish=true` と明示的な単独 `publication_target` を指定する。production Pagesはmain・対象SHA・`production_validation=full`、開発Pagesは承認済みIssue ref・対象SHA、Workerは対象環境の単独指定とする。`publish=false` は実公開しない。旧共有Pagesを選ぶ `pages`・`both`・`auto` と旧Pages resumeは通常callerで明示拒否され、Workerだけへ黙って変換されない。PagesとWorkerの両方が必要な変更は、互換性と順序を個別判断して別々の明示操作に分ける。
 
 | target | 動作 |
 | --- | --- |
-| auto | 環境別Pages・Workerの最終正常公開SHAから候補SHAまでのツリー差分を各々判定 |
-| pages | Pagesのみ。Workerを再公開・記録更新しない |
+| production-pages | 本番Pagesのみ。main・対象SHA・full検証・同一run成果物を固定 |
+| development-pages | 開発Pagesのみ。承認済みIssue ref・対象SHA・専用Environmentを固定 |
 | worker | Workerのみ。Pages予約・公開・確定を行わない |
-| both | 両独立経路。成功記録と失敗・復旧を分ける |
+| pages / both / auto | 旧共有Pages経路。通常callerでは拒否し、Workerのみへ変換しない |
 | none | 明示的に公開しない。autoの差分なしと区別する |
 
 祖先関係を必要とせず累積差分で判定する。未知ファイル・比較失敗・必要な基準不明は公開不要としない。明示指定では他方の未公開差分を公開済みにせず、その基準を更新しない。autoはPages状態とWorkerのCloudflare稼働versionを含む両基準の読み取りが必要。通常の互換変更ではPagesとWorkerのSHA一致や恒常的なWorker先行は要求しない。通信・保存形式の非互換変更と切り戻しは[通信契約](online-compatibility.md)に従い個別に移行順序を判断する。
@@ -38,7 +38,7 @@
 
 `pages-verified` のcurrentと確定済みGit commitを正常snapshotの正本とし、本番・開発の共有サイトを合成する。公開対象側のみ候補成果物に置換し、保持側は最後の正常snapshotを使う。stage後のpendingはPages専用であり、候補をcurrentと誤認しない。Git履歴を保持しforce push・履歴削除を禁止する。公開成功、全配信ファイル検証とauditの後に確定する。Workerの成功記録はPagesの失敗で取り消さない。
 
-公開前失敗が肯定的証跡で確定した場合、[Pages専用再開手順](../verification/issue69-pages-resume.md)に従い元run、CI、Artifact、stage、親、現配信を照合してから `pages_resume=true`、`publication_target=pages`、`resume_snapshot`、`resume_parent` を指定する。旧stageは履歴を残して解除し、元の検証済みArtifactから新runのstageを作る。要求後の不明状態は再公開せず停止し、Pages deployment・元run・stageと実配信を再照合する。公開成功後の確定失敗は `pages-reconcile.yml` で元のdeployment ID、stage、親と実配信を確認し、公開せず記録だけ確定する。競合や古いstage、証跡不足では停止する。旧pendingは新形式と混同せず、旧履歴・旧専用復旧手順を参照して個別に判断する。
+公開前失敗が肯定的証跡で確定した場合の旧Pages専用再開手順は、[Pages専用再開手順](../verification/issue69-pages-resume.md)に従い元run、CI、Artifact、stage、親、現配信を照合するための履歴・復旧記録として保持する。現行通常callerから `pages_resume=true` と `publication_target=pages` を指定して旧共有Pagesを再公開することはできない。旧stageは履歴を残して解除し、要求後の不明状態は再公開せず停止する。公開成功後の確定失敗は `pages-reconcile.yml` で元のdeployment ID、stage、親と実配信を確認し、公開せず記録だけ確定する。競合や古いstage、証跡不足では停止する。旧pendingは新形式と混同せず、旧履歴・旧専用復旧手順を参照して個別に判断する。
 
 Artifactの完全性、保持側snapshot、合成成果物、配信された全ファイルは別々に確認する。特に全ファイルhash照合は配信時の欠損・変質や保持側の混入を検出するため維持し、release.jsonやArtifact検証のみで代替したと扱わない。公開後はPagesの独立auditとWorkerのオンライン検証・記録を対象別に確認する。失敗したauditだけを理由に再公開しない。
 
