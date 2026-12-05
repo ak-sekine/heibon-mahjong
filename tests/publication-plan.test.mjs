@@ -57,11 +57,11 @@ test('classifies product and tooling changes, including shared transitive import
   for (const file of [
     '.github/scripts/check-browser-ui-matrix.mjs', '.github/scripts/check-issue-publication-ci.mjs',
     '.github/scripts/check-issue-publication-site.mjs', '.github/scripts/extract-pages-zip.py',
-    '.github/scripts/issue67-recovery-preflight.mjs', '.github/scripts/validate-publication-settings.mjs',
+    '.github/scripts/issue67-recovery-preflight.mjs', '.github/scripts/pages-predeploy-evidence.mjs', '.github/scripts/pages-resume-preflight.mjs', '.github/scripts/pages-resume-artifact.mjs', '.github/scripts/publication-auto.mjs', '.github/scripts/validate-publication-settings.mjs',
     '.github/workflows/issue67-pages-recovery.yml',
   ]) assert.equal(pathImpact(file), 'none', file);
   assert.equal(pathImpact('.github/scripts/deleted-unknown.mjs'), 'unknown');
-  for (const file of ['pages-source-evidence.mjs', 'pages-predeploy-evidence.mjs', 'pages-resume-preflight.mjs', 'pages-resume-artifact.mjs']) {
+  for (const file of ['pages-source-evidence.mjs', 'pages-predeploy-evidence.mjs', 'pages-resume-preflight.mjs', 'pages-resume-artifact.mjs', 'publication-auto.mjs', 'issue67-recovery-preflight.mjs']) {
     assert.equal(pathImpact(`.github/scripts/${file}`), 'none');
   }
   for (const file of ['src/environment.ts', 'src/online/diagnostics-core.ts', 'src/rendering/pending-discard.ts']) assert.equal(pathImpact(file), 'both', file);
