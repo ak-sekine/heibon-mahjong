@@ -18,6 +18,8 @@
 
 現行の通常公開は、承認済みmainの対象SHAで `Verify isolated environments` を手動実行し `publish=true` と明示的な単独 `publication_target` を指定する。production Pagesはmain・対象SHA・`production_validation=full`、開発Pagesは承認済みIssue ref・対象SHA、Workerは対象環境の単独指定とする。`publish=false` は実公開しない。旧共有Pagesを選ぶ `pages`・`both`・`auto` と旧Pages resumeは通常callerで明示拒否され、Workerだけへ黙って変換されない。PagesとWorkerの両方が必要な変更は、互換性と順序を個別判断して別々の明示操作に分ける。
 
+2026-12-05 JST、GitHubの `github-pages` Environment（[設定画面](https://github.com/ak-sekine/heibon-mahjong/settings/environments/24050118750/edit)）を管理者UIで読み取り確認した結果、Selected branches and tags は `main` 1件、タグ0件で、他の保護設定は変更していない。`publish-environments.yml` の旧Pages合成・snapshot/pending・過去run探索・resume処理は履歴/復旧用に保持するが、通常callerのWorker単独条件からは到達しない。`pages-reconcile.yml`、旧 `deploy.yml`、過去refの実行停止は別管理であり、この確認では変更していない。旧 `pages-verified` の pending は `null` と読み取ったが、現在本番の証拠には使用しない。
+
 | target | 動作 |
 | --- | --- |
 | production-pages | 本番Pagesのみ。main・対象SHA・full検証・同一run成果物を固定 |
