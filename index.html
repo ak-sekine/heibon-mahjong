@@ -25,6 +25,7 @@
       <button id="online-join-open" type="button" aria-haspopup="dialog" aria-controls="online-join-dialog" class="main-menu-item" data-i18n-text="menu.online.join">ルームに参加する</button>
       <button id="menu-room" type="button" aria-haspopup="dialog" aria-controls="online-dialog" hidden class="main-menu-item" data-i18n-text="menu.online.room">ルーム操作</button>
       <button id="menu-diagnostics" type="button" aria-haspopup="dialog" aria-controls="diagnostic-dialog" class="main-menu-item" data-i18n-text="menu.diagnostics">診断ログ</button>
+      <button id="menu-licenses" type="button" aria-haspopup="dialog" aria-controls="license-dialog" class="main-menu-item" data-i18n-text="menu.licenses">第三者ライセンス</button>
       <div id="menu-language" class="main-menu-language" role="group" aria-label="言語" data-i18n-aria-label="menu.language.label">
         <span id="menu-language-current" aria-live="polite"></span>
         <div class="main-menu-language-choices">
@@ -60,6 +61,11 @@
     <div id="diagnostic-entries" tabindex="0" role="region" aria-label="診断ログ一覧" data-i18n-aria-label="html.diagnostic-entries.aria-label"></div>
     <p id="diagnostic-status" role="status" aria-live="polite"></p>
     <footer class="diagnostic-footer"><button id="diagnostic-copy" type="button" class="ui-button ui-button--b" data-i18n-text="html.diagnostic-copy.text">コピー</button><button id="diagnostic-clear" type="button" class="ui-button ui-button--d1" data-i18n-text="html.diagnostic-clear.text">クリア</button></footer>
+  </dialog>
+  <dialog id="license-dialog" class="license-dialog" aria-labelledby="license-title">
+    <header class="online-dialog-header"><h2 id="license-title" data-i18n-text="html.license-title.text">第三者ライセンス</h2><button id="license-close" type="button" class="ui-button ui-button--b" data-i18n-text="html.license-close.text">閉じる</button></header>
+    <p id="license-status" class="license-status" role="status" aria-live="polite" data-i18n-text="html.license-loading.text">読み込み中…</p>
+    <pre id="license-text" class="license-text" tabindex="0" aria-label="第三者ライセンス本文" data-i18n-aria-label="html.license-text.aria-label"></pre>
   </dialog>
   <dialog id="online-join-dialog" class="online-dialog online-form-dialog" aria-labelledby="online-join-title">
     <header class="online-dialog-header"><h2 id="online-join-title" data-i18n-text="html.online-join-title.text">ルームに参加する</h2><button id="online-join-close" class="online-dialog-close ui-button ui-button--b" type="button" aria-label="ルーム参加を閉じる" data-i18n-text="html.online-join-close.text" data-i18n-aria-label="html.online-join-close.aria-label">閉じる</button></header>

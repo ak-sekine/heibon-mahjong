@@ -23,6 +23,7 @@ import { declarationsBetween } from './model/declaration.ts';
 import { DeclarationBubbleRenderer } from './rendering/declaration-bubbles.ts';
 import { riverPositionFor } from './rendering/river-layout.ts';
 import { diagnosticLog, getBuildInfo, getLastSuccessfulRender, installGlobalErrorDiagnostics, mountDiagnosticDialog, recordGameRenderFailure, recordRenderStarted, recordRenderSucceeded, safeErrorInfo } from './online/diagnostics.ts';
+import { mountLicenseDialog } from './ui/license-dialog.ts';
 
 installGlobalErrorDiagnostics();
 const localScoreHost = document.querySelector<HTMLElement>('#local-score-strip-host');
@@ -48,6 +49,7 @@ if (document.querySelector('#main-menu-toggle')) {
     });
   }
   new MainMenu();
+  mountLicenseDialog();
 }
 const resultDialog = new ResultDialog();
 const matchResultDialog = new MatchResultDialog();

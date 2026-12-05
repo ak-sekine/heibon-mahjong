@@ -232,6 +232,23 @@ with tempfile.TemporaryDirectory(prefix='heibon-pwa-browser-') as tmp:
         print('PWA_PROGRESS sw-controller:after-reload', flush=True)
         assert page.evaluate('async () => { await navigator.serviceWorker.ready; return true; }')
 
+        notice_text = (DIST / 'THIRD-PARTY-NOTICES.txt').read_text(encoding='utf-8')
+        page.locator('#main-menu-toggle').click()
+        page.locator('#menu-licenses').click()
+        page.locator('#license-dialog').wait_for(state='visible')
+        assert page.locator('#license-text').text_content() == notice_text
+        assert page.locator('#license-status').text_content() == ''
+        page.locator('#license-close').click()
+        page.locator('#main-menu-toggle').click()
+        page.locator('#menu-language-en').click()
+        page.locator('#main-menu-toggle').click()
+        page.locator('#menu-licenses').click()
+        assert page.locator('#license-title').text_content() == 'Third-party licenses'
+        assert page.locator('#license-text').text_content() == notice_text
+        page.locator('#license-close').click()
+        page.locator('#main-menu-toggle').click()
+        page.locator('#menu-language-ja').click()
+
         manifest = page.evaluate("""async () => {
           const response = await fetch('manifest.webmanifest');
           if (!response.ok) throw new Error(`manifest HTTP ${response.status}`);
@@ -268,6 +285,11 @@ with tempfile.TemporaryDirectory(prefix='heibon-pwa-browser-') as tmp:
         context.set_offline(True)
         page.reload(wait_until='domcontentloaded')
         page.locator('#app-idle').wait_for(state='visible')
+        page.locator('#main-menu-toggle').click()
+        page.locator('#menu-licenses').click()
+        page.locator('#license-dialog').wait_for(state='visible')
+        assert page.locator('#license-text').text_content() == notice_text
+        page.locator('#license-close').click()
         page.locator('#main-menu-toggle').click()
         page.locator('#new-game').click()
         page.locator('#confirm-new-game').click()
