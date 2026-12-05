@@ -29,7 +29,7 @@ on:
         type: string
         required: false
       production_validation:
-        description: Run full validation for production Pages.
+        description: Validation mode for production Pages; full is standard, candidate requires complete proof.
         type: choice
         options: [full, candidate]
         default: full

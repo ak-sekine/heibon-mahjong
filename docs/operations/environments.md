@@ -16,7 +16,7 @@
 
 対象SHAの必須CI、通信契約、Chromium/WebKit、環境分離、local-online、PWA、成果物検証を維持する。本番は最新main refのみ、開発は明示的に承認されたIssue候補refとSHAのみ。main統合と開発公開は別に扱い、明示された公開保留を優先する。Environmentの承認・ブランチ制限、Secrets、権限、共有排他、対象のWorker名・URL・Cloudflare accountを確認する。各公開直前にSHAと基準、競合を再確認する。未解決の結果不明、必要証跡・権限不足、品質ゲート失敗時は該当操作を停止する。
 
-現行の通常公開は、対象refの `Verify isolated environments` を手動実行し、`publish=true` と明示的な単独 `publication_target` を指定する。本番Pagesはmain・対象SHA・`production_validation=full`、開発Pagesは承認済みIssue ref・対象SHA、Workerは本番または開発Environmentの単独指定とする。4経路はそれぞれ独立して扱う。`publish=false` は実公開しない。旧共有Pagesを選ぶ `pages`・`both`・`auto` と旧Pages resumeは通常callerで明示拒否され、Workerだけへ黙って変換されない。PagesとWorkerの両方が必要な変更は、互換性と順序を個別判断して別々の明示操作に分ける。
+現行の通常公開は、対象refの `Verify isolated environments` を手動実行し、`publish=true` と明示的な単独 `publication_target` を指定する。本番Pagesはmain・対象SHA・`production_validation=full` を標準とし、完全な候補proofがある場合だけ狭い `candidate` 例外を明示利用できる。開発Pagesは承認済みIssue ref・対象SHA、Workerは本番または開発Environmentの単独指定とする。4経路はそれぞれ独立して扱う。`publish=false` は実公開しない。旧共有Pagesを選ぶ `pages`・`both`・`auto` と旧Pages resumeは通常callerで明示拒否され、Workerだけへ黙って変換されない。PagesとWorkerの両方が必要な変更は、互換性と順序を個別判断して別々の明示操作に分ける。
 
 2026-12-05 JST、GitHubの `github-pages` Environment（[設定画面](https://github.com/ak-sekine/heibon-mahjong/settings/environments/24050118750/edit)）を管理者UIで読み取り確認した結果、Selected branches and tags は `main` 1件、タグ0件で、他の保護設定は変更していない。`publish-environments.yml` の旧Pages処理は現行ファイルから削除済みで、旧コミットの履歴だけを参照する。旧 `deploy.yml` は現行mainから退役し、`pages-reconcile.yml` は通常公開に混ぜない履歴専用の経路として保持する。過去refの実行停止やGitHub設定変更はこの候補では行っていない。旧 `pages-verified` の pending は `null` と読み取ったが、現在本番の証拠には使用しない。
 
@@ -38,7 +38,7 @@
 
 ## Pagesの公開・復旧と履歴参照
 
-本番Pagesは`github-pages` Environmentでmain限定、対象SHA・`production_validation=full`・同一runの検証済みArtifactを固定して公開する。開発Pagesは`pages-development` Environmentでissue/*限定、対象SHAと同一run Artifactを固定する。Workerの成功記録はPagesの失敗で取り消さない。
+本番Pagesは`github-pages` Environmentでmain限定、対象SHA・標準の`production_validation=full`・同一runの検証済みArtifactを固定して公開する。candidateを使う場合も、同一SHAの正規issue/*候補の最新成功attemptと全必須ゲート、proof/Artifact ID・digest、本番レイアウトの照合成功を満たさない限り公開しない。開発Pagesは`pages-development` Environmentでissue/*限定、対象SHAと同一run Artifactを固定する。Workerの成功記録はPagesの失敗で取り消さない。
 
 公開前失敗が肯定的証跡で確定した場合の旧Pages専用再開手順は、[Pages専用再開手順](../verification/issue69-pages-resume.md)に従い元run、CI、Artifact、stage、親、現配信を照合するための履歴・復旧記録として保持する。現行通常callerから `pages_resume=true` と `publication_target=pages` を指定して旧共有Pagesを再公開することはできない。旧stageは履歴を残して解除し、要求後の不明状態は再公開せず停止する。公開成功後の確定失敗は `pages-reconcile.yml` で元のdeployment ID、stage、親と実配信を確認し、公開せず記録だけ確定する。競合や古いstage、証跡不足では停止する。旧pendingは新形式と混同せず、旧履歴・旧専用復旧手順を参照して個別に判断する。
 
@@ -50,7 +50,7 @@
 
 main pushの候補再利用は、現時点では `src/style.css` の単一・純粋UI差分だけを許可する狭い候補実装であり、通常のアプリ変更全体が1回の検証で済むことを意味しない。候補run一覧にmain実行や別issue refが混在しても、正規repoのissue/*候補だけを一意に選び、最新attemptの完全な成功証跡がなければfull検証へ戻る。
 
-本番Pagesは`production_validation=full`を要求し、対象main SHAの同一runで作成されたArtifact ID・digest・期限・展開後ツリーを照合する。別runの成果物再利用や再ビルドで置換しない。失効・欠損・証跡不足なら停止する。Worker専用経路はPages成果物を取得せず、必要な全CIとオンライン検証を維持する。itch.ioは検証済みZIPの独立手動配布として扱う。
+本番Pagesは標準では`production_validation=full`を要求し、対象main SHAの同一runで作成されたArtifact ID・digest・期限・展開後ツリーを照合する。candidate例外も、同一SHAに固定された正規候補の最新成功attemptと証跡が同じ条件を満たす場合だけ許可する。別runの成果物再利用や再ビルドで置換しない。失効・欠損・証跡不足なら停止する。Worker専用経路はPages成果物を取得せず、必要な全CIとオンライン検証を維持する。itch.ioは検証済みZIPの独立手動配布として扱う。
 
 ## 保留・履歴参照
 
