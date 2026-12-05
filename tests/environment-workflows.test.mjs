@@ -78,7 +78,6 @@ test('production and development configs bind their own DO namespace, with no ex
     assert.deepEqual(config.migrations, prod.migrations);
   }
 });
-
 test('development Pages project validation is fixed, Direct Upload only, and fail-closed', () => {
   assert.deepEqual(validateDevelopmentPagesProject({ success: true, result: { name: 'heibon-mahjong-dev', subdomain: 'heibon-mahjong-dev.pages.dev', production_branch: 'main' } }), { name: 'heibon-mahjong-dev', subdomain: 'heibon-mahjong-dev.pages.dev', branch: 'main' });
   for (const bad of [{ success: false }, { success: true, result: { name: 'other', subdomain: 'heibon-mahjong-dev.pages.dev', production_branch: 'main' } }, { success: true, result: { name: 'heibon-mahjong-dev', subdomain: 'evil.pages.dev', production_branch: 'main' } }, { success: true, result: { name: 'heibon-mahjong-dev', subdomain: 'heibon-mahjong-dev.pages.dev', production_branch: '' } }, ...[' main', 'main\n', '-main'].map(production_branch => ({ success: true, result: { name: 'heibon-mahjong-dev', subdomain: 'heibon-mahjong-dev.pages.dev', production_branch } })), { success: true, result: { name: 'heibon-mahjong-dev', subdomain: 'heibon-mahjong-dev.pages.dev', production_branch: 'main', source: {} } }]) assert.throws(() => validateDevelopmentPagesProject(bad));
@@ -222,31 +221,13 @@ test('environment workflow reuses safe change classification and reserves light 
   }
 });
 
-test('only production reuse validates the selected Worker settings', () => {
+/* legacy Pages source validation is covered by pages-reconcile; the reusable publisher is Worker-only. */
+test('Worker-only reusable publisher has no legacy Pages graph', () => {
   const caller = read('.github/workflows/environments.yml');
   const publisher = read('.github/workflows/publish-environments.yml');
-  const source = jobSection(publisher, 'verify-production-source');
-  assert.doesNotMatch(source, /DEVELOPMENT_WORKER_URL/);
-  assert.match(source, /validate-publication-settings\.mjs production-reuse/);
+  assert.doesNotMatch(publisher, /verify-production-source|plan-auto|no-publication|resume-preflight|pages-only|pages-only-audit|check-resume-completion|publication-summary/);
+  assert.doesNotMatch(publisher, /inputs\.(reuse_production|pages_resume|resume_snapshot|resume_parent|verified_artifact_id|verified_artifact_digest)/);
   assert.match(jobSection(caller, 'verify'), /validate-publication-settings\.mjs\s*\n/);
-
-  const env = {
-    PRODUCTION_WORKER_URL: 'https://heibon-mahjong-online.ak-sekine.workers.dev',
-    DEVELOPMENT_WORKER_URL: 'https://heibon-mahjong-online-dev.ak-sekine.workers.dev',
-    CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32),
-  };
-  const validate = (args, overrides = {}) => spawnSync(process.execPath,
-    ['.github/scripts/validate-publication-settings.mjs', ...args], {
-      env: { ...env, ...overrides }, encoding: 'utf8',
-    });
-  assert.equal(validate([]).status, 0);
-  for (const development of [undefined, 'https://wrong.invalid']) {
-    assert.equal(validate(['production-reuse'], { DEVELOPMENT_WORKER_URL: development }).status, 0);
-    assert.match(validate([], { DEVELOPMENT_WORKER_URL: development }).stderr, /Invalid development Worker URL/);
-  }
-  assert.match(validate(['production-reuse'], { PRODUCTION_WORKER_URL: 'invalid' }).stderr, /Invalid production Worker URL/);
-  assert.match(validate(['production-reuse'], { CLOUDFLARE_ACCOUNT_ID: 'invalid' }).stderr, /account ID/);
-  assert.match(validate(['unknown']).stderr, /Unknown publication settings mode/);
 });
 
 test('independent Worker job is manual, branch scoped, requires credentials and skips the combined reserve', () => {
@@ -363,40 +344,11 @@ test('first Worker publication requires a successful input gate and never select
   const opts = { branch:'issue/69-test', publicationTarget:'worker', firstWorker:true };
   assert.equal(evaluateJobCondition(jobCondition(caller, 'publish'), workflowContext(opts), []), true);
   assert.equal(evaluateJobCondition(jobCondition(caller, 'publish'), workflowContext({ ...opts, results:{ 'validate-worker-first-publication':'failure' } }), []), false);
-  assert.equal(evaluateJobCondition(jobCondition(publisher, 'pages-only'), workflowContext({ ...opts, publicationTarget:'both' }), []), false);
   assert.equal(evaluateJobCondition(jobCondition(publisher, 'worker-only'), workflowContext(opts), []), true);
   for (const publicationTarget of ['pages','both','auto','none']) assert.equal(evaluateJobCondition(jobCondition(publisher, 'worker-only'), workflowContext({ ...opts, publicationTarget }), []), false);
   const job = jobSection(publisher, 'worker-only');
   assert.match(job, /WORKER_FIRST_PUBLICATION:/); assert.match(job, /EXPECTED_CURRENT_WORKER_VERSION:/);
   assert.doesNotMatch(job, /pages-verified|deploy-pages|upload-pages-artifact/);
-});
-
-test('Pages-only route skips Worker credentials and reservation and preserves full or reused CI gates', () => {
-  const caller = read('.github/workflows/environments.yml');
-  const publisher = read('.github/workflows/publish-environments.yml');
-  const condition = jobCondition(publisher, 'pages-only');
-  for (const branch of ['main', 'issue/69-test']) {
-    const context = workflowContext({ branch, publicationTarget: 'pages', results: { 'worker-credentials': 'skipped' } });
-    assert.equal(evaluateJobCondition(condition, context, ['skipped', 'skipped']), true);
-    assert.equal(evaluateJobCondition(jobCondition(publisher, 'worker-credentials'), context, []), false);
-    assert.doesNotMatch(publisher, /^  reserve:/m);
-    assert.equal(evaluateJobCondition(jobCondition(publisher, 'worker-only'), context, []), false);
-    const gate = jobCondition(caller, 'publish');
-    for (const required of ['verify', 'browser-ui', 'isolation-browser', 'local-online', 'audit']) {
-      assert.equal(evaluateJobCondition(gate, workflowContext({ branch, publicationTarget: 'pages', results: { [required]: 'failure' } }), []), false, required);
-    }
-  }
-  const reused = workflowContext({ branch: 'main', publicationTarget: 'pages', reuseProduction: true, results: { 'worker-credentials': 'skipped', 'verify-production-source': 'success' } });
-  assert.equal(evaluateJobCondition(jobCondition(publisher, 'verify-production-source'), reused, ['skipped']), true);
-  assert.equal(evaluateJobCondition(condition, reused, ['skipped', 'success']), true);
-  const body = jobSection(publisher, 'pages-only');
-  assert.match(body, /pages-independent\.mjs prepare/);
-  assert.match(body, /pages-independent\.mjs verify-staged/);
-  assert.match(body, /PAGES_OUTCOME/);
-  assert.match(body, /test:online:production/);
-  assert.doesNotMatch(body, /wrangler|CLOUDFLARE_.*TOKEN|worker-independent\.mjs|deploy-isolated-worker/);
-  assert.match(jobSection(publisher, 'pages-only-audit'), /pages-independent\.mjs audit/);
-  assert.match(publisher, /group: pages-publication/);
 });
 
 test('Worker target selects only the reduced Worker graph and old targets fail closed', () => {
@@ -455,39 +407,8 @@ test('independent publication preserves CI, Issue identity, target isolation and
     }
     assert.equal(evaluateJobCondition(gate, workflowContext({ ...options, publish: false }), []), false);
   }
-  const page = jobSection(publisher, 'pages-only');
-  assert(page.indexOf('check-issue-publication-ci.mjs') < page.indexOf('pages-independent.mjs prepare'));
-  assert(page.indexOf('pages-independent.mjs prepare') < page.indexOf('git -C store push origin HEAD:pages-verified'));
-  assert(page.indexOf('pages-independent.mjs check store') < page.indexOf('actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e'));
-  assert(page.indexOf('pages-independent.mjs verify-staged') < page.indexOf('artifacts.mjs finalize'));
-  assert.match(page, /push --atomic origin HEAD:pages-verified.*refs\/tags\/verified\/development/);
-  assert.match(jobSection(publisher, 'pages-only-audit'), /contents: read\s*deployments: read/);
   assert.match(publisher, /^concurrency:\n  group: pages-publication\n  cancel-in-progress: false\njobs:/m);
   assert.doesNotMatch(publisher, /^  (reserve|worker-production|worker-development|online|publish|audit-production|check-publication-completion):/m);
   const old = jobSection(read('.github/workflows/deploy.yml'), 'release-freshness');
   assert.match(old, /retired[\s\S]*exit 1/);
-});
-
-test('Pages resume uses the same publication job only after preflight and skips new full CI', () => {
-  const caller = read('.github/workflows/environments.yml'), publisher = read('.github/workflows/publish-environments.yml');
-  const heavy = ['verify', 'browser-ui', 'isolation-browser', 'local-online', 'audit'];
-  const skipped = Object.fromEntries(heavy.map(job => [job, 'skipped']));
-  for (const branch of ['main', 'issue/69-test']) {
-    const callerContext = workflowContext({ branch, pagesResume: true, publicationTarget: 'pages', results: skipped });
-    assert.equal(evaluateJobCondition(jobCondition(caller, 'publish'), callerContext, Object.values(skipped)), false);
-    assert.equal(evaluateJobCondition(jobCondition(caller, 'verify'), callerContext, ['success']), false);
-    assert.equal(evaluateJobCondition(jobCondition(caller, 'audit'), callerContext, ['success']), false);
-    const pageContext = workflowContext({ branch, pagesResume: true, publicationTarget: 'pages', results: { 'worker-credentials': 'skipped', 'resume-preflight': 'success' } });
-    assert.equal(evaluateJobCondition(jobCondition(publisher, 'pages-only'), pageContext, []), true);
-    pageContext.needs['resume-preflight'].result = 'failure';
-    assert.equal(evaluateJobCondition(jobCondition(publisher, 'pages-only'), pageContext, []), false);
-    assert.equal(evaluateJobCondition(jobCondition(publisher, 'check-resume-completion'), pageContext, []), true);
-    assert.equal(evaluateJobCondition(jobCondition(publisher, 'worker-only'), pageContext, []), false);
-  }
-  const job = jobSection(publisher, 'resume-preflight');
-  assert(job.indexOf('pages-resume-preflight.mjs') < job.indexOf('git -C store revert --no-commit'));
-  assert(job.indexOf('git -C store revert --no-commit') < job.indexOf('pages-resume-artifact.mjs'));
-  assert.match(job, /git -C store diff --exit-code/);
-  assert.doesNotMatch(job, /wrangler|deploy-pages|--force/);
-  assert.match(jobSection(publisher, 'pages-only'), /needs.resume-preflight.outputs.evidence/);
 });

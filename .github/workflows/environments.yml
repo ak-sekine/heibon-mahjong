@@ -591,9 +591,7 @@ jobs:
             && (github.ref != 'refs/heads/main' || inputs.production_validation == 'full' || inputs.publication_target == 'worker' || inputs.publication_target == 'auto'))) }}
     needs: [classify-changes, docs-check, verify, browser-ui, isolation-browser, local-online, audit, validate-worker-first-publication, reject-retired-pages-publication]
     permissions:
-      contents: write
-      pages: write
-      id-token: write
+      contents: read
       actions: read
       deployments: write
     uses: ./.github/workflows/publish-environments.yml

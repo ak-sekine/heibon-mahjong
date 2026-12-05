@@ -67,7 +67,7 @@ test('worker-only workflow connects the real script and online check and skips P
   assert.match(block, /test:online:production/);
   assert.match(block, /worker-online-confirm\.mjs/);
   assert.doesNotMatch(block, /pages-verified|upload-pages-artifact|deploy-pages|finalize|publication-reservation\.mjs/);
-  assert.match(wf, /inputs\.publication_target == 'both'/);
+  assert.match(wf, /inputs\.publication_target == 'worker'/);
   assert.match(wf, /group: pages-publication/);
 });
 
