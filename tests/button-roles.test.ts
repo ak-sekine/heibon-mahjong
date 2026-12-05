@@ -7,7 +7,7 @@ const roleById: Record<string, string> = {
   'new-game': 'a',
   'online-create-cancel': 'b', 'online-create': 'a', 'diagnostic-close': 'b',
   'diagnostic-copy': 'b', 'diagnostic-clear': 'd1', 'online-join-close': 'b', 'online-join': 'a',
-  'online-close': 'b', 'online-copy-code': 'b', 'online-confirm-rules': 'b', 'online-ready': 'a',
+  'online-close': 'b', 'license-close': 'b', 'online-copy-code': 'b', 'online-confirm-rules': 'b', 'online-ready': 'a',
   'online-finalize': 'a', 'online-start-game': 'a', 'online-reconnect': 'a', 'online-leave': 'd1',
   'view-table': 'b', 'match-result-new-game': 'a', 'match-result-close': 'b',
   'cancel-new-game': 'b', 'confirm-new-game': 'a', 'online-rules-close': 'b', 'load-scenario': 'a',
@@ -26,7 +26,7 @@ test('every static operation button on product and verification pages has exactl
   for (const file of files) {
     const html = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
     const nodes = buttons(html);
-    assert.equal(nodes.length, file === 'index.html' ? 46 : file === 'kan-test.html' ? 23 : file === 'call-test.html' ? 24 : 24);
+    assert.equal(nodes.length, file === 'index.html' ? 48 : file === 'kan-test.html' ? 23 : file === 'call-test.html' ? 24 : 24);
     for (const button of nodes) {
       const classes = button.match(/\bclass="([^"]*)"/u)?.[1]?.split(/\s+/u) ?? [];
       if (['menu-language-ja', 'menu-language-en'].some(id => button.includes(`id="${id}"`))) {
@@ -51,7 +51,7 @@ test('every static operation button on product and verification pages has exactl
 test('dropdown items retain white styling and the navigation toggle stays separate from operation buttons', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const menuItems = html.match(/<button\b[^>]*class="main-menu-item"[^>]*>/gu) ?? [];
-  assert.equal(menuItems.length, 7);
+  assert.equal(menuItems.length, 8);
   const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
   const toggle = buttons(html).find(button => button.includes('id="main-menu-toggle"')) ?? '';
   assert.match(toggle, /class="main-menu-toggle"/u);
