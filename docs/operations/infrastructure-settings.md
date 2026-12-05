@@ -22,12 +22,12 @@
 
 設定名の公開ソース上の用途は次のとおりです。`PRODUCTION_WORKER_URL` と `DEVELOPMENT_WORKER_URL` はビルド、検証、公開先の照合先、`CLOUDFLARE_ACCOUNT_ID` はWrangler/API対象のアカウント識別子、`DUAL_PAGES_ENABLED` は独立公開経路の切替です。参照箇所は [environments workflow](../../.github/workflows/environments.yml)、[publish workflow](../../.github/workflows/publish-environments.yml)、[設定検証](../../.github/scripts/validate-publication-settings.mjs) です。
 
-公開ソースに現れるSecret名は、`CLOUDFLARE_PRODUCTION_API_TOKEN`（本番Worker公開）、`CLOUDFLARE_DEVELOPMENT_API_TOKEN`（開発Worker公開）、旧一体経路の `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` です。前二者についてソースが想定するEnvironmentはそれぞれ `worker-production` / `worker-development` ですが、これは実登録の証明ではありません。旧名は歴史資料上の経路です。値、権限範囲、実際の登録先は未記録・未確認です。Secretが存在することや、トークンが必要最小限の範囲であることをこの索引から推測しません。
+公開ソースに現れるSecret名は、`CLOUDFLARE_PRODUCTION_API_TOKEN`（本番Worker公開）、`CLOUDFLARE_DEVELOPMENT_API_TOKEN`（開発Worker公開）、`CLOUDFLARE_DEVELOPMENT_PAGES_API_TOKEN`（開発Pages公開）です。想定Environmentはそれぞれ `worker-production` / `worker-development` / `pages-development` ですが、これは実登録の証明ではありません。値、正確な権限範囲、実際の登録先は未記録・未確認です。Secretが存在することや、トークンが必要最小限の範囲であることをこの索引から推測しません。
 
 ## Actions・Pages 運用
 
 - 通常の候補CIは `issue/**` push を受け、docs-only では `docs-check` と軽量な監査に留まり、重い検証・公開ジョブを起動しない設計です。[`environments.yml`](../../.github/workflows/environments.yml) と [#64のCI照合記録](../verification/issue64-github-flow-migration.md#ciの照合方法) を参照してください。
-- 現行の通常公開・独立公開・復旧は別経路です。PagesのArtifact、snapshot、公開deployment、WorkerのDeployment記録、実配信hashを混同しません。[現行環境運用](environments.md)、[#47 Pages復旧](issue-47-pages-recovery.md)、[#69の記録](../verification/issue69-pages-resume.md) を正本とします。
+- 現行の通常公開・独立公開と歴史専用の復旧記録は分けます。PagesのArtifact、公開deployment、WorkerのDeployment記録、実配信確認を混同しません。[現行環境運用](environments.md)を現行手順、[#47 Pages復旧](issue-47-pages-recovery.md)と[#69の記録](../verification/issue69-pages-resume.md)を歴史記録として扱います。
 - 主要な成果物の保持期間は workflow 上の `retention-days: 90` です。これは短期の中間成果物（例: 復旧用の `1` 日、E2Eの `30` 日）やリポジトリ／GitHub既定値とは区別します。現行値は各workflowの `upload-artifact` を再確認してください。
 - GitHub PagesのSource、deployment権限、Environment承認、現在のArtifact/deployment状態は、この文書の過去確認だけでは現行実測になりません。
 - `github-pages` のEnvironment設定は上表のmain-only確認日・方法に限って現行実測です。保護ルール、承認者、Secrets、他Environmentの設定は変更・再確認していません。設定画面は [github-pages Environment](https://github.com/ak-sekine/heibon-mahjong/settings/environments/24050118750/edit) です。
@@ -47,7 +47,7 @@ Cloudflareの管理画面上の新しい開発Pages、トークンの正確な�
 
 ## 現行のGitHub Pages
 
-現行の共有配信はCloudflare PagesではなくGitHub Pagesです。本番URLは `https://ak-sekine.github.io/heibon-mahjong/`、開発Pagesは専用の固定URLです。PagesのEnvironmentは `github-pages` で、現行の本番Pages・開発Pages・独立WorkerのArtifact、deployment、同一SHA検証は [現行環境運用](environments.md) と `environments.yml` に従います。旧一体型`deploy.yml`は現行mainから退役済みで、過去run・過去refの証跡参照用に履歴を保持します。URL、ホスト、現行Sourceの実測は必要な公開前に再確認します。
+現行のPagesは本番GitHub Pages `https://ak-sekine.github.io/heibon-mahjong/`（`github-pages` / `main`）と、開発Cloudflare Pages `https://heibon-mahjong-dev.pages.dev/`（`pages-development` / `issue/*`）に分離しています。Workerも`worker-production` / `worker-development`に分離します。Artifact、deployment、同一SHA検証は [現行環境運用](environments.md) と `environments.yml` に従います。旧一体型`deploy.yml`は現行mainから退役済みで、過去run・過去refの証跡参照用に履歴を保持します。URL、ホスト、現行Sourceの実測は必要な公開前に再確認します。
 
 ## 公開前の短い確認
 

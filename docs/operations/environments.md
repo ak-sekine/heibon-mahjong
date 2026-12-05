@@ -16,9 +16,9 @@
 
 対象SHAの必須CI、通信契約、Chromium/WebKit、環境分離、local-online、PWA、成果物検証を維持する。本番は最新main refのみ、開発は明示的に承認されたIssue候補refとSHAのみ。main統合と開発公開は別に扱い、明示された公開保留を優先する。Environmentの承認・ブランチ制限、Secrets、権限、共有排他、対象のWorker名・URL・Cloudflare accountを確認する。各公開直前にSHAと基準、競合を再確認する。未解決の結果不明、必要証跡・権限不足、品質ゲート失敗時は該当操作を停止する。
 
-現行の通常公開は、承認済みmainの対象SHAで `Verify isolated environments` を手動実行し `publish=true` と明示的な単独 `publication_target` を指定する。production Pagesはmain・対象SHA・`production_validation=full`、開発Pagesは承認済みIssue ref・対象SHA、Workerは対象環境の単独指定とする。`publish=false` は実公開しない。旧共有Pagesを選ぶ `pages`・`both`・`auto` と旧Pages resumeは通常callerで明示拒否され、Workerだけへ黙って変換されない。PagesとWorkerの両方が必要な変更は、互換性と順序を個別判断して別々の明示操作に分ける。
+現行の通常公開は、対象refの `Verify isolated environments` を手動実行し、`publish=true` と明示的な単独 `publication_target` を指定する。本番Pagesはmain・対象SHA・`production_validation=full`、開発Pagesは承認済みIssue ref・対象SHA、Workerは本番または開発Environmentの単独指定とする。4経路はそれぞれ独立して扱う。`publish=false` は実公開しない。旧共有Pagesを選ぶ `pages`・`both`・`auto` と旧Pages resumeは通常callerで明示拒否され、Workerだけへ黙って変換されない。PagesとWorkerの両方が必要な変更は、互換性と順序を個別判断して別々の明示操作に分ける。
 
-2026-12-05 JST、GitHubの `github-pages` Environment（[設定画面](https://github.com/ak-sekine/heibon-mahjong/settings/environments/24050118750/edit)）を管理者UIで読み取り確認した結果、Selected branches and tags は `main` 1件、タグ0件で、他の保護設定は変更していない。`publish-environments.yml` の旧Pages合成・snapshot/pending・過去run探索・resume処理は履歴/復旧用に保持するが、通常callerのWorker単独条件からは到達しない。旧 `deploy.yml` は現行mainから退役し、`pages-reconcile.yml` は独立した履歴/復旧経路として保持する。過去refの実行停止やGitHub設定変更はこの候補では行っていない。旧 `pages-verified` の pending は `null` と読み取ったが、現在本番の証拠には使用しない。
+2026-12-05 JST、GitHubの `github-pages` Environment（[設定画面](https://github.com/ak-sekine/heibon-mahjong/settings/environments/24050118750/edit)）を管理者UIで読み取り確認した結果、Selected branches and tags は `main` 1件、タグ0件で、他の保護設定は変更していない。`publish-environments.yml` の旧Pages処理は現行ファイルから削除済みで、旧コミットの履歴だけを参照する。旧 `deploy.yml` は現行mainから退役し、`pages-reconcile.yml` は通常公開に混ぜない履歴専用の経路として保持する。過去refの実行停止やGitHub設定変更はこの候補では行っていない。旧 `pages-verified` の pending は `null` と読み取ったが、現在本番の証拠には使用しない。
 
 | target | 動作 |
 | --- | --- |
@@ -28,7 +28,7 @@
 | pages / both / auto | 旧共有Pages経路。通常callerでは拒否し、Workerのみへ変換しない |
 | none | 明示的に公開しない。autoの差分なしと区別する |
 
-祖先関係を必要とせず累積差分で判定する。未知ファイル・比較失敗・必要な基準不明は公開不要としない。明示指定では他方の未公開差分を公開済みにせず、その基準を更新しない。autoはPages状態とWorkerのCloudflare稼働versionを含む両基準の読み取りが必要。通常の互換変更ではPagesとWorkerのSHA一致や恒常的なWorker先行は要求しない。通信・保存形式の非互換変更と切り戻しは[通信契約](online-compatibility.md)に従い個別に移行順序を判断する。
+祖先関係を必要とせず累積差分で判定する。未知ファイル・比較失敗・必要な基準不明は公開不要としない。明示指定では他方の未公開差分を公開済みにせず、その基準を更新しない。autoやCloudflare稼働versionを通常公開の判定に使わない。通常の互換変更ではPagesとWorkerのSHA一致や恒常的なWorker先行は要求しない。通信・保存形式の非互換変更と切り戻しは[通信契約](online-compatibility.md)に従い個別に移行順序を判断する。
 
 ## Workerの記録と初回公開
 
@@ -42,21 +42,21 @@
 
 公開前失敗が肯定的証跡で確定した場合の旧Pages専用再開手順は、[Pages専用再開手順](../verification/issue69-pages-resume.md)に従い元run、CI、Artifact、stage、親、現配信を照合するための履歴・復旧記録として保持する。現行通常callerから `pages_resume=true` と `publication_target=pages` を指定して旧共有Pagesを再公開することはできない。旧stageは履歴を残して解除し、要求後の不明状態は再公開せず停止する。公開成功後の確定失敗は `pages-reconcile.yml` で元のdeployment ID、stage、親と実配信を確認し、公開せず記録だけ確定する。競合や古いstage、証跡不足では停止する。旧pendingは新形式と混同せず、旧履歴・旧専用復旧手順を参照して個別に判断する。
 
-Artifactの完全性、保持側snapshot、合成成果物、配信された全ファイルは別々に確認する。特に全ファイルhash照合は配信時の欠損・変質や保持側の混入を検出するため維持し、release.jsonやArtifact検証のみで代替したと扱わない。公開後はPagesの独立auditとWorkerのオンライン検証・記録を対象別に確認する。失敗したauditだけを理由に再公開しない。
+開発Pagesは同一run成果物の各配信ファイルをcmpする。本番Pagesは同一run成果物の内容・digest・layout/PWA、最新main、deploy-pages成功を確認し、公開後は代表public URLと主要ファイルを確認する。全本番配信バイトを照合済みとは扱わない。公開後はPagesの独立auditとWorkerのオンライン検証・記録を対象別に確認する。失敗したauditだけを理由に再公開しない。
 
 ## 本番公開時の同一run検証
 
 本番Pagesは`production_validation=full`を要求し、対象main SHAの同一runで作成されたArtifact ID・digest・期限・展開後ツリーを照合する。別runの成果物再利用や再ビルドで置換しない。失効・欠損・証跡不足なら停止する。Worker専用経路はPages成果物を取得せず、必要な全CIとオンライン検証を維持する。itch.ioは検証済みZIPの独立手動配布として扱う。
 
-## 移行・旧経路
+## 保留・履歴参照
 
-新旧の公開経路を併用せず、移行期間は管理者と合意して旧main・develop・過去refの公開、再実行、外部手動公開を停止する。実行中・待機中・承認待ちrunを確認し、共有Pagesの競合を防ぐ。本番サービスの閲覧・Worker稼働は停止しない。新方式側で旧jobを削除しても過去refの実行を技術的に防ぐとは限らない。各操作直前に公開状態・pending・排他・Environment/権限を再確認し、不足時は停止する。
+保留中は公開dispatchを行わない。再開は承認済みの最新ref/SHAで現行targetの新規runを起動する。結果不明時は履歴と実配信を照合し、自動再公開や自動切り戻しは行わない。旧refが技術的に全停止済みとは断定せず、過去runの状態を個別に確認する。
 
-旧 `deploy.yml` および旧一体型の本番監査・#47/#67復旧workflowは、独立公開後のPages・WorkerのSHA一致を通常要件として使わない。旧履歴や旧pendingを調査する場合だけ、それぞれの前提と影響を確認して利用する。新方式はPages専用auditと `pages-reconcile.yml`、Worker独立Deployment・Cloudflareとオンライン検証を用いる。旧refの停止を運用上確実にしてから、各環境の独立Worker基準を確立し、承認された開発検証、main統合、本番切替へ進む。
+旧 `deploy.yml` および旧一体型の本番監査・#47/#67復旧workflowは履歴・証拠の参照に限る。`pages-reconcile.yml` は旧Pages snapshotの記録確定を検証する歴史専用経路であり、通常の新方式の復旧手順には混ぜない。新方式はPages専用auditとWorker独立Deployment・オンライン検証を用いる。
 
 ## PWA・保存状態とiPhone Safari実機確認
 
-ブラウザは最長一致のService Worker scopeを優先する。開発SWがまだない初回訪問や有効化前は本番の親controllerが付く場合があるため、開発専用controller取得後にオフライン準備完了を確認する。
+ブラウザは最長一致のService Worker scopeを優先する。本番と開発Pagesは別Originのため、親Originの本番SWが開発URLへ付く前提は置かない。既存本番SW・cache・保存データを削除して移行を済ませたとは扱わず、環境別の保護を確認する。
 
 本番キーは旧値を維持しコピー/削除しない。devは専用キー。manifest id/start_url/scope、script URL、precache、cache名を分離する。本番SWはdev fetchと更新時のclient数判定からdevを除く。本番SWはclients.claimを使わず、初回訪問は有効化後に再読み込みしてからオフラインを確認する。開発SWは旧本番SWが一時的にclaimした場合に開発scopeを再claimする。未更新の本番SWによる親制御を完全に排除できると仮定しない。
 
