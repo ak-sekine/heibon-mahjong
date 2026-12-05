@@ -588,7 +588,7 @@ jobs:
   production-pages-publish:
     needs: [classify-changes, docs-check, verify, browser-ui, isolation-browser, local-online, audit, validate-worker-first-publication, production-candidate-proof]
     if: >-
-      ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.publish == true
+      ${{ always() && !cancelled() && github.event_name == 'workflow_dispatch' && inputs.publish == true
         && inputs.publication_target == 'production-pages'
         && github.repository == 'ak-sekine/heibon-mahjong'
         && github.ref == 'refs/heads/main'
