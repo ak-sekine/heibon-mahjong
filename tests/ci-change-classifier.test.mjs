@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { classifyChanges, decideDeployment } from '../.github/scripts/classify-changes.mjs';
 
-const deployWorkflow = readFileSync(new URL('../.github/workflows/deploy.yml', import.meta.url), 'utf8');
 const browserWorkflow = readFileSync(new URL('../.github/workflows/browser-ui.yml', import.meta.url), 'utf8');
 const deploymentStateScript = readFileSync(new URL('../.github/scripts/deployment-state.mjs', import.meta.url), 'utf8');
 
@@ -137,50 +136,9 @@ test('missing or empty diffs fail safe', () => {
   }
 });
 
-test('production deployment requires successful full verification and Browser UI', () => {
-  const detectCondition = jobCondition(deployWorkflow, 'detect-changes');
-  assert.match(detectCondition, /github\.event_name == 'workflow_dispatch'/);
-  for (const [event, dualPages, expected] of [['push', 'false', false], ['push', undefined, false], ['workflow_dispatch', 'true', false], ['workflow_dispatch', 'false', true], ['workflow_dispatch', undefined, true]]) {
-    assert.equal(evaluateActionsCondition(detectCondition, { github: { event_name: event }, vars: { DUAL_PAGES_ENABLED: dualPages } }), expected, `${event}/${dualPages}`);
-  }
-  const workerJob = jobBlock(deployWorkflow, 'deploy-worker');
-  const pagesJob = jobBlock(deployWorkflow, 'pages-deploy');
-  const releaseFreshness = jobBlock(deployWorkflow, 'release-freshness');
-  const pagesBuild = jobBlock(deployWorkflow, 'pages-build');
-  const matrixAudit = jobBlock(deployWorkflow, 'browser-ui-matrix-audit');
-  const pagesPermissions = pagesJob.split('    steps:')[0];
-  assert.match(workerJob, /needs: \[detect-changes, verify, browser-ui, browser-ui-matrix-audit, release-freshness\]/);
-  assert.match(releaseFreshness, /needs: \[detect-changes, verify, browser-ui, browser-ui-matrix-audit\]/);
-  assert.match(releaseFreshness, /needs\.browser-ui-matrix-audit\.result == 'success'/);
-  assert.match(matrixAudit, /needs: \[detect-changes, browser-ui\]/);
-  assert.match(matrixAudit, /needs\.detect-changes\.outputs\.run_full_suite == 'true'/);
-  assert.match(matrixAudit, /actions: read/);
-  assert.match(matrixAudit, /uses: actions\/checkout@v4/);
-  assert.match(matrixAudit, /RUN_ATTEMPT: \$\{\{ github\.run_attempt \}\}/);
-  assert.match(matrixAudit, /attempts\/\$RUN_ATTEMPT\/jobs/);
-  assert.match(matrixAudit, /check-browser-ui-matrix\.mjs/);
-  assert.match(deployWorkflow, /actions: read/);
-  assert.match(deployWorkflow, /browser-ui-matrix-audit\.result == 'success'/);
-  assert.match(pagesBuild, /needs: \[detect-changes, verify, browser-ui, browser-ui-matrix-audit, deploy-worker, production-test\]/);
-  assert.match(pagesJob, /needs: pages-build/);
+test('retired combined deployment workflow is absent from the active tree', () => {
+  assert.equal(existsSync(new URL('../.github/workflows/deploy.yml', import.meta.url)), false);
   assert.match(browserWorkflow, /fail-fast: false/);
-  assert.doesNotMatch(jobBlock(browserWorkflow, 'browser-ui'), /continue-on-error:/);
-  for (const jobName of ['release-freshness', 'deploy-worker', 'pages-build']) {
-    assert.match(jobCondition(deployWorkflow, jobName), /always\(\)/, `${jobName} must evaluate after failed/cancelled needs`);
-    assert.match(jobCondition(deployWorkflow, jobName), /needs\.browser-ui\.result == 'success'/, `${jobName} must require Browser UI success`);
-    assert.match(jobCondition(deployWorkflow, jobName), /needs\.browser-ui-matrix-audit\.result == 'success'/, `${jobName} must require every engine leg`);
-    assert.match(jobCondition(deployWorkflow, jobName), /needs\.verify\.result == 'success'/, `${jobName} must require verification success`);
-  }
-  assert.match(jobCondition(deployWorkflow, 'release-freshness'), /needs\.detect-changes\.outputs\.deploy_required == 'true'/);
-  assert.match(jobCondition(deployWorkflow, 'deploy-worker'), /needs\.release-freshness\.result == 'success'/);
-  assert.match(jobCondition(deployWorkflow, 'pages-build'), /needs\.deploy-worker\.result == 'success'/);
-  assert.match(jobCondition(deployWorkflow, 'pages-build'), /needs\.production-test\.result == 'success'/);
-  assert.match(pagesJob, /uses: actions\/checkout@v4[\s\S]*Record successful GitHub Pages deployment SHA/);
-  assert.match(pagesPermissions, /contents: read/);
-  assert.match(deployWorkflow, /deploy_to_production:\n[\s\S]*default: false/);
-  assert.doesNotMatch(deployWorkflow, /paths-ignore:/);
-  assert.doesNotMatch(browserWorkflow, /paths-ignore:/);
-  assert.doesNotMatch(deployWorkflow, /test:file|test:browser/);
 });
 
 test('Browser UI engine matrix keeps scenarios independent and avoids duplicate test/build work', () => {
@@ -240,60 +198,6 @@ test('required recovery scenarios: app changes require a verified deployment', (
   const app = decideDeployment({ ...released, currentFiles: ['src/main.ts'], workerFiles: ['src/main.ts'], pagesFiles: ['src/main.ts'] });
   assert.equal(app.run_full_suite, 'true');
   assert.equal(app.deploy_required, 'true');
-  const needs = {
-    'detect-changes': { outputs: { deploy_required: app.deploy_required } },
-    verify: { result: 'success' },
-    'browser-ui': { result: 'success' },
-    'browser-ui-matrix-audit': { result: 'success' },
-    'release-freshness': { result: 'success' },
-    'deploy-worker': { result: 'success' },
-    'production-test': { result: 'success' },
-  };
-  const context = { needs, github: { event_name: 'push' }, inputs: { deploy_to_production: false } };
-  for (const jobName of ['release-freshness', 'deploy-worker', 'pages-build']) {
-    assert.equal(evaluateActionsCondition(jobCondition(deployWorkflow, jobName), context), true, jobName);
-  }
-
-  const scenarios = [
-    ['success', 'success', 'success'],
-    ['failure', 'success', 'failure'],
-    ['success', 'failure', 'failure'],
-    ['cancelled', 'success', 'cancelled'],
-    ['success', 'cancelled', 'cancelled'],
-    ['skipped', 'success', 'skipped'],
-    ['success', 'skipped', 'skipped'],
-    ['failure', 'failure', 'failure'],
-    ['cancelled', 'cancelled', 'cancelled'],
-  ];
-  for (const [chromium, webkit, matrixResult] of scenarios) {
-    const matrixContext = structuredClone(context);
-    matrixContext.needs['browser-ui'].result = matrixResult;
-    const expectedAllowed = chromium === 'success' && webkit === 'success';
-    matrixContext.needs['browser-ui-matrix-audit'].result = expectedAllowed ? 'success' : 'failure';
-    for (const jobName of ['release-freshness', 'deploy-worker', 'pages-build']) {
-      assert.equal(
-        evaluateActionsCondition(jobCondition(deployWorkflow, jobName), matrixContext),
-        expectedAllowed,
-        `${jobName}: Chromium=${chromium}, WebKit=${webkit}, matrix=${matrixResult}`,
-      );
-    }
-  }
-
-  for (const matrixResult of ['failure', 'cancelled', 'skipped']) {
-    const matrixContext = structuredClone(context);
-    matrixContext.needs['browser-ui'].result = matrixResult;
-    matrixContext.needs['browser-ui-matrix-audit'].result = 'failure';
-    for (const jobName of ['release-freshness', 'deploy-worker', 'pages-build']) {
-      assert.equal(evaluateActionsCondition(jobCondition(deployWorkflow, jobName), matrixContext), false, `${jobName}: matrix ${matrixResult}`);
-    }
-  }
-
-  for (const requiredJob of ['verify', 'browser-ui-matrix-audit', 'release-freshness', 'deploy-worker', 'production-test']) {
-    const skippedNeeds = structuredClone(context);
-    skippedNeeds.needs[requiredJob].result = 'skipped';
-    if (requiredJob === 'release-freshness') skippedNeeds.needs['deploy-worker'].result = 'skipped';
-    assert.equal(evaluateActionsCondition(jobCondition(deployWorkflow, 'pages-build'), skippedNeeds), false, `${requiredJob} skipped`);
-  }
 });
 
 test('test-only recovery commit picks up an app change missed by a failed run', () => {
@@ -329,9 +233,7 @@ test('docs-only update cannot publish pending code without full verification', (
     github: { event_name: 'push' },
     inputs: { deploy_to_production: false },
   };
-  for (const jobName of ['release-freshness', 'deploy-worker', 'pages-build']) {
-    assert.equal(evaluateActionsCondition(jobCondition(deployWorkflow, jobName), context), false, jobName);
-  }
+  assert.equal(docsRecovery.deploy_required, 'true');
 });
 
 test('docs-only after complete deployment skips full checks and deployment', () => {
@@ -357,8 +259,7 @@ test('partial Worker success leaves Pages pending and triggers safe retry', () =
   });
   assert.equal(partial.run_full_suite, 'true');
   assert.equal(partial.deploy_required, 'true');
-  assert.match(deployWorkflow, /Record successful Worker deployment SHA/);
-  assert.match(deployWorkflow, /Record successful GitHub Pages deployment SHA/);
+  assert.equal(partial.deploy_required, 'true');
 });
 
 test('unknown history and first deployment fail safe into full verification', () => {
@@ -376,9 +277,6 @@ test('deployment state lookup failure remains visible and cannot be treated as s
 });
 
 test('stale queued SHA is blocked and manual deployment obeys its explicit input', () => {
-  assert.match(deployWorkflow, /run-name: Verify and deploy \$\{\{ github\.ref_name \}\} @ \$\{\{ github\.sha \}\}/);
-  assert.match(deployWorkflow, /latest_sha.*TARGET_SHA/s);
-  assert.match(deployWorkflow, /Refusing to publish stale SHA/);
   const manualFalse = decideDeployment({ ...released, currentFiles: ['src/main.ts'], eventName: 'workflow_dispatch', deployToProduction: false });
   const manualTrue = decideDeployment({ ...released, currentFiles: ['docs/notes.md'], eventName: 'workflow_dispatch', deployToProduction: true });
   assert.equal(manualFalse.run_full_suite, 'true');

@@ -15,6 +15,11 @@ test('every tracked path is classified in each environment', () => {
   }
 });
 
+test('retired deployment workflow path remains explicitly classified for historical diffs', () => {
+  assert.equal(pathImpact('.github/workflows/deploy.yml', 'production'), 'none');
+  assert.equal(pathImpact('.github/workflows/deploy.yml', 'development'), 'none');
+});
+
 test('current Worker import graph never classifies a shared dependency as Pages only', () => {
   const root = path.resolve(import.meta.dirname, '..');
   const seen = new Set();

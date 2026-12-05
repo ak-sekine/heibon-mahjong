@@ -2,7 +2,8 @@ import { execFileSync } from 'node:child_process';
 
 const shaPattern = /^[a-f0-9]{40}$/;
 const pipelinePaths = new Set([
-  '.github/workflows/deploy.yml', '.github/workflows/environments.yml', '.github/workflows/publish-environments.yml',
+  '.github/workflows/deploy.yml',
+  '.github/workflows/environments.yml', '.github/workflows/publish-environments.yml',
   '.github/workflows/browser-ui.yml', '.github/workflows/pages-reconcile.yml', '.github/scripts/publication-plan.mjs', '.github/scripts/pages-artifact-check.mjs',
   '.github/scripts/classify-changes.mjs', '.github/scripts/deployment-decision.mjs', '.github/scripts/deployment-state.mjs',
   '.github/scripts/publication-reservation.mjs', '.github/scripts/deploy-isolated-worker.mjs',

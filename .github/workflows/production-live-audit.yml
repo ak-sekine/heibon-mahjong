@@ -7,11 +7,6 @@ on:
     paths:
       - '.github/workflows/production-live-audit.yml'
       - 'scripts/environments/production-live-audit.mjs'
-  workflow_run:
-    workflows: [Deploy to GitHub Pages and Cloudflare Workers]
-    branches: [main]
-    types: [completed]
-
 permissions:
   contents: read
   actions: read
@@ -19,7 +14,7 @@ permissions:
 
 jobs:
   audit:
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ github.event_name == 'push' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

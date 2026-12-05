@@ -327,9 +327,6 @@ test('worker-only caller requires every same-run CI gate and never enables produ
     assert.equal(evaluateJobCondition(condition, workflowContext({ ...options, publish: false }), []), false);
   }
   assert.match(jobSection(workflow, 'classify-changes'), /inputs\.publication_target != 'worker'/);
-  const old = read('.github/workflows/deploy.yml');
-  assert.match(old, /group: pages-publication/);
-  assert.match(jobSection(old, 'release-freshness'), /heibon-independent-worker-production/);
 });
 
 test('first Worker publication requires a successful input gate and never selects Pages', () => {
@@ -357,7 +354,6 @@ test('Worker target selects only the reduced Worker graph and old targets fail c
   assert.equal(evaluateJobCondition(worker, workflowContext({ branch: 'main', publicationTarget: 'worker', results: { 'worker-credentials': 'success' } }), []), true);
   for (const target of ['pages', 'both', 'auto', 'none']) assert.equal(evaluateJobCondition(worker, workflowContext({ branch: 'main', publicationTarget: target, results: { 'worker-credentials': 'success' } }), []), false, target);
   assert.doesNotMatch(worker, /plan-auto|verify-production-source|pages-only|resume-preflight/);
-  assert.match(jobSection(read('.github/workflows/deploy.yml'), 'release-freshness'), /retired[\s\S]*exit 1/);
   assert.match(read('.github/workflows/environments.yml'), /itch-html5-\$\{\{ github.sha \}\}/);
 });
 
@@ -409,6 +405,4 @@ test('independent publication preserves CI, Issue identity, target isolation and
   }
   assert.match(publisher, /^concurrency:\n  group: pages-publication\n  cancel-in-progress: false\njobs:/m);
   assert.doesNotMatch(publisher, /^  (reserve|worker-production|worker-development|online|publish|audit-production|check-publication-completion):/m);
-  const old = jobSection(read('.github/workflows/deploy.yml'), 'release-freshness');
-  assert.match(old, /retired[\s\S]*exit 1/);
 });

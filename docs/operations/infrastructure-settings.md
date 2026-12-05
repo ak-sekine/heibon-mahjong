@@ -47,7 +47,7 @@ Cloudflareの管理画面上の新しい開発Pages、トークンの正確な�
 
 ## 現行のGitHub Pages
 
-現行の共有配信はCloudflare PagesではなくGitHub Pagesです。本番URLは `https://ak-sekine.github.io/heibon-mahjong/`、開発URLは `https://ak-sekine.github.io/heibon-mahjong/dev/` です。PagesのEnvironmentは `github-pages` で、本番・開発の共有配信、Artifact、deploymentの扱いは [現行環境運用](environments.md) と [deploy workflow](../../.github/workflows/deploy.yml) に従います。URL、ホスト、現行Sourceの実測は必要な公開前に再確認します。
+現行の共有配信はCloudflare PagesではなくGitHub Pagesです。本番URLは `https://ak-sekine.github.io/heibon-mahjong/`、開発Pagesは専用の固定URLです。PagesのEnvironmentは `github-pages` で、現行の本番Pages・開発Pages・独立WorkerのArtifact、deployment、同一SHA検証は [現行環境運用](environments.md) と `environments.yml` に従います。旧一体型`deploy.yml`は現行mainから退役済みで、過去run・過去refの証跡参照用に履歴を保持します。URL、ホスト、現行Sourceの実測は必要な公開前に再確認します。
 
 ## 公開前の短い確認
 
