@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { NOTICE_NAME, isVerifiedViteLicense } from '../../scripts/vite-license.mjs';
 
 export function publicPathForAsset(name) {
   assert.match(name, /^[A-Za-z0-9._/-]+$/);
@@ -21,6 +22,7 @@ export function validateDevelopmentJavascript(indexHtml, files, workerUrl) {
   assert.ok(body.includes(workerUrl), 'referenced JavaScript must contain the development Worker URL');
   assert.ok(!body.includes('validation.workers.dev'));
   assert.ok(!body.includes('heibon-mahjong-online.ak-sekine.workers.dev'));
+  assert.ok(isVerifiedViteLicense(Buffer.from(files.get('/' + NOTICE_NAME) ?? files.get(NOTICE_NAME) ?? '')), 'missing or altered Vite license notice');
   return scripts;
 }
 
@@ -30,4 +32,5 @@ export function validateRootPwa(files) {
   assert.equal(manifest.scope, '/');
   assert.equal(manifest.start_url, '/');
   assert.match(files.get('sw.js'), /heibon-mahjong-dev-shell-[a-z0-9-]+/);
+  assert.ok(isVerifiedViteLicense(Buffer.from(files.get('/' + NOTICE_NAME) ?? files.get(NOTICE_NAME) ?? '')), 'missing or altered Vite license notice');
 }

@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';
+import { NOTICE_NAME, readVerifiedViteLicense } from './vite-license.mjs';
 
 export const PWA_BASE = '/heibon-mahjong/';
 const CACHE_PREFIX = 'heibon-mahjong-shell-';
@@ -167,6 +168,9 @@ export function buildPwa(distDir, environment = 'production', options = {}) {
   Object.assign(manifest, { id: root, start_url: root, scope: root, lang: jaMessages['metadata.manifest.lang'], description: jaMessages['metadata.manifest.description'] });
   if (environment === 'development') Object.assign(manifest, { name: 'Heibon Mahjong DEV', short_name: 'Heibon DEV' });
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+  // Keep the original Vite notice at the legal root of every Pages origin.
+  // The same fixed-version/hash check is used by the itch package builder.
+  writeFileSync(path.join(distDir, NOTICE_NAME), readVerifiedViteLicense(), { mode: 0o644 });
   const assets = filesUnder(path.join(distDir, 'assets'))
     .filter(name => /\.(?:js|css|svg|png|webp|woff2?)$/i.test(name))
     .map(name => 'assets/' + name);
@@ -189,7 +193,7 @@ export function buildPwa(distDir, environment = 'production', options = {}) {
   }
 
   const iconPaths = ['icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'].map(name => 'icons/' + name);
-  const paths = ['index.html', 'manifest.webmanifest', ...iconPaths, ...assets];
+  const paths = ['index.html', 'manifest.webmanifest', NOTICE_NAME, ...iconPaths, ...assets];
   const digest = createHash('sha256');
   for (const name of paths) {
     digest.update(name);

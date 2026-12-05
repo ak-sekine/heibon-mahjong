@@ -62,9 +62,12 @@ test('offline shell uses a content-versioned cache and never caches Worker traff
     writeFileSync(path.join(tmp, 'assets', 'app-def.css'), 'body{}');
 
     const first = buildPwa(tmp);
+    assert.deepEqual(readFileSync(path.join(tmp, 'THIRD-PARTY-NOTICES.txt')), readFileSync('node_modules/vite/LICENSE.md'));
     const worker = readFileSync(path.join(tmp, 'sw.js'), 'utf8');
     assert(first.urls.includes(PWA_BASE));
     assert(first.urls.includes(PWA_BASE + 'assets/app-abc.js'));
+    assert(first.urls.includes(PWA_BASE + 'THIRD-PARTY-NOTICES.txt'));
+    assert.match(worker, /THIRD-PARTY-NOTICES\.txt/);
     assert(first.urls.includes(PWA_BASE + 'icons/icon-192.png'));
     assert.match(worker, /request\.mode === 'navigate'/);
     assert.match(worker, /new Request\(url, \{ cache: 'reload' \}\)/);
@@ -145,6 +148,8 @@ test('development root-base candidate is isolated from production and legacy /de
     assert.equal(manifest.scope, DEV_ROOT_PWA_BASE);
     assert.equal(manifest.name, 'Heibon Mahjong DEV');
     assert(result.urls.every(url => url.startsWith(DEV_ROOT_PWA_BASE)));
+    assert(result.urls.includes('/THIRD-PARTY-NOTICES.txt'));
+    assert.deepEqual(readFileSync(path.join(tmp, 'THIRD-PARTY-NOTICES.txt')), readFileSync('node_modules/vite/LICENSE.md'));
     assert.match(worker, /heibon-mahjong-dev-shell-/);
     assert.doesNotMatch(worker, new RegExp(DEV_PWA_BASE.replaceAll('/', '\\/')));
     assert.doesNotMatch(worker, /workers\.dev|api\/rooms/);

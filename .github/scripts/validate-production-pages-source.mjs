@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { REQUIRED_ENVIRONMENT_JOBS } from './check-browser-ui-matrix.mjs';
+import { NOTICE_NAME, isVerifiedViteLicense } from '../../scripts/vite-license.mjs';
 
 const SHA = /^[a-f0-9]{40}$/;
 const DIGEST = /^sha256:[a-f0-9]{64}$/;
@@ -50,7 +51,7 @@ export function validateProductionPagesSource({ expected, run, jobs, artifact, z
   const manifest = files.get('manifest.webmanifest') ?? '';
   const sw = files.get('sw.js') ?? '';
   const all = [...files.values()].join('\n');
-  if (!index || !manifest || !sw || !all.includes(expected.productionWorkerUrl) ||
+  if (!index || !manifest || !sw || !isVerifiedViteLicense(files.get(NOTICE_NAME)) || !all.includes(expected.productionWorkerUrl) ||
       all.includes('heibon-mahjong-online-dev.ak-sekine.workers.dev') || all.includes('heibon-mahjong-dev-shell-') ||
       !manifest.includes('"id": "/heibon-mahjong/"') || !manifest.includes('"start_url": "/heibon-mahjong/"') ||
       !manifest.includes('"scope": "/heibon-mahjong/"') || !sw.includes('heibon-mahjong-shell-')) fail('artifact is not an isolated production Pages build');
