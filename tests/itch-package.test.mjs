@@ -70,6 +70,9 @@ test('itch ZIP is deterministic, has a root entry point, and excludes developmen
     assert(![...entries.keys()].some(name => name.startsWith('icons/')));
     const html = entries.get('index.html').toString('utf8');
     assert(!html.includes('manifest.webmanifest'));
+    assert(!html.includes('menu-licenses'), 'itch UI does not expose the Pages-only license menu item');
+    assert(!html.includes('license-dialog'), 'itch UI does not expose the Pages-only license dialog');
+    assert(entries.has('THIRD-PARTY-NOTICES.txt'), 'itch keeps the existing root notice');
     assert(html.includes('./assets/app.js'));
   } finally {
     rmSync(root, { recursive: true, force: true });

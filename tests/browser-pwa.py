@@ -236,15 +236,13 @@ with tempfile.TemporaryDirectory(prefix='heibon-pwa-browser-') as tmp:
         page.locator('#main-menu-toggle').click()
         page.locator('#menu-licenses').click()
         page.locator('#license-dialog').wait_for(state='visible')
-        assert page.locator('#license-text').text_content() == notice_text
-        assert page.locator('#license-status').text_content() == ''
+        page.wait_for_function("expected => document.querySelector('#license-text')?.textContent === expected && document.querySelector('#license-status')?.textContent === ''", notice_text)
         page.locator('#license-close').click()
         page.locator('#main-menu-toggle').click()
         page.locator('#menu-language-en').click()
         page.locator('#main-menu-toggle').click()
         page.locator('#menu-licenses').click()
-        assert page.locator('#license-title').text_content() == 'Third-party licenses'
-        assert page.locator('#license-text').text_content() == notice_text
+        page.wait_for_function("expected => document.querySelector('#license-title')?.textContent === 'Third-party licenses' && document.querySelector('#license-text')?.textContent === expected", notice_text)
         page.locator('#license-close').click()
         page.locator('#main-menu-toggle').click()
         page.locator('#menu-language-ja').click()
@@ -288,7 +286,7 @@ with tempfile.TemporaryDirectory(prefix='heibon-pwa-browser-') as tmp:
         page.locator('#main-menu-toggle').click()
         page.locator('#menu-licenses').click()
         page.locator('#license-dialog').wait_for(state='visible')
-        assert page.locator('#license-text').text_content() == notice_text
+        page.wait_for_function("expected => document.querySelector('#license-text')?.textContent === expected && document.querySelector('#license-status')?.textContent === ''", notice_text)
         page.locator('#license-close').click()
         page.locator('#main-menu-toggle').click()
         page.locator('#new-game').click()

@@ -44,6 +44,9 @@ function isPwaLinkTag(tag) {
 function itchHtml(source) {
   return source
     .replace(/<link\b[^>]*>/giu, tag => isPwaLinkTag(tag) ? '' : tag)
+    // Pages-only license navigation must not be exposed by the standalone itch UI.
+    .replace(/\s*<button id="menu-licenses"[^>]*>.*?<\/button>/isu, '')
+    .replace(/\s*<dialog id="license-dialog"[\s\S]*?<\/dialog>/iu, '')
     .replace(/<meta\b[^>]*\bname\s*=\s*["']apple-mobile-web-app-(?:capable|status-bar-style)["'][^>]*>/giu, '');
 }
 
