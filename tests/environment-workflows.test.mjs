@@ -301,7 +301,7 @@ test('production Pages candidate is main-only, manual-only, same-run and isolate
   assert.match(workflow, /actions\/upload-pages-artifact@v3/);
   assert.match(workflow, /actions\/deploy-pages@[^\s]+/);
   assert.match(workflow, /inputs\.publication_target != 'production-pages'/);
-  assert.match(workflow, /Hold production Pages until integration and cutover are separately approved[\s\S]*exit 1/);
+  assert.doesNotMatch(workflow, /Hold production Pages until integration and cutover are separately approved|Production Pages publication is locked/);
   assert.match(workflow, /git\/ref\/heads\/main[\s\S]*test \"\$latest_main\" = \"\$GITHUB_SHA\"/);
   assert.doesNotMatch(workflow, /production_pages_legacy_dev_migration_approved/);
   assert.match(workflow, /validate-production-pages-layout\.mjs "\$RUNNER_TEMP\/production-pages-audit"/);

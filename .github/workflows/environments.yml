@@ -546,10 +546,6 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ${{ runner.temp }}/production-pages
-      - name: Hold production Pages until integration and cutover are separately approved
-        run: |
-          echo '::error::Production Pages publication is locked in this candidate until a separate integration and cutover approval.'
-          exit 1
       - name: Recheck remote main tip immediately before deployment
         env:
           GH_TOKEN: ${{ github.token }}
