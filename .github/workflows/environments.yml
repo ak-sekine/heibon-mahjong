@@ -338,6 +338,24 @@ jobs:
           ! grep -R -F -q 'heibon-mahjong-dev-shell-' "$RUNNER_TEMP/production-pages-audit"
           grep -Fq 'heibon-mahjong-shell-' "$RUNNER_TEMP/production-pages-audit/sw.js"
           node .github/scripts/validate-production-pages-layout.mjs "$RUNNER_TEMP/production-pages-audit"
+      - name: Record audited production Pages source identity
+        id: pages-source-evidence
+        if: ${{ needs.verify.result == 'success' && needs.classify-changes.outputs.run_full_suite == 'true' }}
+        env:
+          ARTIFACT_ID: ${{ needs.verify.outputs.pages_id }}
+          ARTIFACT_DIGEST: ${{ needs.verify.outputs.pages_digest }}
+        run: |
+          set -euo pipefail
+          [[ "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ && "$ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]
+          printf '{"repository":"%s","workflow_id":%s,"workflow_path":".github/workflows/environments.yml","run_id":%s,"attempt":%s,"sha":"%s","artifact_id":%s,"digest":"sha256:%s"}\n' \
+            "$GITHUB_REPOSITORY" 415213931 "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" "$ARTIFACT_ID" "$ARTIFACT_DIGEST" > "$RUNNER_TEMP/pages-source-evidence.json"
+      - uses: actions/upload-artifact@v4
+        if: ${{ steps.pages-source-evidence.outcome == 'success' }}
+        with:
+          name: pages-source-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pages-source-evidence.json
+          if-no-files-found: error
+          retention-days: 90
       - name: Confirm intentional docs-only skips
         if: ${{ needs.classify-changes.outputs.run_full_suite == 'false' }}
         env:

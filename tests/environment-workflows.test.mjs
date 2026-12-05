@@ -287,6 +287,8 @@ test('production Pages candidate is main-only, manual-only, same-run and isolate
   assert.doesNotMatch(workflow, /production_pages_legacy_dev_migration_approved/);
   assert.match(workflow, /validate-production-pages-layout\.mjs "\$RUNNER_TEMP\/production-pages-audit"/);
   assert.match(workflow, /validate-production-pages-layout\.mjs "\$RUNNER_TEMP\/production-pages"/);
+  assert.match(workflow, /pages-source-evidence-\$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}/);
+  assert.match(workflow, /"artifact_id":%s,"digest":"sha256:%s"/);
 });
 
 test('retired shared Pages targets fail closed and never reach the reusable publisher', () => {
