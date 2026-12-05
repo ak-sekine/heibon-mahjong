@@ -16,7 +16,7 @@ function fail(message) { throw new Error(`Invalid production Pages source: ${mes
  */
 export function validateProductionPagesSource({ expected, run, jobs, artifact, zipBytes, files, now = Date.now() }) {
   if (!expected || !SHA.test(expected.sha) || !Number.isSafeInteger(expected.runId) || expected.runId <= 0 ||
-      expected.attempt !== 1 || !Number.isSafeInteger(expected.artifactId) || expected.artifactId <= 0 ||
+      !Number.isSafeInteger(expected.attempt) || expected.attempt <= 0 || !Number.isSafeInteger(expected.artifactId) || expected.artifactId <= 0 ||
       !DIGEST.test(expected.digest) || !SHA.test(expected.mainSha) || expected.repository !== 'ak-sekine/heibon-mahjong' ||
       expected.workflowId !== 415213931 || expected.workflowPath !== WORKFLOW_PATH ||
       !/^issue\/[a-z0-9][a-z0-9-]*$/.test(expected.branch)) fail('invalid expected identity');
