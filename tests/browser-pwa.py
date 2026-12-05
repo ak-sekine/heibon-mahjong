@@ -233,19 +233,31 @@ with tempfile.TemporaryDirectory(prefix='heibon-pwa-browser-') as tmp:
         assert page.evaluate('async () => { await navigator.serviceWorker.ready; return true; }')
 
         notice_text = (DIST / 'THIRD-PARTY-NOTICES.txt').read_text(encoding='utf-8')
+        def ensure_menu_open():
+            if page.locator('#main-menu-toggle').get_attribute('aria-expanded') != 'true':
+                page.locator('#main-menu-toggle').click()
+            assert page.locator('#main-menu-items').is_visible()
+
+        def ensure_menu_closed():
+            if page.locator('#main-menu-toggle').get_attribute('aria-expanded') == 'true':
+                page.locator('#main-menu-toggle').click()
+            assert page.locator('#main-menu-items').is_hidden()
+
         page.locator('#main-menu-toggle').click()
         page.locator('#menu-licenses').click()
         page.locator('#license-dialog').wait_for(state='visible')
         page.wait_for_function("expected => document.querySelector('#license-text')?.textContent === expected && document.querySelector('#license-status')?.textContent === ''", arg=notice_text)
         page.locator('#license-close').click()
-        page.locator('#main-menu-toggle').click()
+        assert page.locator('#main-menu-toggle').get_attribute('aria-expanded') == 'false'
+        ensure_menu_open()
         page.locator('#menu-language-en').click()
-        page.locator('#main-menu-toggle').click()
+        ensure_menu_open()
         page.locator('#menu-licenses').click()
         page.wait_for_function("expected => document.querySelector('#license-title')?.textContent === 'Third-party licenses' && document.querySelector('#license-text')?.textContent === expected", arg=notice_text)
         page.locator('#license-close').click()
-        page.locator('#main-menu-toggle').click()
+        ensure_menu_open()
         page.locator('#menu-language-ja').click()
+        ensure_menu_closed()
 
         manifest = page.evaluate("""async () => {
           const response = await fetch('manifest.webmanifest');
@@ -283,7 +295,7 @@ with tempfile.TemporaryDirectory(prefix='heibon-pwa-browser-') as tmp:
         context.set_offline(True)
         page.reload(wait_until='domcontentloaded')
         page.locator('#app-idle').wait_for(state='visible')
-        page.locator('#main-menu-toggle').click()
+        ensure_menu_open()
         page.locator('#menu-licenses').click()
         page.locator('#license-dialog').wait_for(state='visible')
         page.wait_for_function("expected => document.querySelector('#license-text')?.textContent === expected && document.querySelector('#license-status')?.textContent === ''", arg=notice_text)

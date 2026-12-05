@@ -36,7 +36,7 @@ export function mountLicenseDialog(): void {
   openButton.addEventListener('click', () => { dialog.showModal(); void load(); });
   closeButton.addEventListener('click', close);
   dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
-  dialog.addEventListener('close', () => openButton.focus({ preventScroll: true }));
+  dialog.addEventListener('close', () => document.querySelector<HTMLButtonElement>('#main-menu-toggle')?.focus({ preventScroll: true }));
   onLocaleChange(renderLabels);
   renderLabels();
 }
