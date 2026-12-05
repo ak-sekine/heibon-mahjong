@@ -19,32 +19,20 @@ on:
         required: true
         type: boolean
         default: false
-      pages_resume:
-        description: Resume a proven pre-request Pages failure using its original verified artifact.
-        type: boolean
-        default: false
-      resume_snapshot:
-        description: Pending pages-verified commit to inspect.
-        type: string
-        required: false
-      resume_parent:
-        description: Finalized parent of that pending commit.
-        type: string
-        required: false
       publication_target:
-        description: Choose the existing combined publication or the independent Worker route.
+        description: Choose one independent publication route.
         type: choice
-        options: [auto, pages, production-pages, worker, development-pages, both, none]
-        default: auto
+        options: [production-pages, worker, development-pages, none]
+        default: none
       development_pages_sha:
         description: Expected candidate SHA for the explicit development Pages publication.
         type: string
         required: false
       production_validation:
-        description: Reuse verified main push CI, or explicitly run full validation for production.
+        description: Run full validation for production Pages.
         type: choice
-        options: [reuse, full]
-        default: reuse
+        options: [full]
+        default: full
       production_pages_sha:
         description: Exact main SHA authorized for the isolated production Pages candidate.
         type: string
@@ -70,7 +58,7 @@ jobs:
       ${{ github.event_name == 'workflow_dispatch' && inputs.publish == true
         && (inputs.publication_target == 'pages' || inputs.publication_target == 'both'
           || inputs.publication_target == 'auto'
-          || (inputs.pages_resume == true && inputs.publication_target == 'pages')) }}
+          ) }}
     runs-on: ubuntu-latest
     permissions: {}
     steps:
@@ -83,14 +71,6 @@ jobs:
     outputs:
       run_full_suite: ${{ steps.classify.outputs.run_full_suite }}
       classification: ${{ steps.classify.outputs.classification }}
-      resume: >-
-        ${{ github.repository == 'ak-sekine/heibon-mahjong' && github.event_name == 'workflow_dispatch'
-          && inputs.publish == true && inputs.pages_resume == true && inputs.publication_target == 'pages' }}
-      reuse: >-
-        ${{ github.repository == 'ak-sekine/heibon-mahjong'
-          && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
-          && inputs.publish == true && vars.DUAL_PAGES_ENABLED == 'true'
-          && inputs.pages_resume != true && inputs.production_validation == 'reuse' && inputs.publication_target != 'worker' && inputs.publication_target != 'auto' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -140,8 +120,7 @@ jobs:
   verify:
     needs: classify-changes
     if: >-
-      ${{ !cancelled() && needs.classify-changes.outputs.reuse != 'true' && needs.classify-changes.outputs.resume != 'true'
-        && (needs.classify-changes.result != 'success'
+      ${{ !cancelled() && (needs.classify-changes.result != 'success'
         || needs.classify-changes.outputs.run_full_suite != 'false') }}
     runs-on: ubuntu-latest
     outputs:
@@ -309,7 +288,7 @@ jobs:
           ONLINE_API_URL=http://127.0.0.1:8788 ONLINE_TEST_ORIGIN=http://localhost:5173 npm run test:online:production
   audit:
     needs: [classify-changes, docs-check, verify, browser-ui, isolation-browser, local-online]
-    if: ${{ always() && needs.classify-changes.outputs.reuse != 'true' && needs.classify-changes.outputs.resume != 'true' }}
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -414,7 +393,7 @@ jobs:
         && inputs.publication_target == 'development-pages'
         && github.repository == 'ak-sekine/heibon-mahjong'
         && startsWith(github.ref, 'refs/heads/issue/')
-        && inputs.pages_resume != true && inputs.worker_first_publication != true
+        && inputs.worker_first_publication != true
         && inputs.development_pages_sha == github.sha
         && needs.classify-changes.result == 'success' && needs.docs-check.result == 'success'
         && needs.verify.result == 'success' && needs.browser-ui.result == 'success'
@@ -505,7 +484,7 @@ jobs:
         && inputs.publication_target == 'production-pages'
         && github.repository == 'ak-sekine/heibon-mahjong'
         && github.ref == 'refs/heads/main'
-        && inputs.pages_resume != true && inputs.worker_first_publication != true
+        && inputs.worker_first_publication != true
         && inputs.production_pages_sha == github.sha
         && inputs.production_validation == 'full'
         && needs.classify-changes.result == 'success' && needs.docs-check.result == 'success'
@@ -573,22 +552,16 @@ jobs:
     if: >-
       ${{ !cancelled() && github.event_name == 'workflow_dispatch'
         && inputs.publish == true
-        && inputs.publication_target != 'development-pages'
         && inputs.publication_target == 'worker'
-        && inputs.publication_target != 'production-pages'
         && ((inputs.worker_first_publication == true && needs.validate-worker-first-publication.result == 'success') || (inputs.worker_first_publication != true && needs.validate-worker-first-publication.result == 'skipped'))
         && vars.DUAL_PAGES_ENABLED == 'true'
         && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'
           || (github.repository == 'ak-sekine/heibon-mahjong' && startsWith(github.ref, 'refs/heads/issue/')))
         && needs.classify-changes.result == 'success' && needs.docs-check.result == 'success'
         && needs.reject-retired-pages-publication.result == 'skipped'
-        && ((((needs.classify-changes.outputs.reuse == 'true' && inputs.pages_resume != true) || (needs.classify-changes.outputs.resume == 'true' && inputs.pages_resume == true && inputs.publication_target == 'pages')) && needs.verify.result == 'skipped'
-            && needs.browser-ui.result == 'skipped' && needs.isolation-browser.result == 'skipped'
-            && needs.local-online.result == 'skipped' && needs.audit.result == 'skipped')
-          || (needs.classify-changes.outputs.reuse == 'false' && needs.classify-changes.outputs.resume != 'true' && inputs.pages_resume != true && needs.verify.result == 'success'
-            && needs.browser-ui.result == 'success' && needs.isolation-browser.result == 'success'
-            && needs.local-online.result == 'success' && needs.audit.result == 'success'
-            && (github.ref != 'refs/heads/main' || inputs.production_validation == 'full' || inputs.publication_target == 'worker' || inputs.publication_target == 'auto'))) }}
+        && needs.verify.result == 'success' && needs.browser-ui.result == 'success'
+        && needs.isolation-browser.result == 'success' && needs.local-online.result == 'success'
+        && needs.audit.result == 'success' }}
     needs: [classify-changes, docs-check, verify, browser-ui, isolation-browser, local-online, audit, validate-worker-first-publication, reject-retired-pages-publication]
     permissions:
       contents: read
@@ -598,7 +571,7 @@ jobs:
     with:
       worker_first_publication: ${{ inputs.worker_first_publication || false }}
       expected_current_worker_version: ${{ inputs.expected_current_worker_version || '' }}
-      publication_target: ${{ inputs.publication_target || 'auto' }}
+      publication_target: ${{ inputs.publication_target || 'none' }}
     secrets:
-      CLOUDFLARE_PRODUCTION_API_TOKEN: ${{ inputs.publication_target != 'pages' && inputs.publication_target != 'none' && github.ref == 'refs/heads/main' && secrets.CLOUDFLARE_PRODUCTION_API_TOKEN || '' }}
-      CLOUDFLARE_DEVELOPMENT_API_TOKEN: ${{ inputs.publication_target != 'pages' && inputs.publication_target != 'none' && secrets.CLOUDFLARE_DEVELOPMENT_API_TOKEN || '' }}
+      CLOUDFLARE_PRODUCTION_API_TOKEN: ${{ inputs.publication_target == 'worker' && github.ref == 'refs/heads/main' && secrets.CLOUDFLARE_PRODUCTION_API_TOKEN || '' }}
+      CLOUDFLARE_DEVELOPMENT_API_TOKEN: ${{ inputs.publication_target == 'worker' && github.ref != 'refs/heads/main' && secrets.CLOUDFLARE_DEVELOPMENT_API_TOKEN || '' }}

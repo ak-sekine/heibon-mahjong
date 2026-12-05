@@ -253,7 +253,7 @@ test('independent Worker job is manual, branch scoped, requires credentials and 
 test('development Pages candidate is explicit, same-run artifact bound, and isolated from existing targets', () => {
   const caller = read('.github/workflows/environments.yml');
   const publisher = read('.github/workflows/publish-environments.yml');
-  assert.match(caller, /options: \[auto, pages, production-pages, worker, development-pages, both, none\]/);
+  assert.match(caller, /options: \[production-pages, worker, development-pages, none\]/);
   assert.match(caller, /name: development-root-pwa-\$\{\{ github\.sha \}\}-\$\{\{ github\.run_attempt \}\}/);
   assert.match(caller, /retention-days: 90/);
   assert.match(caller, /ARTIFACT_ID: \$\{\{ needs\.verify\.outputs\.development_root_id \}\}/);
@@ -275,13 +275,13 @@ test('production Pages candidate is main-only, manual-only, same-run and isolate
   const base = { branch: 'main', publicationTarget: 'production-pages', event: 'workflow_dispatch', productionValidation: 'full', productionPagesSha: 'sha' };
   const context = opts => workflowContext({ ...base, ...opts });
   assert.equal(evaluateJobCondition(condition, context({}), []), true);
-  for (const opts of [{ event: 'push' }, { branch: 'develop' }, { publicationTarget: 'pages' }, { productionValidation: 'reuse' }, { productionPagesSha: 'other' }, { pagesResume: true }, { firstWorker: true }, { results: { audit: 'failure' } }]) {
+  for (const opts of [{ event: 'push' }, { branch: 'develop' }, { publicationTarget: 'pages' }, { productionValidation: 'reuse' }, { productionPagesSha: 'other' }, { firstWorker: true }, { results: { audit: 'failure' } }]) {
     assert.equal(evaluateJobCondition(condition, context(opts), []), false);
   }
   assert.match(workflow, /production-pages-publish:/);
   assert.match(workflow, /actions\/upload-pages-artifact@v3/);
   assert.match(workflow, /actions\/deploy-pages@[^\s]+/);
-  assert.match(workflow, /inputs\.publication_target != 'production-pages'/);
+  assert.match(workflow, /inputs\.publication_target == 'production-pages'/);
   assert.doesNotMatch(workflow, /Hold production Pages until integration and cutover are separately approved|Production Pages publication is locked/);
   assert.match(workflow, /git\/ref\/heads\/main[\s\S]*test \"\$latest_main\" = \"\$GITHUB_SHA\"/);
   assert.doesNotMatch(workflow, /production_pages_legacy_dev_migration_approved/);
@@ -319,14 +319,14 @@ test('worker-only caller requires every same-run CI gate and never enables produ
   const workflow = read('.github/workflows/environments.yml');
   const condition = jobCondition(workflow, 'publish');
   for (const branch of ['main', 'issue/69-test']) {
-    const options = { branch, publicationTarget: 'worker', productionValidation: 'reuse' };
+    const options = { branch, publicationTarget: 'worker', productionValidation: 'full' };
     assert.equal(evaluateJobCondition(condition, workflowContext(options), []), true);
     for (const gate of ['classify-changes', 'docs-check', 'verify', 'browser-ui', 'isolation-browser', 'local-online', 'audit']) {
       assert.equal(evaluateJobCondition(condition, workflowContext({ ...options, results: { [gate]: 'failure' } }), []), false, gate);
     }
     assert.equal(evaluateJobCondition(condition, workflowContext({ ...options, publish: false }), []), false);
   }
-  assert.match(jobSection(workflow, 'classify-changes'), /inputs\.publication_target != 'worker'/);
+  assert.match(jobSection(workflow, 'publish'), /inputs\.publication_target == 'worker'/);
 });
 
 test('first Worker publication requires a successful input gate and never selects Pages', () => {
