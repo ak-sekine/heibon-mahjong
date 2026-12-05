@@ -98,12 +98,16 @@ jobs:
           HEAD_REF: ${{ github.sha }}
           EVENT_NAME: ${{ github.event_name }}
           PRODUCTION_VALIDATION: ${{ inputs.production_validation }}
+          PUBLISH_REQUESTED: ${{ inputs.publish }}
+          PUBLICATION_TARGET: ${{ inputs.publication_target }}
+          PRODUCTION_PAGES_SHA: ${{ inputs.production_pages_sha }}
+          WORKER_FIRST_PUBLICATION: ${{ inputs.worker_first_publication }}
         shell: bash
         run: |
           if [[ "$EVENT_NAME" == "workflow_dispatch" && "$PRODUCTION_VALIDATION" == "candidate"
-            && "${{ inputs.publish }}" == true && "${{ inputs.publication_target }}" == production-pages
+            && "$PUBLISH_REQUESTED" == true && "$PUBLICATION_TARGET" == production-pages
             && "$GITHUB_REPOSITORY" == ak-sekine/heibon-mahjong && "$GITHUB_REF" == refs/heads/main
-            && "${{ inputs.production_pages_sha }}" == "$GITHUB_SHA" && "${{ inputs.worker_first_publication }}" != true ]]; then
+            && "$PRODUCTION_PAGES_SHA" == "$GITHUB_SHA" && "$WORKER_FIRST_PUBLICATION" != true ]]; then
             printf 'run_full_suite=false\nclassification=production-candidate\ndeploy_required=true\nchanged_count=0\n' >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -546,7 +550,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$CANDIDATE_RUN_ID" =~ ^[1-9][0-9]*$ && "$CANDIDATE_ATTEMPT" =~ ^[1-9][0-9]*$ && "$CANDIDATE_ARTIFACT_ID" =~ ^[1-9][0-9]*$ && "$CANDIDATE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
-          test -n "$PRODUCTION_URL"
+          test "$PRODUCTION_URL" = 'https://heibon-mahjong-online.ak-sekine.workers.dev'
           mkdir -p "$RUNNER_TEMP/candidate"
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_RUN_ID/attempts/$CANDIDATE_ATTEMPT" > "$RUNNER_TEMP/candidate/run.json"
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_RUN_ID/attempts/$CANDIDATE_ATTEMPT/jobs?per_page=100" > "$RUNNER_TEMP/candidate/jobs.json"
@@ -575,8 +579,14 @@ jobs:
           const walk = current => { for (const name of readdirSync(current, { withFileTypes: true })) { const p = join(current, name.name); if (name.isDirectory()) walk(p); else files.set(p.slice(tree.length + 1), readFileSync(p, 'utf8')); } }; walk(tree);
           validateProductionPagesSource({ expected: { repository: process.env.GITHUB_REPOSITORY, workflowId: 415213931, workflowPath: '.github/workflows/environments.yml', branch: run.head_branch, sha, mainSha: sha, runId: Number(runId), attempt: Number(attempt), artifactId: Number(artifactId), digest, productionWorkerUrl }, run, jobs: jobsPayload.jobs, artifact, zipBytes: readFileSync(join(dir, 'source.zip')), files });
           NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: candidate-pages-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/candidate/source.zip
+          if-no-files-found: error
+          retention-days: 90
   production-pages-publish:
-    needs: [classify-changes, docs-check, verify, browser-ui, isolation-browser, local-online, audit, validate-worker-first-publication]
+    needs: [classify-changes, docs-check, verify, browser-ui, isolation-browser, local-online, audit, validate-worker-first-publication, production-candidate-proof]
     if: >-
       ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.publish == true
         && inputs.publication_target == 'production-pages'
@@ -584,11 +594,14 @@ jobs:
         && github.ref == 'refs/heads/main'
         && inputs.worker_first_publication != true
         && inputs.production_pages_sha == github.sha
-        && inputs.production_validation == 'full'
+        && ((inputs.production_validation == 'full'
         && needs.classify-changes.result == 'success' && needs.docs-check.result == 'success'
         && needs.verify.result == 'success' && needs.browser-ui.result == 'success'
         && needs.isolation-browser.result == 'success' && needs.local-online.result == 'success'
-        && needs.audit.result == 'success' && needs.validate-worker-first-publication.result == 'skipped' }}
+        && needs.audit.result == 'success' && needs.validate-worker-first-publication.result == 'skipped')
+        || (inputs.production_validation == 'candidate'
+        && needs.classify-changes.result == 'success' && needs.docs-check.result == 'success'
+        && needs.production-candidate-proof.result == 'success')) }}
     runs-on: ubuntu-latest
     concurrency:
       group: pages-publication
@@ -607,6 +620,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - name: Download and verify same-run production artifact
+        if: ${{ inputs.production_validation == 'full' }}
         env:
           GH_TOKEN: ${{ github.token }}
           ARTIFACT_ID: ${{ needs.verify.outputs.pages_id }}
@@ -632,6 +646,24 @@ jobs:
           grep -R -F -q 'heibon-mahjong-online.ak-sekine.workers.dev' "$RUNNER_TEMP/production-pages"
           ! grep -R -F -q 'heibon-mahjong-online-dev.ak-sekine.workers.dev' "$RUNNER_TEMP/production-pages"
           ! grep -R -F -q 'heibon-mahjong-dev-shell-' "$RUNNER_TEMP/production-pages"
+          grep -Fq 'heibon-mahjong-shell-' "$RUNNER_TEMP/production-pages/sw.js"
+          node .github/scripts/validate-production-pages-layout.mjs "$RUNNER_TEMP/production-pages"
+      - name: Download and verify proof-passed candidate artifact
+        if: ${{ inputs.production_validation == 'candidate' }}
+        env:
+          CANDIDATE_DIGEST: ${{ inputs.production_candidate_artifact_digest }}
+          PRODUCTION_URL: ${{ vars.PRODUCTION_WORKER_URL }}
+        run: |
+          set -euo pipefail
+          test "$PRODUCTION_URL" = 'https://heibon-mahjong-online.ak-sekine.workers.dev'
+          mkdir -p "$RUNNER_TEMP/candidate-source" "$RUNNER_TEMP/production-pages"
+          gh run download "$GITHUB_RUN_ID" --name "candidate-pages-source-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" --dir "$RUNNER_TEMP/candidate-source"
+          test -s "$RUNNER_TEMP/candidate-source/source.zip"
+          test "$(sha256sum "$RUNNER_TEMP/candidate-source/source.zip" | cut -d' ' -f1)" = "${CANDIDATE_DIGEST#sha256:}"
+          rm -rf "$RUNNER_TEMP/production-pages"
+          python3 .github/scripts/extract-pages-zip.py "$RUNNER_TEMP/candidate-source/source.zip" "$RUNNER_TEMP/production-pages"
+          test -s "$RUNNER_TEMP/production-pages/index.html"
+          grep -Fq '"id": "/heibon-mahjong/"' "$RUNNER_TEMP/production-pages/manifest.webmanifest"
           grep -Fq 'heibon-mahjong-shell-' "$RUNNER_TEMP/production-pages/sw.js"
           node .github/scripts/validate-production-pages-layout.mjs "$RUNNER_TEMP/production-pages"
       - uses: actions/configure-pages@v5
