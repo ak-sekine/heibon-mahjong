@@ -22,7 +22,7 @@
 
 設定名の公開ソース上の用途は次のとおりです。`PRODUCTION_WORKER_URL` と `DEVELOPMENT_WORKER_URL` はビルド、検証、公開先の照合先、`CLOUDFLARE_ACCOUNT_ID` はWrangler/API対象のアカウント識別子、`DUAL_PAGES_ENABLED` は独立公開経路の切替です。参照箇所は [environments workflow](../../.github/workflows/environments.yml)、[publish workflow](../../.github/workflows/publish-environments.yml)、[設定検証](../../.github/scripts/validate-publication-settings.mjs) です。
 
-公開ソースに現れるSecret名は、`CLOUDFLARE_PRODUCTION_API_TOKEN`（本番Worker公開）、`CLOUDFLARE_DEVELOPMENT_API_TOKEN`（開発Worker公開）、`CLOUDFLARE_DEVELOPMENT_PAGES_API_TOKEN`（開発Pages公開）です。想定Environmentはそれぞれ `worker-production` / `worker-development` / `pages-development` ですが、これは実登録の証明ではありません。値、正確な権限範囲、実際の登録先は未記録・未確認です。Secretが存在することや、トークンが必要最小限の範囲であることをこの索引から推測しません。
+公開ソースに現れるSecret名は、`CLOUDFLARE_PRODUCTION_API_TOKEN`（本番Worker公開）、`CLOUDFLARE_DEVELOPMENT_API_TOKEN`（開発Worker公開）、`CLOUDFLARE_DEVELOPMENT_PAGES_API_TOKEN`（開発Pages公開）です。開発Pages tokenの想定Environmentは`pages-development`で、所有者による登録と [Actions run 47279986595](https://github.com/ak-sekine/heibon-mahjong/actions/runs/47279986595) の公開成功を確認しています。正確な権限範囲は独立には未確認で、token値は記録しません。Worker tokenのEnvironment想定はそれぞれ `worker-production` / `worker-development`であり、値・正確な権限範囲・実登録は未確認です。
 
 ## Actions・Pages 運用
 

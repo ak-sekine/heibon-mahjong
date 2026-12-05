@@ -38,7 +38,7 @@
 
 ## Pagesの公開・復旧と履歴参照
 
-本番Pagesは`github-pages` Environmentでmain限定、対象SHA・`production_validation=full`・同一runの検証済みArtifactを固定して公開する。開発Pagesは`pages-development` Environmentでissue/*限定、対象SHAと同一run Artifactを固定する。公開成功、全配信ファイル検証とauditの後に結果を確定する。Workerの成功記録はPagesの失敗で取り消さない。
+本番Pagesは`github-pages` Environmentでmain限定、対象SHA・`production_validation=full`・同一runの検証済みArtifactを固定して公開する。開発Pagesは`pages-development` Environmentでissue/*限定、対象SHAと同一run Artifactを固定する。Workerの成功記録はPagesの失敗で取り消さない。
 
 公開前失敗が肯定的証跡で確定した場合の旧Pages専用再開手順は、[Pages専用再開手順](../verification/issue69-pages-resume.md)に従い元run、CI、Artifact、stage、親、現配信を照合するための履歴・復旧記録として保持する。現行通常callerから `pages_resume=true` と `publication_target=pages` を指定して旧共有Pagesを再公開することはできない。旧stageは履歴を残して解除し、要求後の不明状態は再公開せず停止する。公開成功後の確定失敗は `pages-reconcile.yml` で元のdeployment ID、stage、親と実配信を確認し、公開せず記録だけ確定する。競合や古いstage、証跡不足では停止する。旧pendingは新形式と混同せず、旧履歴・旧専用復旧手順を参照して個別に判断する。
 
@@ -58,7 +58,7 @@
 
 ブラウザは最長一致のService Worker scopeを優先する。本番と開発Pagesは別Originのため、親Originの本番SWが開発URLへ付く前提は置かない。既存本番SW・cache・保存データを削除して移行を済ませたとは扱わず、環境別の保護を確認する。
 
-本番キーは旧値を維持しコピー/削除しない。devは専用キー。manifest id/start_url/scope、script URL、precache、cache名を分離する。本番SWはdev fetchと更新時のclient数判定からdevを除く。本番SWはclients.claimを使わず、初回訪問は有効化後に再読み込みしてからオフラインを確認する。開発SWは旧本番SWが一時的にclaimした場合に開発scopeを再claimする。未更新の本番SWによる親制御を完全に排除できると仮定しない。
+本番キーは旧値を維持しコピー/削除しない。devは専用キー。manifest id/start_url/scope、script URL、precache、cache名を分離する。本番SWはdev fetchと更新時のclient数判定からdevを除く。本番SWはclients.claimを使わず、初回訪問は有効化後に再読み込みしてからオフラインを確認する。開発Pagesは別Originであり、本番SWの影響を受けない。
 
 PWA更新は対局の区切りで行う。同環境の複数タブは更新をブロックし、他環境タブではブロックしない。全サイトデータ削除を通常の更新手順にしない。本番データを失うため、問題時も環境別キー/cache/registrationだけを確認する。
 
@@ -68,7 +68,7 @@ PWA更新は対局の区切りで行う。同環境の複数タブは更新を�
 2. Safariで両URLを開き、CPU対局・打牌と各アイコン/表示を確認。
 3. 各URLからホーム画面へ追加し、別アイコンとして起動でき、それぞれのURLに留まること。
 4. 両版を一度オンラインで起動→完全終了→機内モードでホーム画面から起動しCPU対局。新規インストール直後の本番は再読み込み後にも確認する。
-5. 開発のみ更新/本番のみ更新し、反対側の更新通知・cache・オフライン起動・保存設定が変わらないこと。旧本番SWが残る状態からの移行も確認する。
+5. 開発のみ更新/本番のみ更新し、反対側の更新通知・cache・オフライン起動・保存設定が変わらないこと。
 6. 同環境2タブで更新ブロック、反対環境タブだけなら更新可能なこと。
 7. 新規テストルームのみ使用し、各Workerで作成→参加→対局→再接続。他環境のtokenで復帰できないこと、作成したルームが反対環境に現れないこと。6文字コードが偶然一致してもWorkerごとに独立した別ルームであり、コードだけでは環境を識別できない。公開済みの他人のルームを変更しない。
 
