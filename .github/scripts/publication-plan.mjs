@@ -11,6 +11,7 @@ const pipelinePaths = new Set([
   '.github/actions/pages-artifact-check/action.yml', '.github/actions/pages-artifact-check/index.cjs',
   '.github/actions/pages-artifact-check/package.json', '.github/actions/pages-artifact-check/package-lock.json',
   '.github/scripts/reuse-production-ci.mjs', '.github/scripts/audit-main-publication.mjs',
+  '.github/scripts/validate-production-pages-source.mjs',
   '.github/scripts/issue67-recovery-preflight.mjs', '.github/scripts/pages-predeploy-evidence.mjs', '.github/scripts/pages-resume-preflight.mjs', '.github/scripts/pages-resume-artifact.mjs', '.github/scripts/publication-auto.mjs',
   '.github/scripts/bootstrap-development-worker.mjs', '.github/scripts/check-browser-ui-matrix.mjs',
   '.github/scripts/check-issue-publication-ci.mjs', '.github/scripts/check-issue-publication-site.mjs',
