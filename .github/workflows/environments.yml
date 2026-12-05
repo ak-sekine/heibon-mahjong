@@ -505,7 +505,9 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v4
-        with: { persist-credentials: false }
+        with:
+          persist-credentials: false
+          fetch-depth: 0
       - name: Download and verify same-run production artifact
         env:
           GH_TOKEN: ${{ github.token }}
@@ -545,7 +547,11 @@ jobs:
           set -euo pipefail
           latest_main="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
           [[ "$latest_main" =~ ^[0-9a-f]{40}$ ]]
-          test "$latest_main" = "$GITHUB_SHA"
+          if [[ "$latest_main" != "$GITHUB_SHA" ]]; then
+            git merge-base --is-ancestor "$GITHUB_SHA" "$latest_main"
+            git diff --raw -z --no-renames "$GITHUB_SHA" "$latest_main" > "$RUNNER_TEMP/main-tip-diff.raw"
+            node .github/scripts/validate-main-tip-docs-only.mjs "$GITHUB_SHA" "$latest_main" true "$RUNNER_TEMP/main-tip-diff.raw"
+          fi
       - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
         id: deploy
   publish:
