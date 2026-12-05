@@ -527,7 +527,7 @@ jobs:
           const index = readFileSync(join(root, 'index.html'), 'utf8');
           const files = new Map(readdirSync(join(root, 'assets')).filter(n => n.endsWith('.js')).map(n => [`/assets/${n}`, readFileSync(join(root, 'assets', n), 'utf8')]));
           validateDevelopmentJavascript(index, files, worker);
-          validateRootPwa(new Map(['manifest.webmanifest', 'sw.js'].map(n => [n, readFileSync(join(root, n), 'utf8')] ).map(([n, v]) => [n, v])));
+          validateRootPwa(new Map(['manifest.webmanifest', 'sw.js', 'THIRD-PARTY-NOTICES.txt'].map(n => [n, readFileSync(join(root, n), 'utf8')])));
           NODE
       - name: Publish only the validated Direct Upload project
         env:

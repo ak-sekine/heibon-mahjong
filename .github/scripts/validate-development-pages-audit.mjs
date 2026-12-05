@@ -22,7 +22,6 @@ export function validateDevelopmentJavascript(indexHtml, files, workerUrl) {
   assert.ok(body.includes(workerUrl), 'referenced JavaScript must contain the development Worker URL');
   assert.ok(!body.includes('validation.workers.dev'));
   assert.ok(!body.includes('heibon-mahjong-online.ak-sekine.workers.dev'));
-  assert.ok(isVerifiedViteLicense(Buffer.from(files.get('/' + NOTICE_NAME) ?? files.get(NOTICE_NAME) ?? '')), 'missing or altered Vite license notice');
   return scripts;
 }
 

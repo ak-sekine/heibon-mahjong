@@ -97,6 +97,7 @@ test('development Pages audit follows public URL mapping and the index-reference
   assert.throws(() => validateDevelopmentJavascript('<script src="/assets/other.js"></script>', files, 'https://heibon-mahjong-online-dev.ak-sekine.workers.dev'));
   assert.throws(() => validateDevelopmentJavascript('<script src="/assets/missing.js"></script>', files, 'https://heibon-mahjong-online-dev.ak-sekine.workers.dev'));
   validateRootPwa(new Map([['manifest.webmanifest', JSON.stringify({ id: '/', scope: '/', start_url: '/' })], ['sw.js', 'heibon-mahjong-dev-shell-ab12'], ['THIRD-PARTY-NOTICES.txt', readFileSync('node_modules/vite/LICENSE.md')]]));
+  assert.throws(() => validateRootPwa(new Map([['manifest.webmanifest', JSON.stringify({ id: '/', scope: '/', start_url: '/' })], ['sw.js', 'heibon-mahjong-dev-shell-ab12']])), /license notice/);
   assert.throws(() => validateRootPwa(new Map([['manifest.webmanifest', JSON.stringify({ id: '/dev/', scope: '/dev/', start_url: '/dev/' })], ['sw.js', 'heibon-mahjong-dev-shell-ab12']])));
 });
 test('production Pages layout rejects only legacy dev fixtures', () => {
