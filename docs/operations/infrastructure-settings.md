@@ -8,14 +8,14 @@
 
 各項目は「現行実測」「過去確認」「ソース上の期待」「未確認」を分けて記録します。確認日・確認方法・確度・根拠を併記します。記録があり、変更の根拠がなければその記録を利用します。変更予定、対象SHA、実公開の可否に直結する差分だけは、切替または公開の直前に再確認します。
 
-本番の公開は当面、`main` pushだけでは起動しません。対象環境・対象SHA・起動経路を明示した手動実行を設計上の暫定運用とします。これは現行手順の説明ではなく、今後の設計上の前提です。既存の公開・復旧手順や保留指示を、このページだけで実行済み・公開許可済みと扱いません。
+本番の公開は `main` pushだけでは起動しません。現行手順は対象環境・対象SHA・起動経路を明示した手動実行です。production Pagesは `production-pages` と `production_validation=full`、Workerは対象環境の単独指定を使います。旧 `auto|pages|both` と旧Pages resumeは通常callerで拒否されます。既存の公開・復旧手順や保留指示を、このページだけで実行済み・公開許可済みと扱いません。
 
 ## GitHub の確認項目
 
 | 項目 | 確認結果 | 確認日・方法 | 確度と根拠 |
 | --- | --- | --- | --- |
 | `worker-development` の許可ref | `issue/*` | 2026-11-23、GitHub API確認 | 過去確認。[#64記録](../verification/issue64-github-flow-migration.md#2026-11-23-停止後の運用と全件分類) |
-| `github-pages` の許可ref | `main` と `issue/*` | 2026-11-23、GitHub API確認 | 過去確認。[#64記録](../verification/issue64-github-flow-migration.md#2026-11-23-停止後の運用と全件分類) |
+| `github-pages` の許可ref | `main` | 2026-12-05 JST、GitHub管理者UIのSelected branches and tagsを読み取り確認 | 現行実測。main 1件、タグ0件。過去の `main` と `issue/*` は旧設定値。[#64記録](../verification/issue64-github-flow-migration.md#2026-11-23-停止後の運用と全件分類) |
 | `worker-production` の許可ref | `main` | 2026-11-23、GitHub API確認 | 過去確認。同上 |
 | Rulesets / classic Branch protection | 設定なし | 2026-12-03 JST、所有者提供画面 | 現行実測。ただし画面確認の範囲のみ。 |
 | Environment の個別環境名・Required reviewers | 画面では表示されず | 2026-12-03 JST、所有者提供の2画面 | 未確認。許可refの表示（`main`、`issue/*`）が#64と整合したことから、個別設定・現行承認者までは断定しない。画像はリポジトリに掲載しない。 |
@@ -30,6 +30,7 @@
 - 現行の通常公開・独立公開・復旧は別経路です。PagesのArtifact、snapshot、公開deployment、WorkerのDeployment記録、実配信hashを混同しません。[現行環境運用](environments.md)、[#47 Pages復旧](issue-47-pages-recovery.md)、[#69の記録](../verification/issue69-pages-resume.md) を正本とします。
 - 主要な成果物の保持期間は workflow 上の `retention-days: 90` です。これは短期の中間成果物（例: 復旧用の `1` 日、E2Eの `30` 日）やリポジトリ／GitHub既定値とは区別します。現行値は各workflowの `upload-artifact` を再確認してください。
 - GitHub PagesのSource、deployment権限、Environment承認、現在のArtifact/deployment状態は、この文書の過去確認だけでは現行実測になりません。
+- `github-pages` のEnvironment設定は上表のmain-only確認日・方法に限って現行実測です。保護ルール、承認者、Secrets、他Environmentの設定は変更・再確認していません。設定画面は [github-pages Environment](https://github.com/ak-sekine/heibon-mahjong/settings/environments/24050118750/edit) です。
 
 ## Cloudflare の構成索引
 
