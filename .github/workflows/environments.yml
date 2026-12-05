@@ -84,6 +84,9 @@ jobs:
           exit 1
   classify-changes:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     outputs:
       run_full_suite: ${{ steps.classify.outputs.run_full_suite }}
       classification: ${{ steps.classify.outputs.classification }}
@@ -102,6 +105,8 @@ jobs:
           PUBLICATION_TARGET: ${{ inputs.publication_target }}
           PRODUCTION_PAGES_SHA: ${{ inputs.production_pages_sha }}
           WORKER_FIRST_PUBLICATION: ${{ inputs.worker_first_publication }}
+          GH_TOKEN: ${{ github.token }}
+          PRODUCTION_WORKER_URL: ${{ vars.PRODUCTION_WORKER_URL }}
         shell: bash
         run: |
           if [[ "$EVENT_NAME" == "workflow_dispatch" && "$PRODUCTION_VALIDATION" == "candidate"
@@ -115,6 +120,12 @@ jobs:
             && git rev-parse --verify "${BASE_REF}^{commit}" >/dev/null 2>&1 \
             && git rev-parse --verify "${HEAD_REF}^{commit}" >/dev/null 2>&1; then
             if git diff --no-renames --name-only -z "$BASE_REF" "$HEAD_REF" -- > "$RUNNER_TEMP/changed-paths"; then
+              if [[ "$GITHUB_REPOSITORY" == ak-sekine/heibon-mahjong && "$GITHUB_REF" == refs/heads/main ]]; then
+                if node .github/scripts/reuse-production-ci.mjs main-candidate-preflight "$RUNNER_TEMP/changed-paths" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null; then
+                  printf 'run_full_suite=false\nclassification=verified-candidate-on-main\ndeploy_required=true\nchanged_count=1\n' >> "$GITHUB_OUTPUT"
+                  exit 0
+                fi
+              fi
               node .github/scripts/classify-changes.mjs < "$RUNNER_TEMP/changed-paths"
             else
               node .github/scripts/classify-changes.mjs --unsafe
@@ -385,7 +396,7 @@ jobs:
           if-no-files-found: error
           retention-days: 90
       - name: Confirm intentional docs-only skips
-        if: ${{ needs.classify-changes.outputs.run_full_suite == 'false' && inputs.production_validation != 'candidate' }}
+        if: ${{ needs.classify-changes.outputs.run_full_suite == 'false' && needs.classify-changes.outputs.classification == 'docs-only' && inputs.production_validation != 'candidate' }}
         env:
           CLASSIFY_RESULT: ${{ needs.classify-changes.result }}
           DOCS_RESULT: ${{ needs.docs-check.result }}
@@ -402,6 +413,21 @@ jobs:
           test "$ISOLATION_RESULT" = skipped
           test "$LOCAL_ONLINE_RESULT" = skipped
           echo 'Docs-only change: document checks passed; all heavy environment checks were intentionally skipped.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Confirm verified candidate reuse skips only the heavy suite
+        if: ${{ needs.classify-changes.outputs.classification == 'verified-candidate-on-main' }}
+        env:
+          CLASSIFY_RESULT: ${{ needs.classify-changes.result }}
+          DOCS_RESULT: ${{ needs.docs-check.result }}
+          VERIFY_RESULT: ${{ needs.verify.result }}
+          BROWSER_UI_RESULT: ${{ needs.browser-ui.result }}
+          ISOLATION_RESULT: ${{ needs.isolation-browser.result }}
+          LOCAL_ONLINE_RESULT: ${{ needs.local-online.result }}
+        run: |
+          set -euo pipefail
+          test "$CLASSIFY_RESULT" = success && test "$DOCS_RESULT" = success
+          test "$VERIFY_RESULT" = skipped && test "$BROWSER_UI_RESULT" = skipped
+          test "$ISOLATION_RESULT" = skipped && test "$LOCAL_ONLINE_RESULT" = skipped
+          echo 'Verified candidate artifact and production audit passed; heavy suite skipped for the explicitly permitted UI-only main change.' >> "$GITHUB_STEP_SUMMARY"
       - name: Fail closed when classification is unavailable
         if: >-
           ${{ always() && (needs.classify-changes.result != 'success'

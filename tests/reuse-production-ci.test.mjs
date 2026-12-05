@@ -9,7 +9,7 @@ import { buildPwa } from '../scripts/build-pwa.mjs';
 import { finalize, seal } from '../scripts/environments/artifacts.mjs';
 import { checkProductionContinuation, checkPublication, preparePublication } from '../.github/scripts/publication-reservation.mjs';
 import { REQUIRED_ENVIRONMENT_JOBS } from '../.github/scripts/check-browser-ui-matrix.mjs';
-import { checkArchive, checkCandidate, findVerifiedArtifact, readPages, REPOSITORY } from '../.github/scripts/reuse-production-ci.mjs';
+import { checkArchive, checkCandidate, findVerifiedArtifact, findVerifiedCandidateArtifact, isPermittedMainCandidatePaths, readPages, REPOSITORY } from '../.github/scripts/reuse-production-ci.mjs';
 import { auditMainPublication } from '../.github/scripts/audit-main-publication.mjs';
 
 const sha = 'a'.repeat(40);
@@ -29,6 +29,7 @@ function apiFixture(change = () => {}) {
     repository: repo, head_repository: repo };
   const jobs = REQUIRED_ENVIRONMENT_JOBS.map((name, i) => ({
     name, id: 100 + i, head_sha: sha, run_id: 1, run_attempt: 1, status: 'completed', conclusion: 'success',
+    ...(name === 'audit' ? { steps: [{ name: 'Audit the same-run production Pages artifact without publishing', conclusion: 'success' }] } : {}),
   }));
   const artifact = { id: 30, digest: zipDigest, name: 'pages-dist-' + sha + '-1', expired: false,
     expires_at: '2027-02-20T00:00:00Z', size_in_bytes: 55 };
@@ -88,6 +89,24 @@ test('reuse requires one current main push attempt and the audit-bound immutable
   assert.throws(() => findVerifiedArtifact(sha, apiFixture(r => {
     r['actions/runs/1/artifacts'].artifacts[1].name = 'unbound-audit';
   }), now), /artifact does not match/);
+});
+
+test('candidate reuse requires one successful issue push with complete provenance', () => {
+  const api = apiFixture(replies => {
+    replies['actions/workflows/415213931/runs'].workflow_runs[0].head_branch = 'issue/75-development-ui-isolation';
+    replies['actions/runs/1'].head_branch = 'issue/75-development-ui-isolation';
+    replies['actions/runs/1/attempts/1'].head_branch = 'issue/75-development-ui-isolation';
+    replies['actions/runs/1/artifacts'].artifacts[1].name = 'pages-source-evidence-1-1';
+    replies['actions/artifacts/30'].workflow_run.head_branch = 'issue/75-development-ui-isolation';
+  });
+  assert.equal(findVerifiedCandidateArtifact(sha, api).branch, 'issue/75-development-ui-isolation');
+});
+
+test('main candidate preflight permits only the initial UI path and fails closed on ambiguity', () => {
+  assert.equal(isPermittedMainCandidatePaths(['src/style.css']), true);
+  for (const files of [[], ['src/main.ts'], ['src/style.css', 'README.md'], ['src/style.css', 'worker/index.ts']]) {
+    assert.equal(isPermittedMainCandidatePaths(files), false);
+  }
 });
 
 test('pagination verifies all pages and rejects omissions, changing totals and duplicate IDs', () => {
