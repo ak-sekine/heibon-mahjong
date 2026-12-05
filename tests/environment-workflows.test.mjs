@@ -281,7 +281,11 @@ test('production Pages candidate is main-only, manual-only, same-run and isolate
   assert.match(workflow, /production-pages-publish:/);
   assert.match(workflow, /production-candidate-proof:/);
   assert.match(workflow, /inputs\.production_validation == 'candidate'/);
+  assert.match(workflow, /needs\.classify-changes\.outputs\.classification == 'production-candidate'/);
+  assert.match(workflow, /inputs\.worker_first_publication != true/);
   assert.match(workflow, /actions\/runs\/\$CANDIDATE_RUN_ID\/attempts\/\$CANDIDATE_ATTEMPT/);
+  assert.match(workflow, /total_count == \(\.artifacts \| length\)/);
+  assert.match(workflow, /GH_TOKEN: \$\{\{ github\.token \}\}[\s\S]*gh run download/);
   assert.match(workflow, /actions\/upload-pages-artifact@v3/);
   assert.match(workflow, /actions\/deploy-pages@[^\s]+/);
   assert.match(workflow, /inputs\.publication_target == 'production-pages'/);

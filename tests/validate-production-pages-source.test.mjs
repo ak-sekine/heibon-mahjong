@@ -10,7 +10,7 @@ function fixture() {
   const run = { id: 123, workflow_id: 415213931, path: expected.workflowPath, event: 'push', head_branch: expected.branch, head_sha: sha, run_attempt: 1, status: 'completed', conclusion: 'success', repository: { full_name: expected.repository }, head_repository: { full_name: expected.repository } };
   const audit = { name: 'audit', run_id: 123, run_attempt: 1, head_sha: sha, status: 'completed', conclusion: 'success', steps: [{ name: 'Audit the same-run production Pages artifact without publishing', conclusion: 'success' }] };
   const jobs = REQUIRED_ENVIRONMENT_JOBS.map(name => name === 'audit' ? audit : ({ name, run_id: 123, run_attempt: 1, head_sha: sha, status: 'completed', conclusion: 'success' }));
-  const artifact = { id: 456, name: `pages-dist-${sha}-1`, digest, expired: false, expires_at: '2099-01-01T00:00:00Z', workflow_run: { id: 123, head_sha: sha, head_branch: expected.branch } };
+  const artifact = { id: 456, name: `pages-dist-${sha}-1`, digest, expired: false, expires_at: '2099-01-01T00:00:00Z', workflow_run: { id: 123, head_sha: sha, head_branch: expected.branch, repository_id: 1415016053, head_repository_id: 1415016053 } };
   const zipBytes = Buffer.from('verified zip bytes');
   expected.digest = 'sha256:' + createHash('sha256').update(zipBytes).digest('hex'); artifact.digest = expected.digest;
   const files = new Map([['index.html', '<main>production</main>'], ['manifest.webmanifest', '{"id": "/heibon-mahjong/", "start_url": "/heibon-mahjong/", "scope": "/heibon-mahjong/"}'], ['sw.js', 'heibon-mahjong-shell-']]);

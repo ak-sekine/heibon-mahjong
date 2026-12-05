@@ -530,7 +530,9 @@ jobs:
         && inputs.publication_target == 'production-pages' && inputs.production_validation == 'candidate'
         && github.repository == 'ak-sekine/heibon-mahjong' && github.ref == 'refs/heads/main'
         && inputs.production_pages_sha == github.sha && needs.classify-changes.result == 'success'
-        && needs.docs-check.result == 'success' }}
+        && needs.docs-check.result == 'success'
+        && needs.classify-changes.outputs.classification == 'production-candidate'
+        && inputs.worker_first_publication != true }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -557,6 +559,13 @@ jobs:
           test "$(jq -r '.total_count == (.jobs | length)' "$RUNNER_TEMP/candidate/jobs.json")" = true
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$CANDIDATE_ARTIFACT_ID" > "$RUNNER_TEMP/candidate/artifact.json"
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_RUN_ID/artifacts?per_page=100" > "$RUNNER_TEMP/candidate/artifacts.json"
+          test "$(jq -r '.total_count == (.artifacts | length)' "$RUNNER_TEMP/candidate/artifacts.json")" = true
+          jq -e --arg run "$CANDIDATE_RUN_ID" --arg sha "$MAIN_SHA" \
+            'all(.artifacts[]; .expired == false and (.workflow_run.id|tostring) == $run and .workflow_run.head_sha == $sha and .workflow_run.repository_id == 1415016053 and .workflow_run.head_repository_id == 1415016053)' \
+            "$RUNNER_TEMP/candidate/artifacts.json" >/dev/null
+          jq -e --arg run "$CANDIDATE_RUN_ID" --arg sha "$MAIN_SHA" \
+            '(.workflow_run.id|tostring) == $run and .workflow_run.head_sha == $sha and .workflow_run.repository_id == 1415016053 and .workflow_run.head_repository_id == 1415016053 and .expired == false' \
+            "$RUNNER_TEMP/candidate/artifact.json" >/dev/null
           evidence_count="$(jq --arg n "pages-source-evidence-$CANDIDATE_RUN_ID-$CANDIDATE_ATTEMPT" '[.artifacts[] | select(.name == $n)] | length' "$RUNNER_TEMP/candidate/artifacts.json")"
           test "$evidence_count" = 1
           evidence_id="$(jq -r --arg n "pages-source-evidence-$CANDIDATE_RUN_ID-$CANDIDATE_ATTEMPT" '.artifacts[] | select(.name == $n) | .id' "$RUNNER_TEMP/candidate/artifacts.json")"
@@ -601,6 +610,8 @@ jobs:
         && needs.audit.result == 'success' && needs.validate-worker-first-publication.result == 'skipped')
         || (inputs.production_validation == 'candidate'
         && needs.classify-changes.result == 'success' && needs.docs-check.result == 'success'
+        && needs.classify-changes.outputs.classification == 'production-candidate'
+        && inputs.worker_first_publication != true
         && needs.production-candidate-proof.result == 'success')) }}
     runs-on: ubuntu-latest
     concurrency:
@@ -651,6 +662,7 @@ jobs:
       - name: Download and verify proof-passed candidate artifact
         if: ${{ inputs.production_validation == 'candidate' }}
         env:
+          GH_TOKEN: ${{ github.token }}
           CANDIDATE_DIGEST: ${{ inputs.production_candidate_artifact_digest }}
           PRODUCTION_URL: ${{ vars.PRODUCTION_WORKER_URL }}
         run: |

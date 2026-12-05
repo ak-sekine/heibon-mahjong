@@ -46,6 +46,8 @@
 
 ## 本番公開時の同一run検証
 
+候補段階では、手動 `production-pages` の `production_validation=candidate` に限り、明示した候補run/attempt・Artifact ID・digestをGitHub APIで読み取り検証する。proofは候補runの `pages-source-evidence-<run>-<attempt>` と本番Pages成果物を同一run・同一SHA・同一リポジトリに固定し、検証済みのZIPだけを `candidate-pages-source-<run>-<attempt>` として公開jobへ渡す。proof失敗、期限切れ、別run・別リポジトリ・開発成果物・不一致は公開に到達しない。`full` は従来の同一run全ゲートを使い、Worker・開発Pagesの経路は変わらない。この候補配線は実dispatch・実公開をまだ行っていない。現行のmain push検証と手動公開の確認はfull経路で各1回の計2回であり、候補proofを使った回数削減は未確認である。
+
 本番Pagesは`production_validation=full`を要求し、対象main SHAの同一runで作成されたArtifact ID・digest・期限・展開後ツリーを照合する。別runの成果物再利用や再ビルドで置換しない。失効・欠損・証跡不足なら停止する。Worker専用経路はPages成果物を取得せず、必要な全CIとオンライン検証を維持する。itch.ioは検証済みZIPの独立手動配布として扱う。
 
 ## 保留・履歴参照

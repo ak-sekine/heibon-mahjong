@@ -42,6 +42,7 @@ export function validateProductionPagesSource({ expected, run, jobs, artifact, z
   if (!artifact || artifact.id !== expected.artifactId || artifact.name !== `pages-dist-${expected.sha}-${expected.attempt}` ||
       artifact.digest !== expected.digest || artifact.expired !== false || artifact.workflow_run?.id !== expected.runId ||
       artifact.workflow_run?.head_sha !== expected.sha || artifact.workflow_run?.head_branch !== expected.branch ||
+      artifact.workflow_run?.repository_id !== 1415016053 || artifact.workflow_run?.head_repository_id !== 1415016053 ||
       !Number.isFinite(Date.parse(artifact.expires_at)) || Date.parse(artifact.expires_at) <= now) fail('artifact metadata mismatch or expired');
   if (!Buffer.isBuffer(zipBytes) || `sha256:${createHash('sha256').update(zipBytes).digest('hex')}` !== expected.digest) fail('ZIP hash mismatch');
   if (!(files instanceof Map)) fail('artifact files are unavailable');
