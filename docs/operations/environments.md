@@ -52,7 +52,7 @@
 
 保留中は公開dispatchを行わない。再開は承認済みの最新ref/SHAで現行targetの新規runを起動する。結果不明時は履歴と実配信を照合し、自動再公開や自動切り戻しは行わない。旧refが技術的に全停止済みとは断定せず、過去runの状態を個別に確認する。
 
-旧 `deploy.yml` および旧一体型の本番監査・#47/#67復旧workflowは履歴・証拠の参照に限る。`pages-reconcile.yml` は旧Pages snapshotの記録確定を検証する歴史専用経路であり、通常の新方式の復旧手順には混ぜない。新方式はPages専用auditとWorker独立Deployment・オンライン検証を用いる。
+旧 `deploy.yml` および旧一体型の本番監査・#47/#67復旧workflowは、退役時点の固定コミット `7329dcc6d0705c5dede5882ea802b4c688fc219a` を含む履歴・証拠の参照に限る。`pages-reconcile.yml` は旧Pages snapshotの記録確定を検証する歴史専用経路であり、通常の新方式の復旧手順には混ぜない。新方式はPages専用auditとWorker独立Deployment・オンライン検証を用いる。
 
 ## PWA・保存状態とiPhone Safari実機確認
 

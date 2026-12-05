@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { REQUIRED_ENVIRONMENT_JOBS } from '../.github/scripts/check-browser-ui-matrix.mjs';
@@ -562,15 +562,8 @@ test('moving pages-verified during public reads is recorded as a failure', async
 });
 
 test('manual workflow has read-only GITHUB_TOKEN permissions and no publication or deploy step', () => {
-  const workflow = readFileSync(new URL('../.github/workflows/issue47-phase6a-live-audit.yml', import.meta.url), 'utf8');
-  assert.match(workflow, /^on:\n  workflow_dispatch:/m);
-  assert.match(workflow, /contents: read/);
-  assert.match(workflow, /actions: read/);
-  assert.match(workflow, /deployments: read/);
-  assert.doesNotMatch(workflow, /contents: write|actions: write|deployments: write|pages: write|id-token: write|CLOUDFLARE|wrangler deploy|actions\/deploy-pages/);
-  assert.doesNotMatch(workflow, /^  push:/m);
-  assert.match(workflow, /if: \$\{\{ always\(\) \}\}/);
-  assert.match(workflow, /actions\/upload-artifact@v4/);
+  assert.equal(existsSync(new URL('../.github/workflows/issue47-phase6a-live-audit.yml', import.meta.url)), false);
+  assert.equal(existsSync(new URL('../.github/workflows/pages-reconcile.yml', import.meta.url)), true);
 });
 
 test('Issue deployment origin survives source branch removal and rejects an incorrect retained tag', async () => {

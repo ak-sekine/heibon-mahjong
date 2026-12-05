@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { FIXED, verifyEvidence } from '../.github/scripts/issue67-recovery-preflight.mjs';
 import { REQUIRED_ENVIRONMENT_JOBS } from '../.github/scripts/check-browser-ui-matrix.mjs';
 
@@ -28,11 +28,6 @@ test('preflight requires exact reservation, source CI and distinct original depl
 });
 
 test('preflight does not deploy or push; recover is fail closed', () => {
-  const workflow=readFileSync(new URL('../.github/workflows/issue67-pages-recovery.yml',import.meta.url),'utf8');
-  const preflight=workflow.split('  recover-blocked:')[0];
-  assert.match(preflight,/group: pages-publication/);
-  assert.match(preflight,/github\.event\.inputs\.mode == 'preflight'/);
-  assert.doesNotMatch(preflight,/deploy-pages|deploy-worker|git push|environment:/);
-  assert.match(workflow,/recover-blocked:[\s\S]*permissions: \{\}[\s\S]*exit 1/);
-  assert.match(preflight,/matches\.length!==1/);
+  assert.equal(existsSync(new URL('../.github/workflows/issue67-pages-recovery.yml', import.meta.url)), false);
+  assert.equal(existsSync(new URL('../.github/workflows/pages-reconcile.yml', import.meta.url)), true);
 });
