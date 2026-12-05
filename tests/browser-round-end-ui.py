@@ -792,7 +792,7 @@ with sync_playwright() as p:
             page.locator('#show-match-result').click()
             dialog_title = 'Match results' if locale == 'en' else '対局結果'
             format_title = 'Hanchan (East–South)' if locale == 'en' else '半荘戦'
-            assert page.locator('#match-result-dialog').is_visible()
+            page.locator('#match-result-dialog').wait_for(state='visible')
             assert page.locator('#match-result-title').inner_text() == dialog_title
             assert page.locator('#match-result-body .match-result-format').inner_text() == format_title
             actual = page.locator('#match-result-body .match-result-standings li').evaluate_all(
@@ -842,7 +842,7 @@ with sync_playwright() as p:
           points:[...window.roundEndTest.controller.match.points],round:window.roundEndTest.controller.match.roundNumber,
           nextHidden:document.querySelector('#next-round').hidden})''')
         page.locator('#show-match-result').click()
-        assert page.locator('#match-result-dialog').is_visible()
+        page.locator('#match-result-dialog').wait_for(state='visible')
         assert page.locator('#match-result-title').inner_text() == '対局結果'
         assert page.locator('#match-result-body').locator('.match-result-format').inner_text() == '半荘戦'
         match_result_actions = page.evaluate('''() => {
@@ -929,7 +929,7 @@ with sync_playwright() as p:
             page.screenshot(path=str(OUT / f'{ENGINE}-{width}x{height}-match-result-reopen-failure.png'), full_page=True)
             raise AssertionError(f'match result did not reopen after Enter activation at {width}x{height}: {debug}') from error
         assert page.evaluate('window.matchResultReopenDebug') == {'targetClicks':1,'rootClicks':1,'enterKeys':1}, (width, page.evaluate('window.matchResultReopenDebug'))
-        assert page.locator('#match-result-dialog').is_visible()
+        page.locator('#match-result-dialog').wait_for(state='visible')
         assert page.locator('#match-result-body').evaluate('(body) => body.scrollTop === 0')
         reopen_diagnostic_path = OUT / f'{ENGINE}-{width}x{height}-result-reopen-diagnostic.json'
         with ResultReopenTrace(page, ENGINE == 'webkit' and (width, height) in ((1280, 800), (320, 480))) as trace:
