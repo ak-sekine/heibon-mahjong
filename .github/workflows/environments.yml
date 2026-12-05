@@ -598,15 +598,9 @@ jobs:
       deployments: write
     uses: ./.github/workflows/publish-environments.yml
     with:
-      reuse_production: ${{ needs.classify-changes.outputs.reuse == 'true' }}
       worker_first_publication: ${{ inputs.worker_first_publication || false }}
       expected_current_worker_version: ${{ inputs.expected_current_worker_version || '' }}
-      pages_resume: ${{ needs.classify-changes.outputs.resume == 'true' }}
-      resume_snapshot: ${{ inputs.resume_snapshot || '' }}
-      resume_parent: ${{ inputs.resume_parent || '' }}
       publication_target: ${{ inputs.publication_target || 'auto' }}
-      verified_artifact_id: ${{ github.ref_name == 'main' && needs.verify.outputs.pages_id || needs.verify.outputs.development_id }}
-      verified_artifact_digest: ${{ github.ref_name == 'main' && needs.verify.outputs.pages_digest || needs.verify.outputs.development_digest }}
     secrets:
       CLOUDFLARE_PRODUCTION_API_TOKEN: ${{ inputs.publication_target != 'pages' && inputs.publication_target != 'none' && github.ref == 'refs/heads/main' && secrets.CLOUDFLARE_PRODUCTION_API_TOKEN || '' }}
       CLOUDFLARE_DEVELOPMENT_API_TOKEN: ${{ inputs.publication_target != 'pages' && inputs.publication_target != 'none' && secrets.CLOUDFLARE_DEVELOPMENT_API_TOKEN || '' }}

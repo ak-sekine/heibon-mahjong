@@ -8,27 +8,9 @@ on:
       expected_current_worker_version:
         type: string
         default: ''
-      pages_resume:
-        type: boolean
-        default: false
-      resume_snapshot:
-        type: string
-        default: ''
-      resume_parent:
-        type: string
-        default: ''
-      verified_artifact_id:
-        type: string
-        default: ''
-      verified_artifact_digest:
-        type: string
-        default: ''
       publication_target:
         type: string
         default: auto
-      reuse_production:
-        type: boolean
-        default: false
     secrets:
       CLOUDFLARE_PRODUCTION_API_TOKEN:
         required: true
@@ -420,11 +402,10 @@ jobs:
     steps:
       - run: exit 1
   worker-only:
-    needs: [worker-credentials, verify-production-source, plan-auto]
+    needs: [worker-credentials]
     if: >-
-      ${{ !cancelled() && (!inputs.worker_first_publication || inputs.publication_target == 'worker') && (inputs.publication_target == 'worker' || inputs.publication_target == 'both' || (inputs.publication_target == 'auto' && needs.plan-auto.result == 'success' && needs.plan-auto.outputs.worker == 'true'))
+      ${{ !cancelled() && (!inputs.worker_first_publication || inputs.publication_target == 'worker') && inputs.publication_target == 'worker'
         && needs.worker-credentials.result == 'success'
-        && ((inputs.reuse_production && needs.verify-production-source.result == 'success') || (!inputs.reuse_production && needs.verify-production-source.result == 'skipped'))
         && github.event_name == 'workflow_dispatch' && vars.DUAL_PAGES_ENABLED == 'true'
         && (github.ref == 'refs/heads/main' || (github.repository == 'ak-sekine/heibon-mahjong' && startsWith(github.ref, 'refs/heads/issue/'))) }}
     runs-on: ubuntu-latest
@@ -484,8 +465,8 @@ jobs:
           WORKER_DEPLOYMENT_ID: ${{ steps.worker.outputs.deployment }}
           WORKER_VERSION: ${{ steps.worker.outputs.version }}
   check-worker-only-completion:
-    needs: [worker-only, plan-auto]
-    if: ${{ !cancelled() && (inputs.publication_target == 'worker' || inputs.publication_target == 'both' || (inputs.publication_target == 'auto' && needs.plan-auto.outputs.worker == 'true')) && needs.worker-only.result != 'success' }}
+    needs: [worker-only]
+    if: ${{ !cancelled() && inputs.publication_target == 'worker' && needs.worker-only.result != 'success' }}
     runs-on: ubuntu-latest
     permissions: {}
     steps:

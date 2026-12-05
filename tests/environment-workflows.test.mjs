@@ -399,31 +399,13 @@ test('Pages-only route skips Worker credentials and reservation and preserves fu
   assert.match(publisher, /group: pages-publication/);
 });
 
-test('auto and explicit targets select independent jobs and fail closed on unknown planning', () => {
+test('Worker target selects only the reduced Worker graph and old targets fail closed', () => {
   const wf = read('.github/workflows/publish-environments.yml');
-  const pages = jobCondition(wf, 'pages-only'), worker = jobCondition(wf, 'worker-only'), noOp = jobCondition(wf, 'no-publication');
-  for (const [target, page, work] of [['pages', true, false], ['worker', false, true], ['both', true, true], ['none', false, false]]) {
-    const result = target === 'pages' || target === 'none' ? 'skipped' : 'success';
-    const context = workflowContext({ branch: 'main', publicationTarget: target, results: { 'worker-credentials': result } });
-    assert.equal(evaluateJobCondition(pages, context, []), page, target);
-    assert.equal(evaluateJobCondition(worker, context, []), work, target);
-    assert.equal(evaluateJobCondition(noOp, context, []), target === 'none', target);
-  }
-  for (const [label, page, work] of [['pages', true, false], ['worker', false, true], ['both', true, true], ['none', false, false]]) {
-    const context = workflowContext({ branch: 'main', publicationTarget: 'auto', autoPages: String(page), autoWorker: String(work), autoClassification: label, results: { 'plan-auto': 'success' } });
-    assert.equal(evaluateJobCondition(pages, context, []), page, label);
-    assert.equal(evaluateJobCondition(worker, context, []), work, label);
-    assert.equal(evaluateJobCondition(noOp, context, []), label === 'none', label);
-    context.needs['plan-auto'].result = 'failure';
-    assert.equal(evaluateJobCondition(pages, context, []), false);
-    assert.equal(evaluateJobCondition(worker, context, []), false);
-    assert.equal(evaluateJobCondition(noOp, context, []), false);
-    assert.equal(evaluateJobCondition(jobCondition(wf, 'check-auto-completion'), context, []), true);
-  }
-  assert.match(jobSection(wf, 'plan-auto'), /deployment: false/);
-  assert.doesNotMatch(wf, /^  (reserve|worker-production|worker-development|online|publish|audit-production|check-publication-completion):/m);
+  const worker = jobCondition(wf, 'worker-only');
+  assert.equal(evaluateJobCondition(worker, workflowContext({ branch: 'main', publicationTarget: 'worker', results: { 'worker-credentials': 'success' } }), []), true);
+  for (const target of ['pages', 'both', 'auto', 'none']) assert.equal(evaluateJobCondition(worker, workflowContext({ branch: 'main', publicationTarget: target, results: { 'worker-credentials': 'success' } }), []), false, target);
+  assert.doesNotMatch(worker, /plan-auto|verify-production-source|pages-only|resume-preflight/);
   assert.match(jobSection(read('.github/workflows/deploy.yml'), 'release-freshness'), /retired[\s\S]*exit 1/);
-  assert.match(jobSection(wf, 'pages-only'), /Verify uploaded Pages artifact via the deploy-pages lookup\s+timeout-minutes: 3\s+uses:/);
   assert.match(read('.github/workflows/environments.yml'), /itch-html5-\$\{\{ github.sha \}\}/);
 });
 
@@ -439,21 +421,17 @@ test('confirmed Pages recovery records only and verifies the source run before m
   assert.doesNotMatch(job, /push\s+--force|push\s+-f/);
 });
 
-test('partial both outcomes remain separate and failures are not masked by skipped jobs', () => {
+test('Worker-only reusable graph excludes legacy Pages inputs and dependencies', () => {
   const wf = read('.github/workflows/publish-environments.yml');
-  const pagesCheck = jobCondition(wf, 'check-pages-only-completion');
   const workerCheck = jobCondition(wf, 'check-worker-only-completion');
-  for (const [pages, audit, worker, pagesFail, workerFail] of [
-    ['failure', 'skipped', 'success', true, false],
-    ['success', 'success', 'failure', false, true],
-    ['success', 'success', 'success', false, false],
-    ['skipped', 'skipped', 'success', true, false],
-  ]) {
-    const context = workflowContext({ branch: 'main', publicationTarget: 'both', results: { 'pages-only': pages, 'pages-only-audit': audit, 'worker-only': worker } });
-    assert.equal(evaluateJobCondition(pagesCheck, context, []), pagesFail);
-    assert.equal(evaluateJobCondition(workerCheck, context, []), workerFail);
-  }
-  assert.match(jobSection(wf, 'publication-summary'), /PAGES_RESULT[\s\S]*WORKER_RESULT/);
+  const worker = jobSection(wf, 'worker-only');
+  assert.match(worker, /needs: \[worker-credentials\]/);
+  assert.doesNotMatch(worker, /verify-production-source|plan-auto|pages-only|resume-preflight/);
+  assert.equal(evaluateJobCondition(workerCheck, workflowContext({ publicationTarget: 'worker', results: { 'worker-only': 'success' } }), []), false);
+  assert.equal(evaluateJobCondition(workerCheck, workflowContext({ publicationTarget: 'worker', results: { 'worker-only': 'failure' } }), []), true);
+  assert.doesNotMatch(wf, /^      (pages_resume|resume_snapshot|resume_parent|verified_artifact_id|verified_artifact_digest|reuse_production):/m);
+  const caller = read('.github/workflows/environments.yml');
+  assert.doesNotMatch(jobSection(caller, 'publish'), /reuse_production:|pages_resume:|resume_snapshot:|resume_parent:|verified_artifact/);
 });
 
 test('independent publication preserves CI, Issue identity, target isolation and Pages finalization gates', () => {
