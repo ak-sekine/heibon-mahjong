@@ -28,3 +28,8 @@ test('rejects stale, mixed, unverified, expired, tampered, and development artif
   ];
   for (const mutate of cases) { const f = fixture(); mutate(f); assert.throws(() => validateProductionPagesSource(f), /Invalid production Pages source/); }
 });
+test('accepts an omitted optional job attempt when the attempt endpoint and SHA agree', () => {
+  const f = fixture();
+  for (const job of f.jobs) delete job.run_attempt;
+  assert.equal(validateProductionPagesSource(f).artifactId, 456);
+});

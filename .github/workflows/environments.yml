@@ -100,7 +100,10 @@ jobs:
           PRODUCTION_VALIDATION: ${{ inputs.production_validation }}
         shell: bash
         run: |
-          if [[ "$EVENT_NAME" == "workflow_dispatch" && "$PRODUCTION_VALIDATION" == "candidate" ]]; then
+          if [[ "$EVENT_NAME" == "workflow_dispatch" && "$PRODUCTION_VALIDATION" == "candidate"
+            && "${{ inputs.publish }}" == true && "${{ inputs.publication_target }}" == production-pages
+            && "$GITHUB_REPOSITORY" == ak-sekine/heibon-mahjong && "$GITHUB_REF" == refs/heads/main
+            && "${{ inputs.production_pages_sha }}" == "$GITHUB_SHA" && "${{ inputs.worker_first_publication }}" != true ]]; then
             printf 'run_full_suite=false\nclassification=production-candidate\ndeploy_required=true\nchanged_count=0\n' >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -547,10 +550,19 @@ jobs:
           mkdir -p "$RUNNER_TEMP/candidate"
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_RUN_ID/attempts/$CANDIDATE_ATTEMPT" > "$RUNNER_TEMP/candidate/run.json"
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_RUN_ID/attempts/$CANDIDATE_ATTEMPT/jobs?per_page=100" > "$RUNNER_TEMP/candidate/jobs.json"
+          test "$(jq -r '.total_count == (.jobs | length)' "$RUNNER_TEMP/candidate/jobs.json")" = true
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$CANDIDATE_ARTIFACT_ID" > "$RUNNER_TEMP/candidate/artifact.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_RUN_ID/artifacts?per_page=100" > "$RUNNER_TEMP/candidate/artifacts.json"
+          evidence_count="$(jq --arg n "pages-source-evidence-$CANDIDATE_RUN_ID-$CANDIDATE_ATTEMPT" '[.artifacts[] | select(.name == $n)] | length' "$RUNNER_TEMP/candidate/artifacts.json")"
+          test "$evidence_count" = 1
+          evidence_id="$(jq -r --arg n "pages-source-evidence-$CANDIDATE_RUN_ID-$CANDIDATE_ATTEMPT" '.artifacts[] | select(.name == $n) | .id' "$RUNNER_TEMP/candidate/artifacts.json")"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$evidence_id/zip" > "$RUNNER_TEMP/candidate/evidence.zip"
+          python3 .github/scripts/extract-pages-zip.py "$RUNNER_TEMP/candidate/evidence.zip" "$RUNNER_TEMP/candidate/evidence"
+          test -s "$RUNNER_TEMP/candidate/evidence/pages-source-evidence.json"
+          jq -e --arg sha "$MAIN_SHA" --arg run "$CANDIDATE_RUN_ID" --arg attempt "$CANDIDATE_ATTEMPT" --arg artifact "$CANDIDATE_ARTIFACT_ID" --arg digest "$CANDIDATE_DIGEST" '(.sha == $sha and (.run_id|tostring) == $run and (.attempt|tostring) == $attempt and (.artifact_id|tostring) == $artifact and .digest == $digest)' "$RUNNER_TEMP/candidate/evidence/pages-source-evidence.json"
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$CANDIDATE_ARTIFACT_ID/zip" > "$RUNNER_TEMP/candidate/source.zip"
           test "$(sha256sum "$RUNNER_TEMP/candidate/source.zip" | cut -d' ' -f1)" = "${CANDIDATE_DIGEST#sha256:}"
-          unzip -q "$RUNNER_TEMP/candidate/source.zip" -d "$RUNNER_TEMP/candidate/tree"
+          python3 .github/scripts/extract-pages-zip.py "$RUNNER_TEMP/candidate/source.zip" "$RUNNER_TEMP/candidate/tree"
           node --input-type=module - "$RUNNER_TEMP/candidate" "$MAIN_SHA" "$CANDIDATE_RUN_ID" "$CANDIDATE_ATTEMPT" "$CANDIDATE_ARTIFACT_ID" "$CANDIDATE_DIGEST" "$PRODUCTION_URL" <<'NODE'
           import { readFileSync, readdirSync } from 'node:fs';
           import { join } from 'node:path';

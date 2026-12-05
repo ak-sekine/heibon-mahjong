@@ -32,7 +32,7 @@ export function validateProductionPagesSource({ expected, run, jobs, artifact, z
     const matches = jobs.filter(job => job?.name === name);
     if (matches.length !== 1) fail(`required job is missing or duplicated: ${name}`);
     const job = matches[0];
-    if (job.run_id !== expected.runId || job.run_attempt !== expected.attempt || job.head_sha !== expected.sha ||
+    if (job.run_id !== expected.runId || (job.run_attempt != null && job.run_attempt !== expected.attempt) || job.head_sha !== expected.sha ||
         job.status !== 'completed' || job.conclusion !== 'success') fail(`required job is not the same successful attempt: ${name}`);
   }
   const audit = jobs.find(job => job.name === 'audit');
