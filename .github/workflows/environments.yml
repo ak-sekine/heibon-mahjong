@@ -31,10 +31,26 @@ on:
       production_validation:
         description: Run full validation for production Pages.
         type: choice
-        options: [full]
+        options: [full, candidate]
         default: full
       production_pages_sha:
         description: Exact main SHA authorized for the isolated production Pages candidate.
+        type: string
+        required: false
+      production_candidate_run_id:
+        description: Explicit verified candidate run ID for read-only production Pages proof.
+        type: string
+        required: false
+      production_candidate_attempt:
+        description: Explicit candidate run attempt.
+        type: string
+        required: false
+      production_candidate_artifact_id:
+        description: Explicit production Pages artifact ID from the candidate run.
+        type: string
+        required: false
+      production_candidate_artifact_digest:
+        description: Explicit sha256 digest of the candidate production Pages artifact.
         type: string
         required: false
 permissions:
@@ -81,8 +97,13 @@ jobs:
           BASE_REF: ${{ github.event.before || github.event.pull_request.base.sha }}
           HEAD_REF: ${{ github.sha }}
           EVENT_NAME: ${{ github.event_name }}
+          PRODUCTION_VALIDATION: ${{ inputs.production_validation }}
         shell: bash
         run: |
+          if [[ "$EVENT_NAME" == "workflow_dispatch" && "$PRODUCTION_VALIDATION" == "candidate" ]]; then
+            printf 'run_full_suite=false\nclassification=production-candidate\ndeploy_required=true\nchanged_count=0\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if [[ "$EVENT_NAME" == "push" && -n "$BASE_REF" ]] \
             && git rev-parse --verify "${BASE_REF}^{commit}" >/dev/null 2>&1 \
             && git rev-parse --verify "${HEAD_REF}^{commit}" >/dev/null 2>&1; then
@@ -357,7 +378,7 @@ jobs:
           if-no-files-found: error
           retention-days: 90
       - name: Confirm intentional docs-only skips
-        if: ${{ needs.classify-changes.outputs.run_full_suite == 'false' }}
+        if: ${{ needs.classify-changes.outputs.run_full_suite == 'false' && inputs.production_validation != 'candidate' }}
         env:
           CLASSIFY_RESULT: ${{ needs.classify-changes.result }}
           DOCS_RESULT: ${{ needs.docs-check.result }}
@@ -495,6 +516,53 @@ jobs:
             curl --fail --silent --show-error --max-time 20 "https://heibon-mahjong-dev.pages.dev$url" -o "$RUNNER_TEMP/live/$rel"
             cmp "$path" "$RUNNER_TEMP/live/$rel"
           done < <(find "$RUNNER_TEMP/root-pwa" -type f -print0)
+  production-candidate-proof:
+    needs: [classify-changes, docs-check]
+    if: >-
+      ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.publish == true
+        && inputs.publication_target == 'production-pages' && inputs.production_validation == 'candidate'
+        && github.repository == 'ak-sekine/heibon-mahjong' && github.ref == 'refs/heads/main'
+        && inputs.production_pages_sha == github.sha && needs.classify-changes.result == 'success'
+        && needs.docs-check.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: Verify explicit candidate artifact without rebuilding or publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_RUN_ID: ${{ inputs.production_candidate_run_id }}
+          CANDIDATE_ATTEMPT: ${{ inputs.production_candidate_attempt }}
+          CANDIDATE_ARTIFACT_ID: ${{ inputs.production_candidate_artifact_id }}
+          CANDIDATE_DIGEST: ${{ inputs.production_candidate_artifact_digest }}
+          MAIN_SHA: ${{ github.sha }}
+          PRODUCTION_URL: ${{ vars.PRODUCTION_WORKER_URL }}
+        run: |
+          set -euo pipefail
+          [[ "$CANDIDATE_RUN_ID" =~ ^[1-9][0-9]*$ && "$CANDIDATE_ATTEMPT" =~ ^[1-9][0-9]*$ && "$CANDIDATE_ARTIFACT_ID" =~ ^[1-9][0-9]*$ && "$CANDIDATE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          test -n "$PRODUCTION_URL"
+          mkdir -p "$RUNNER_TEMP/candidate"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_RUN_ID/attempts/$CANDIDATE_ATTEMPT" > "$RUNNER_TEMP/candidate/run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_RUN_ID/attempts/$CANDIDATE_ATTEMPT/jobs?per_page=100" > "$RUNNER_TEMP/candidate/jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$CANDIDATE_ARTIFACT_ID" > "$RUNNER_TEMP/candidate/artifact.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$CANDIDATE_ARTIFACT_ID/zip" > "$RUNNER_TEMP/candidate/source.zip"
+          test "$(sha256sum "$RUNNER_TEMP/candidate/source.zip" | cut -d' ' -f1)" = "${CANDIDATE_DIGEST#sha256:}"
+          unzip -q "$RUNNER_TEMP/candidate/source.zip" -d "$RUNNER_TEMP/candidate/tree"
+          node --input-type=module - "$RUNNER_TEMP/candidate" "$MAIN_SHA" "$CANDIDATE_RUN_ID" "$CANDIDATE_ATTEMPT" "$CANDIDATE_ARTIFACT_ID" "$CANDIDATE_DIGEST" "$PRODUCTION_URL" <<'NODE'
+          import { readFileSync, readdirSync } from 'node:fs';
+          import { join } from 'node:path';
+          import { validateProductionPagesSource } from './.github/scripts/validate-production-pages-source.mjs';
+          const [dir, sha, runId, attempt, artifactId, digest, productionWorkerUrl] = process.argv.slice(2);
+          const run = JSON.parse(readFileSync(join(dir, 'run.json')));
+          const jobsPayload = JSON.parse(readFileSync(join(dir, 'jobs.json')));
+          const artifact = JSON.parse(readFileSync(join(dir, 'artifact.json')));
+          const tree = join(dir, 'tree'); const files = new Map();
+          const walk = current => { for (const name of readdirSync(current, { withFileTypes: true })) { const p = join(current, name.name); if (name.isDirectory()) walk(p); else files.set(p.slice(tree.length + 1), readFileSync(p, 'utf8')); } }; walk(tree);
+          validateProductionPagesSource({ expected: { repository: process.env.GITHUB_REPOSITORY, workflowId: 415213931, workflowPath: '.github/workflows/environments.yml', branch: run.head_branch, sha, mainSha: sha, runId: Number(runId), attempt: Number(attempt), artifactId: Number(artifactId), digest, productionWorkerUrl }, run, jobs: jobsPayload.jobs, artifact, zipBytes: readFileSync(join(dir, 'source.zip')), files });
+          NODE
   production-pages-publish:
     needs: [classify-changes, docs-check, verify, browser-ui, isolation-browser, local-online, audit, validate-worker-first-publication]
     if: >-

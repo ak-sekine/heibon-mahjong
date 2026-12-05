@@ -279,6 +279,9 @@ test('production Pages candidate is main-only, manual-only, same-run and isolate
     assert.equal(evaluateJobCondition(condition, context(opts), []), false);
   }
   assert.match(workflow, /production-pages-publish:/);
+  assert.match(workflow, /production-candidate-proof:/);
+  assert.match(workflow, /inputs\.production_validation == 'candidate'/);
+  assert.match(workflow, /actions\/runs\/\$CANDIDATE_RUN_ID\/attempts\/\$CANDIDATE_ATTEMPT/);
   assert.match(workflow, /actions\/upload-pages-artifact@v3/);
   assert.match(workflow, /actions\/deploy-pages@[^\s]+/);
   assert.match(workflow, /inputs\.publication_target == 'production-pages'/);

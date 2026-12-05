@@ -22,7 +22,8 @@ export function validateProductionPagesSource({ expected, run, jobs, artifact, z
       !/^issue\/[a-z0-9][a-z0-9-]*$/.test(expected.branch)) fail('invalid expected identity');
   if (expected.sha !== expected.mainSha) fail('candidate SHA is not the current main SHA');
   const repo = run?.repository;
-  if (!run || run.id !== expected.runId || run.workflow_id !== expected.workflowId || run.path !== expected.workflowPath ||
+  if (!run || run.id !== expected.runId || run.workflow_id !== expected.workflowId ||
+      !(run.path === expected.workflowPath || run.path === `${expected.workflowPath}@refs/heads/${expected.branch}` || run.path === `${expected.workflowPath}@${expected.branch}`) ||
       run.event !== 'push' || run.head_branch !== expected.branch || run.head_sha !== expected.sha ||
       run.run_attempt !== expected.attempt || run.status !== 'completed' || run.conclusion !== 'success' ||
       repo?.full_name !== expected.repository || run.head_repository?.full_name !== expected.repository) fail('run identity or result mismatch');
