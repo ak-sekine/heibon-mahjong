@@ -2,13 +2,13 @@
 
 設定の再確認用の索引は[GitHub・Cloudflare設定索引](infrastructure-settings.md)です。設定値の現行実測・過去確認・ソース上の期待・未確認を区別し、公開直前に必要な差分だけ再確認します。
 
-本手順はIssue #69の独立公開方式を説明する。移行中は実際に有効なworkflow refと独立基準の初期化状況を確認し、候補コードの存在だけで本番切替済みと扱わない。従来の一体公開と移行の履歴は[Issue #47の切替手順](issue-47-cutover.md)および[検証記録](../verification/issue-47-environments.md)に残す。
+本手順は現行の独立公開方式を説明する。候補コードの存在だけで公開済みと扱わず、対象SHA・同一run成果物・必須CI・Environment承認を確認する。従来の一体公開と移行の履歴は[Issue #47の切替手順](issue-47-cutover.md)および[検証記録](../verification/issue-47-environments.md)に残す。
 
 | 対象 | 本番 | 開発 |
 | --- | --- | --- |
-| Pages | https://ak-sekine.github.io/heibon-mahjong/ | https://ak-sekine.github.io/heibon-mahjong/dev/ |
+| Pages | https://ak-sekine.github.io/heibon-mahjong/ | https://heibon-mahjong-dev.pages.dev/ |
 | Worker | heibon-mahjong-online | heibon-mahjong-online-dev |
-| Environment | worker-production、github-pages | worker-development、github-pages |
+| Environment | worker-production、github-pages | worker-development、pages-development |
 
 開発URLは公開URLでありアクセス制御ではない。本番と開発はWorker・DO・保存キー・PWAを分離するが、同一Originであることをセキュリティ境界とみなさない。DO namespace、データ、Secretsを維持し、削除や変更は個別承認を要する。
 
@@ -36,17 +36,17 @@
 
 独立記録が存在しない環境の初回のみ、`publication_target=worker`、`worker_first_publication=true`、`expected_current_worker_version=<直前に確認し承認されたUUID>` を明示する。現在versionとtraffic、記録不存在、account・対象・SHA・CI・Environmentを公開前に再照合する。既存記録やAPIエラーは拒否する。過去SHAを推測しない。開始記録後は失敗しても削除して初回を繰り返さず、GitHub Deployment、run/attempt、WranglerとCloudflareの証跡、オンライン結果を確認する。安全な旧Workerに限って切り戻しを個別判断し、不明なら前進修正を検討する。
 
-## Pagesのsnapshot・公開・復旧
+## Pagesの公開・復旧と履歴参照
 
-`pages-verified` のcurrentと確定済みGit commitを正常snapshotの正本とし、本番・開発の共有サイトを合成する。公開対象側のみ候補成果物に置換し、保持側は最後の正常snapshotを使う。stage後のpendingはPages専用であり、候補をcurrentと誤認しない。Git履歴を保持しforce push・履歴削除を禁止する。公開成功、全配信ファイル検証とauditの後に確定する。Workerの成功記録はPagesの失敗で取り消さない。
+本番Pagesは`github-pages` Environmentでmain限定、対象SHA・`production_validation=full`・同一runの検証済みArtifactを固定して公開する。開発Pagesは`pages-development` Environmentでissue/*限定、対象SHAと同一run Artifactを固定する。公開成功、全配信ファイル検証とauditの後に結果を確定する。Workerの成功記録はPagesの失敗で取り消さない。
 
 公開前失敗が肯定的証跡で確定した場合の旧Pages専用再開手順は、[Pages専用再開手順](../verification/issue69-pages-resume.md)に従い元run、CI、Artifact、stage、親、現配信を照合するための履歴・復旧記録として保持する。現行通常callerから `pages_resume=true` と `publication_target=pages` を指定して旧共有Pagesを再公開することはできない。旧stageは履歴を残して解除し、要求後の不明状態は再公開せず停止する。公開成功後の確定失敗は `pages-reconcile.yml` で元のdeployment ID、stage、親と実配信を確認し、公開せず記録だけ確定する。競合や古いstage、証跡不足では停止する。旧pendingは新形式と混同せず、旧履歴・旧専用復旧手順を参照して個別に判断する。
 
 Artifactの完全性、保持側snapshot、合成成果物、配信された全ファイルは別々に確認する。特に全ファイルhash照合は配信時の欠損・変質や保持側の混入を検出するため維持し、release.jsonやArtifact検証のみで代替したと扱わない。公開後はPagesの独立auditとWorkerのオンライン検証・記録を対象別に確認する。失敗したauditだけを理由に再公開しない。
 
-## 本番公開時の検証結果再利用（Issue #62）
+## 本番公開時の同一run検証
 
-本番Pagesの `production_validation=reuse` は同一main SHAの成功したpush CI attempt 1、全必須jobとaudit、検証済みArtifact ID・ZIP digest・期限を照合する。取得ZIPと展開後のsnapshotを別々に検証し再ビルドしない。失効・欠損・証跡不足なら停止し、承認範囲内で必要な full 検証を選ぶ。Worker専用経路はPages成果物の取得を前提とせず、必要な全CIを維持する。itch.ioは検証済みZIPの独立手動配布とし、SHA・ZIP digest・配布日・動作確認を記録する。PagesやWorkerとの同時更新・SHA一致は求めない。
+本番Pagesは`production_validation=full`を要求し、対象main SHAの同一runで作成されたArtifact ID・digest・期限・展開後ツリーを照合する。別runの成果物再利用や再ビルドで置換しない。失効・欠損・証跡不足なら停止する。Worker専用経路はPages成果物を取得せず、必要な全CIとオンライン検証を維持する。itch.ioは検証済みZIPの独立手動配布として扱う。
 
 ## 移行・旧経路
 

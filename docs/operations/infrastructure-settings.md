@@ -8,7 +8,7 @@
 
 各項目は「現行実測」「過去確認」「ソース上の期待」「未確認」を分けて記録します。確認日・確認方法・確度・根拠を併記します。記録があり、変更の根拠がなければその記録を利用します。変更予定、対象SHA、実公開の可否に直結する差分だけは、切替または公開の直前に再確認します。
 
-本番の公開は `main` pushだけでは起動しません。現行手順は対象環境・対象SHA・起動経路を明示した手動実行です。production Pagesは `production-pages` と `production_validation=full`、Workerは対象環境の単独指定を使います。旧 `auto|pages|both` と旧Pages resumeは通常callerで拒否されます。既存の公開・復旧手順や保留指示を、このページだけで実行済み・公開許可済みと扱いません。
+本番の公開は `main` pushだけでは起動しません。現行手順は対象環境・対象SHA・起動経路を明示した手動実行です。本番Pagesは `github-pages` / main / `production-pages` / `production_validation=full`、開発Pagesは `pages-development` / issue/* / `development-pages`、Workerは `worker-production` または `worker-development` の単独指定を使います。旧 `auto|pages|both`・旧Pages resume・production reuseは通常手順に含めません。既存の復旧手順や保留指示を、このページだけで実行済み・公開許可済みと扱いません。
 
 ## GitHub の確認項目
 
