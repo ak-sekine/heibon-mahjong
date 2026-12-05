@@ -545,12 +545,24 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          git fetch --no-tags origin "refs/heads/main:refs/remotes/origin/main"
+          fetched_main="$(git rev-parse refs/remotes/origin/main)"
           latest_main="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
           [[ "$latest_main" =~ ^[0-9a-f]{40}$ ]]
+          test "$fetched_main" = "$latest_main"
           if [[ "$latest_main" != "$GITHUB_SHA" ]]; then
             git merge-base --is-ancestor "$GITHUB_SHA" "$latest_main"
-            git diff --raw -z --no-renames "$GITHUB_SHA" "$latest_main" > "$RUNNER_TEMP/main-tip-diff.raw"
-            node .github/scripts/validate-main-tip-docs-only.mjs "$GITHUB_SHA" "$latest_main" true "$RUNNER_TEMP/main-tip-diff.raw"
+            commits="$(git rev-list --reverse "$GITHUB_SHA..$latest_main")"
+            count="$(wc -l <<<"$commits")"
+            test "$count" -gt 0 -a "$count" -le 128
+            test -z "$(git rev-list --merges "$GITHUB_SHA..$latest_main")"
+            while IFS= read -r commit; do
+              test -n "$commit"
+              parents="$(git rev-list --parents -n 1 "$commit")"
+              test "$(wc -w <<<"$parents")" -eq 2
+              git diff-tree --raw -z --no-commit-id -r --no-renames "$commit^" "$commit" > "$RUNNER_TEMP/main-tip-diff.raw"
+              node .github/scripts/validate-main-tip-docs-only.mjs "$commit" "$commit" true "$RUNNER_TEMP/main-tip-diff.raw"
+            done <<<"$commits"
           fi
       - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
         id: deploy
