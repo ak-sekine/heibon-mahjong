@@ -249,6 +249,22 @@ with tempfile.TemporaryDirectory(prefix='heibon-pwa-browser-') as tmp:
         page.wait_for_function("expected => document.querySelector('#license-text')?.textContent === expected && document.querySelector('#license-status')?.textContent === ''", arg=notice_text)
         page.locator('#license-close').click()
         assert page.locator('#main-menu-toggle').get_attribute('aria-expanded') == 'false'
+        page.set_viewport_size({'width': 320, 'height': 480})
+        ensure_menu_open()
+        page.locator('#menu-licenses').scroll_into_view_if_needed()
+        page.locator('#menu-licenses').click()
+        page.locator('#license-dialog').wait_for(state='visible')
+        compact_license = page.evaluate("""() => {
+          const dialog = document.querySelector('#license-dialog').getBoundingClientRect();
+          const title = document.querySelector('#license-title').getBoundingClientRect();
+          const close = document.querySelector('#license-close').getBoundingClientRect();
+          return {dialog, title, close};
+        }""")
+        assert compact_license['close']['width'] >= 72 and compact_license['close']['height'] >= 44, compact_license
+        assert compact_license['title']['right'] <= compact_license['close']['left'], compact_license
+        assert compact_license['close']['right'] <= compact_license['dialog']['right'], compact_license
+        page.locator('#license-close').click()
+        page.set_viewport_size({'width': 390, 'height': 750})
         ensure_menu_open()
         page.locator('#menu-language-en').click()
         ensure_menu_open()

@@ -246,6 +246,7 @@ header > div { min-width:0; }
 #license-dialog { box-sizing:border-box; width:min(calc(100vw - 24px),720px); max-width:calc(100vw - 24px); max-height:calc(100dvh - 24px); margin:auto; padding:12px; border:2px solid #ffda7d; border-radius:12px; background:#185640; color:#fffdf7; overflow:hidden; }
 #license-dialog[open] { display:flex; flex-direction:column; gap:8px; }
 #license-dialog::backdrop { background:rgb(0 0 0 / 65%); }
+#license-close { flex:none; min-width:72px; min-height:44px; padding-inline:12px; }
 .license-status { flex:none; min-height:1.3em; margin:0; }
 .license-text { box-sizing:border-box; flex:1 1 auto; min-height:0; max-height:calc(100dvh - 150px); margin:0; padding:10px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; border:1px solid #63947a; border-radius:8px; background:#154e3c; color:#fffdf7; font:.75rem/1.45 ui-monospace,monospace; -webkit-overflow-scrolling:touch; }
 #diagnostic-dialog[open] { display:flex; flex-direction:column; gap:8px; }
