@@ -540,9 +540,13 @@ header > div { min-width:0; }
 }
 .table .seat-top .open-melds { flex-direction:row-reverse; }
 .table .seat .open-meld { transform:none; margin:0; padding:0; }
-/* Restore the opposite seat's half-turn for concealed-kan faces after the
-   table-level reset. Other melds retain their existing special layout. */
-.table .seat-top .open-meld[data-meld-type='ankan'] { transform:rotate(180deg); }
+/* Keep the opposite-seat group, backs, order, and spacing unchanged. Only the
+   two visible concealed-kan faces need the half-turn after the table-level
+   group reset. */
+.table .seat-top .open-meld[data-meld-type='ankan'] > span:not(.concealed-kan-back) > .tile-svg {
+  transform:rotate(180deg);
+  transform-origin:center;
+}
 .table .seat .open-meld > span { width:var(--meld-tile-width); height:var(--meld-tile-height); }
 .table .seat .open-meld .tile-svg { width:var(--meld-tile-width); height:var(--meld-tile-height); }
 .table .seat .open-meld .called-tile,.table .seat .open-meld .added-kan-tile { width:var(--meld-tile-height); height:var(--meld-tile-width); }

@@ -185,7 +185,8 @@ with sync_playwright() as p:
                   const topAnkan = player===2 && types.includes('ankan')
                     ? q('.seat[data-player-id="2"] .open-meld[data-meld-type="ankan"]') : null;
                   const topAnkanTransform = topAnkan ? getComputedStyle(topAnkan).transform : null;
-                  const topAnkanFacesFacingRiver = !topAnkan || topAnkanTransform === 'matrix(-1, 0, 0, -1, 0, 0)';
+                  const topAnkanFaceTransforms = topAnkan ? [...topAnkan.querySelectorAll(':scope > span:not(.concealed-kan-back) > .tile-svg')].map(e=>getComputedStyle(e).transform) : [];
+                  const topAnkanFacesFacingRiver = !topAnkan || topAnkanTransform === 'none' && topAnkanFaceTransforms.length === 2 && topAnkanFaceTransforms.every(value=>value === 'matrix(-1, 0, 0, -1, 0, 0)');
                   const inside=[];
                   const collisions={tilePairs:[],sameRiver:[],anyRiver:[],center:[],neighbors:[],selfVsSide:[]};
                   const record=(list,a,b,extra={})=>{const x=overlap(rawRect(a),rawRect(b));if(x.x>0&&x.y>0)list.push({a:describe(a),b:describe(b),overlapX:+x.x.toFixed(4),overlapY:+x.y.toFixed(4),...extra});};
@@ -240,7 +241,7 @@ with sync_playwright() as p:
                     table,square:Math.abs(table.width-table.height)<.5,noHorizontalScroll:document.documentElement.scrollWidth<=innerWidth,
                     expectedTile:{width:+expected[0].toFixed(2),height:+expected[1].toFixed(2)},
                     maxTileSizeDelta:+Math.max(...dimensions).toFixed(2),allTileSizesMatchRiver:dimensions.every(d=>d<=.15),
-                    maxTileOrientationDelta:+Math.max(...orientationDeltas).toFixed(2),allTileOrientationsMatchRiver:orientationDeltas.every(d=>d<=.15),topAnkanTransform,topAnkanFacesFacingRiver,
+                    maxTileOrientationDelta:+Math.max(...orientationDeltas).toFixed(2),allTileOrientationsMatchRiver:orientationDeltas.every(d=>d<=.15),topAnkanTransform,topAnkanFaceTransforms,topAnkanFacesFacingRiver,
                     handSizeOK:handCount===14-3*types.length,handMeldDirection:directionOK,handMeldGapOK:gapOK,handMeldGap:hasMeld?+gap.toFixed(2):null,
                     riverTileBCR:riverSize,handBackBCR:handBack?rect(handBack):null,
                     meldTileBCR:meldTile?rect(meldTile):null,calledTileBCR:calledTile?rect(calledTile):null,
