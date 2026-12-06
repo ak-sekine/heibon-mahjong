@@ -3,7 +3,7 @@ import { t } from '../i18n/index.ts';
 import { fuEntryLabel } from '../rendering/fu-label.ts';
 import type { FuEntry } from '../analysis/fu.ts';
 import type { YakuId } from '../analysis/yaku.ts';
-import { HONORS, SUITS, ordinaryTile, type Tile } from '../model/tile.ts';
+import { ordinaryTile } from '../model/tile.ts';
 import type { PublicMeld, PlayerGameView, PublicWinSummary } from './game-view.ts';
 import { createResultDoraRow } from '../rendering/dora.ts';
 import { createTileElement, tileLabel } from '../rendering/tile-svg.ts';
@@ -11,6 +11,7 @@ import { yakuDisplayName } from '../rendering/yaku-names.ts';
 import { scoreTierDisplayName, yakumanMultiplierName, winTotalLabel } from '../rendering/yakuman-display-name.ts';
 import { renderRoundWinSummary } from '../rendering/round-win-summary.ts';
 import { onlinePlayerName } from './player-name.ts';
+import { sortPublicHandForDisplay } from './public-hand-order.ts';
 
 const windKeys = { east: 'wind.east', south: 'wind.south', west: 'wind.west', north: 'wind.north' } as const;
 const abortiveKeys = {
@@ -25,12 +26,6 @@ function text(tag: string, content: string, className?: string): HTMLElement {
   node.textContent = content;
   if (className) node.className = className;
   return node;
-}
-
-function tileOrder(tile: Tile): number {
-  return tile.category === 'suited'
-    ? SUITS.indexOf(tile.suit) * 9 + tile.rank - 1
-    : 27 + HONORS.indexOf(tile.honor);
 }
 
 function playerName(view: PlayerGameView, playerId: number): string {
@@ -108,8 +103,7 @@ function renderWin(container: HTMLElement, view: PlayerGameView, winner: PublicW
     section.append(text('p', t('result.detail.discarder', { name: playerName(view, winner.discarderId), wind: t(windKeys[discarder.wind]) })));
   }
 
-  const handTiles = [...(seat.revealedHand ?? [])].sort((a, b) =>
-    tileOrder(a.tile) - tileOrder(b.tile) || Number(a.tile.isRed) - Number(b.tile.isRed) || a.id.localeCompare(b.id));
+  const handTiles = sortPublicHandForDisplay(seat.revealedHand ?? []);
   section.append(text('p', t('result.win.handLabel')));
   const hand = document.createElement('ol');
   hand.className = 'winning-hand';
@@ -237,8 +231,7 @@ export function renderOnlineResultContent(container: HTMLElement, view: PlayerGa
     const hand = document.createElement('ol');
     hand.className = 'winning-hand';
     hand.setAttribute('aria-label', t('accessibility.hand.abortive', { player: playerName(view, declarer.seat) }));
-    for (const tile of [...(declarer.revealedHand ?? [])].sort((a, b) =>
-      tileOrder(a.tile) - tileOrder(b.tile) || a.id.localeCompare(b.id))) {
+    for (const tile of sortPublicHandForDisplay(declarer.revealedHand ?? [])) {
       const item = document.createElement('li');
       item.append(createTileElement(tile.tile));
       hand.append(item);
@@ -252,7 +245,7 @@ export function renderOnlineResultContent(container: HTMLElement, view: PlayerGa
         const hand = document.createElement('ol');
         hand.className = 'winning-hand';
         hand.setAttribute('aria-label', t('accessibility.hand.drawPublic', { player: playerName(view, seat.seat) }));
-        for (const tile of [...seat.revealedHand].sort((a, b) => tileOrder(a.tile) - tileOrder(b.tile) || a.id.localeCompare(b.id))) {
+        for (const tile of sortPublicHandForDisplay(seat.revealedHand)) {
           const item = document.createElement('li');
           item.append(createTileElement(tile.tile));
           hand.append(item);

@@ -19,6 +19,7 @@ import { riichiRiverReference } from '../rendering/riichi-river-reference.ts';
 import { diagnosticLog, recordGameRenderFailure } from './diagnostics.ts';
 import { isValidGameRules, normalizeGameRules } from '../model/rules.ts';
 import { formatNumber, t, type NoArgMessageKey } from '../i18n/index.ts';
+import { sortPublicHandForDisplay } from './public-hand-order.ts';
 
 type ActionSender = (action: GameActionPayload, expectedGameRevision: number, requestId: string) => boolean;
 type DecisionAction = { type: 'declare-ron' } | { type: 'pass-ron' } | { type: 'declare-call'; optionId: string } | { type: 'pass-call' };
@@ -519,7 +520,7 @@ export class OnlineGameController {
         }
         continue;
       }
-      const tiles = visible ?? Array.from({ length: seat.concealedCount }, () => null);
+      const tiles = visible ? sortPublicHandForDisplay(visible) : Array.from({ length: seat.concealedCount }, () => null);
       handNode.setAttribute('aria-label', t('accessibility.hand.named', { player: onlinePlayerName(view, seat.seat), hand: visible ? t('accessibility.hand.visible') : t('accessibility.hand.hidden'), count: tiles.length }));
       for (const tile of tiles) {
         if (!tile) {

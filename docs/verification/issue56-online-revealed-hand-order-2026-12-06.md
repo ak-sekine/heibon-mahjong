@@ -1,0 +1,49 @@
+# Issue #56: online revealed-hand order
+
+## Scope and evidence
+
+Baseline: `38c22f7796d12cac08e9d627c0ed4de9d57d48de` (current `main` at investigation time).
+Issue #56 reports that a hand revealed after ron can appear in a different order on the
+table and in the result detail. The original PC image does not identify the browser,
+online/offline mode, or build SHA, so this record does not claim to reproduce that exact
+session.
+
+The source-level rendering path was deterministic: `createPlayerGameView` preserved the
+received/physical order in `revealedHand`, `game-controller.ts` rendered that array
+directly for the public table, while `result-content.ts` sorted a display copy. Thus the
+same public hand could have different visible orders without changing game state.
+
+## Candidate change
+
+`sortPublicHandForDisplay` is now the shared display-only comparator for the public table
+and result detail. It orders suited tiles man, pin, sou; then honors; and uses red-tile
+and stable tile-id tie-breakers. The helper copies before sorting, so the public view,
+received state, scoring, melds, communication, and ordinary tile selection are not
+mutated. Existing #53 offline table behavior remains covered by its existing tests.
+
+The regression fixture includes mixed suits, adjacent duplicate tiles, a red five, and an
+honor. It checks the expected order, no missing/duplicate IDs, and that the input remains
+unchanged. Existing online tests continue to cover ron/tsumo, multiple ron, CPU public
+hands, reconnect/recovery, and round transitions.
+
+## Verification
+
+- `node --test tests/online-game.test.ts`: 28 passed.
+- `npm test`: 1691 passed, 0 failed.
+- `npm run build`: passed; the PWA build completed.
+- `git diff --check`: passed.
+- Candidate browser CI: pending push (Chromium/WebKit jobs must still run).
+
+No hidden mode, test room, or production backdoor was added. A normal user-level
+confirmation can use the existing production entry point: join or create an ordinary
+online room, complete a ron, compare the bottom public hand immediately after the win
+with the result detail, then proceed to the next round and reconnect. This was not run
+against the live production site in this candidate turn, and the original user's PC
+browser/session remains unverified.
+
+## Remaining checks
+
+The candidate CI must verify the existing Chromium/WebKit gates. A real PC recheck is
+still needed to connect this deterministic source reproduction to the original report;
+no claim is made here about iPhone or a particular live build. Main integration,
+development/production publication, and Issue updates remain intentionally out of scope.

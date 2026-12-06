@@ -40,6 +40,8 @@ import { renderOnlineWinSummary } from '../src/online/result-content.ts';
 import { scoreTierDisplayName } from '../src/rendering/yakuman-display-name.ts';
 import { createOnlineActionPanelState } from '../src/online/action-panel-state.ts';
 import { DEFAULT_GAME_RULES } from '../src/model/rules.ts';
+import { ordinaryTile, redFive } from '../src/model/tile.ts';
+import { sortPublicHandForDisplay } from '../src/online/public-hand-order.ts';
 
 const allTiles = (game: GameState) => [
   ...game.liveWall,
@@ -51,6 +53,23 @@ const allTiles = (game: GameState) => [
     ...(player.melds ?? []).flatMap(meld => meld.tiles),
   ]),
 ];
+
+test('Issue 56: online revealed hands use one display order without mutating the public view', () => {
+  const mixed = [
+    { id: 'pin-4', tile: ordinaryTile({ category: 'suited', suit: 'pin', rank: 4 }) },
+    { id: 'man-5-red', tile: redFive('man') },
+    { id: 'man-5', tile: ordinaryTile({ category: 'suited', suit: 'man', rank: 5 }) },
+    { id: 'honor-east', tile: ordinaryTile({ category: 'honor', honor: 'east' }) },
+    { id: 'man-2', tile: ordinaryTile({ category: 'suited', suit: 'man', rank: 2 }) },
+    { id: 'pin-4-copy', tile: ordinaryTile({ category: 'suited', suit: 'pin', rank: 4 }) },
+  ] as const;
+  const original = mixed.map(tile => tile.id);
+  const sorted = sortPublicHandForDisplay(mixed);
+  assert.deepEqual(sorted.map(tile => tile.id), ['man-2', 'man-5', 'man-5-red', 'pin-4', 'pin-4-copy', 'honor-east']);
+  assert.deepEqual(mixed.map(tile => tile.id), original);
+  assert.equal(new Set(sorted.map(tile => tile.id)).size, mixed.length);
+});
+
 const orderedRandom = () => 0.999999;
 function permutationRandom([pickFour, pickThree, pickTwo]: readonly [number, number, number]): () => number {
   const picks = [pickFour, pickThree, pickTwo];
