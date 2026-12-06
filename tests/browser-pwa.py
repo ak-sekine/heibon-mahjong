@@ -258,9 +258,12 @@ with tempfile.TemporaryDirectory(prefix='heibon-pwa-browser-') as tmp:
           const dialog = document.querySelector('#license-dialog').getBoundingClientRect();
           const title = document.querySelector('#license-title').getBoundingClientRect();
           const close = document.querySelector('#license-close').getBoundingClientRect();
-          return {dialog, title, close};
+          return {dialog, title, close,
+            closeFontSize: getComputedStyle(document.querySelector('#license-close')).fontSize,
+            referenceFontSize: getComputedStyle(document.querySelector('#diagnostic-close')).fontSize};
         }""")
         assert compact_license['close']['width'] >= 72 and compact_license['close']['height'] >= 44, compact_license
+        assert compact_license['closeFontSize'] == compact_license['referenceFontSize'], compact_license
         assert compact_license['title']['right'] <= compact_license['close']['left'], compact_license
         assert compact_license['close']['right'] <= compact_license['dialog']['right'], compact_license
         page.locator('#license-close').click()
@@ -270,6 +273,8 @@ with tempfile.TemporaryDirectory(prefix='heibon-pwa-browser-') as tmp:
         ensure_menu_open()
         page.locator('#menu-licenses').click()
         page.wait_for_function("expected => document.querySelector('#license-title')?.textContent === 'Third-party licenses' && document.querySelector('#license-text')?.textContent === expected", arg=notice_text)
+        assert page.evaluate("""() => getComputedStyle(document.querySelector('#license-close')).fontSize ===
+          getComputedStyle(document.querySelector('#diagnostic-close')).fontSize"""), 'English license close font size differs from the standard dialog button'
         page.locator('#license-close').click()
         ensure_menu_open()
         page.locator('#menu-language-ja').click()
