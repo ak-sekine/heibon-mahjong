@@ -78,6 +78,7 @@ MOCK = r"""
   let decision = null;
   let callOptionCount = 1;
   let roundResult = null;
+  let revealedHandOverride = null;
   let viewerOverride = null;
   const gameNameOverrides = {};
   let declarations = [];
@@ -100,7 +101,7 @@ MOCK = r"""
       concealedCount: hands[seat].length + Number(Boolean(drawnTiles[seat])),
       ...(seat === viewerSeat ? { hand: hands[seat], drawnTile: drawnTiles[seat] } : {}),
       ...(roundResult?.winners?.some(winner => winner.winnerId === seat) ? {
-        revealedHand: [...Array.from({ length: 13 }, (_, i) => makeTile(`online-result-hand-${seat}-${i}`, seat + i)), roundResult.winners.find(winner => winner.winnerId === seat).winningTile],
+        revealedHand: revealedHandOverride ?? [...Array.from({ length: 13 }, (_, i) => makeTile(`online-result-hand-${seat}-${i}`, seat + i)), roundResult.winners.find(winner => winner.winnerId === seat).winningTile],
       } : {}),
       ...(roundResult?.reason === 'kyuushu-kyuuhai' && roundResult.abortiveDrawPlayerId === seat
         ? { revealedHand: [...hands[seat], ...(drawnTiles[seat] ? [drawnTiles[seat]] : [])] } : {}),
@@ -661,6 +662,7 @@ MOCK = r"""
     },
     currentDecision() { return decision; },
     setResultScenario(kind, viewerSeat) {
+      revealedHandOverride = null;
       if (!gameStarted) return;
       rivers = [[], [], [], []];
       declarationIndexes = [-1, -1, -1, -1];
@@ -700,6 +702,18 @@ MOCK = r"""
         const payers = method === 'ron' ? [discarderId] : [0, 1, 2, 3].filter(seat => seat !== winnerId);
         payments = payers.map(payerId => ({ payerId, recipientId: winnerId, basePoints: payment, honbaPoints: method === 'ron' ? 300 : 100, notenPoints: 0, points: payment + (method === 'ron' ? 300 : 100) }));
         const winningTile = makeTile(`online-result-${kind}-${gameRevision + 1}`, 4);
+        if (kind === 'issue56-ron') {
+          const tile = (id, suit, rank, isRed = false) => ({ id, tile: { category: 'suited', suit, rank, isRed } });
+          revealedHandOverride = [
+            tile('issue56-pin-4', 'pin', 4),
+            tile('issue56-man-5-red', 'man', 5, true),
+            tile('issue56-man-5', 'man', 5),
+            { id: 'issue56-east', tile: { category: 'honor', honor: 'east', isRed: false } },
+            tile('issue56-man-2', 'man', 2),
+            tile('issue56-pin-4-copy', 'pin', 4),
+            winningTile,
+          ];
+        }
         winners = [{ winnerId, method, ...(discarderId === undefined ? {} : { discarderId }), winningTile,
           totalPoints: payment * payers.length, han: method === 'ron' ? 4 : 4, yakuHan: 1, fu: 30, rawFu: 27, scoreTier: 'normal',
           yakumanCount: 0, yaku: [{ id: 'riichi', han: 1, yakuman: 0 }],
@@ -2657,6 +2671,26 @@ with sync_playwright() as p:
     assert page.locator('[data-online-hand="right"] .tile-back').count() == 13, 'the other human hand was not shown as backs'
     assert page.locator('[data-online-hand="top"] .tile-back').count() == 13, 'the CPU hand was not shown as backs'
     if PUBLIC_HAND_ONLY:
+        # Issue #56: exercise the actual online controller DOM and result dialog with
+        # a deliberately received-order public ron hand. The old controller rendered
+        # this order directly, while the result dialog sorted its copy.
+        page.evaluate("window.onlineMock.setResultScenario('issue56-ron', 0)")
+        wait_for("window.onlineUiTest.onlineGameController.view?.status === 'round-ended' && document.querySelector('#online-show-result')?.hidden === false")
+        wait_for("window.onlineUiTest.onlineGameController.view?.seats?.[0]?.revealedHand?.[0]?.id === 'issue56-pin-4'")
+        expected_issue56_labels = ['2萬', '5萬', '赤5萬', '4筒', '4筒', '5筒', '東']
+        table_order = page.locator('[data-online-hand="bottom"] .public-hand-tile').evaluate_all(
+            "tiles => tiles.map(tile => tile.querySelector('svg')?.getAttribute('aria-label'))")
+        assert table_order == expected_issue56_labels, (ENGINE, 'issue56-table-order', table_order)
+        assert len(table_order) == len(set(table_order)) + 1, (ENGINE, 'issue56-duplicate-tile-label', table_order)
+        page.locator('#online-show-result').click()
+        assert page.locator('#result-dialog').is_visible()
+        result_order = page.locator('#result-dialog .winner-result[data-winner-id="0"] .winning-hand li').evaluate_all(
+            "tiles => tiles.map(tile => tile.querySelector('svg')?.getAttribute('aria-label'))")
+        assert result_order == expected_issue56_labels, (ENGINE, 'issue56-result-order', result_order)
+        assert page.locator('#result-dialog .winning-hand .winning-draw').count() == 1
+        page.locator('#view-table').click()
+        assert not page.locator('#result-dialog').is_visible()
+
         for scenario, viewer in [('kyuushu', 0), ('opponent-tsumo', 1), ('opponent-ron', 1), ('self-tsumo', 0)]:
             page.evaluate('args => window.onlineMock.setResultScenario(args.scenario, args.viewer)',
                           {'scenario': scenario, 'viewer': viewer})
@@ -2705,8 +2739,12 @@ with sync_playwright() as p:
                       const tileLabel=tile=>tile.category==='honor'
                         ?({east:'東',south:'南',west:'西',north:'北',white:'白',green:'發',red:'中'}[tile.honor])
                         :`${tile.isRed?'赤':''}${tile.rank}${{man:'萬',pin:'筒',sou:'索'}[tile.suit]}`;
+                      const order = tile => tile.category === 'honor'
+                        ? 27 + ['east','south','west','north','white','green','red'].indexOf(tile.honor)
+                        : ['man','pin','sou'].indexOf(tile.suit) * 9 + tile.rank - 1;
                       return window.onlineUiTest.onlineGameController.view.seats.find(seat=>seat.seat===2)
-                        .revealedHand.map(publicTile=>tileLabel(publicTile.tile));
+                        .revealedHand.slice().sort((a,b) => order(a.tile)-order(b.tile) || Number(a.tile.isRed)-Number(b.tile.isRed) || a.id.localeCompare(b.id))
+                        .map(publicTile=>tileLabel(publicTile.tile));
                     }''')
                     assert hand['order'] == expected_labels, (ENGINE, scenario, hand, expected_labels)
         assert not errors, f'{ENGINE} online public-hand browser errors: {errors}'

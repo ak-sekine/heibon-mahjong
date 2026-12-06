@@ -231,7 +231,7 @@ export function renderOnlineResultContent(container: HTMLElement, view: PlayerGa
     const hand = document.createElement('ol');
     hand.className = 'winning-hand';
     hand.setAttribute('aria-label', t('accessibility.hand.abortive', { player: playerName(view, declarer.seat) }));
-    for (const tile of sortPublicHandForDisplay(declarer.revealedHand ?? [])) {
+    for (const tile of sortPublicHandForDisplay(declarer.revealedHand ?? [], { redTieBreak: false })) {
       const item = document.createElement('li');
       item.append(createTileElement(tile.tile));
       hand.append(item);
@@ -245,7 +245,7 @@ export function renderOnlineResultContent(container: HTMLElement, view: PlayerGa
         const hand = document.createElement('ol');
         hand.className = 'winning-hand';
         hand.setAttribute('aria-label', t('accessibility.hand.drawPublic', { player: playerName(view, seat.seat) }));
-        for (const tile of sortPublicHandForDisplay(seat.revealedHand)) {
+        for (const tile of sortPublicHandForDisplay(seat.revealedHand, { redTieBreak: false })) {
           const item = document.createElement('li');
           item.append(createTileElement(tile.tile));
           hand.append(item);

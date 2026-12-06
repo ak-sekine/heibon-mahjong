@@ -8,7 +8,9 @@ function tileOrder(tile: Tile): number {
 }
 
 /** Return a display-only copy in the same order used by online result details. */
-export function sortPublicHandForDisplay(tiles: readonly PublicTile[]): PublicTile[] {
+export function sortPublicHandForDisplay(tiles: readonly PublicTile[], options: { redTieBreak?: boolean } = {}): PublicTile[] {
+  const redTieBreak = options.redTieBreak ?? true;
   return [...tiles].sort((a, b) =>
-    tileOrder(a.tile) - tileOrder(b.tile) || Number(a.tile.isRed) - Number(b.tile.isRed) || a.id.localeCompare(b.id));
+    tileOrder(a.tile) - tileOrder(b.tile) ||
+    (redTieBreak ? Number(a.tile.isRed) - Number(b.tile.isRed) : 0) || a.id.localeCompare(b.id));
 }

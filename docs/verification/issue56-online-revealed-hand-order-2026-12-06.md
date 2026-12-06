@@ -32,6 +32,7 @@ hands, reconnect/recovery, and round transitions.
 - `npm test`: 1691 passed, 0 failed.
 - `npm run build`: passed; the PWA build completed.
 - `git diff --check`: passed.
+- `HEIBON_ONLINE_PUBLIC_HAND_ONLY=1 HEIBON_BROWSER=chromium python tests/browser-online-waiting-room.py`: passed. The actual online controller DOM compared the bottom public hand with the result dialog, including the winning-tile marker.
 - Candidate browser CI: pending push (Chromium/WebKit jobs must still run).
 
 No hidden mode, test room, or production backdoor was added. A normal user-level
@@ -43,6 +44,9 @@ browser/session remains unverified.
 
 ## Remaining checks
 
+The old rendering path was confirmed by source inspection rather than a second browser
+run: the old controller rendered the received order directly, so the new DOM fixture is
+expected to fail before this change. A real old-build browser run was not performed.
 The candidate CI must verify the existing Chromium/WebKit gates. A real PC recheck is
 still needed to connect this deterministic source reproduction to the original report;
 no claim is made here about iPhone or a particular live build. Main integration,
