@@ -2739,12 +2739,8 @@ with sync_playwright() as p:
                       const tileLabel=tile=>tile.category==='honor'
                         ?({east:'東',south:'南',west:'西',north:'北',white:'白',green:'發',red:'中'}[tile.honor])
                         :`${tile.isRed?'赤':''}${tile.rank}${{man:'萬',pin:'筒',sou:'索'}[tile.suit]}`;
-                      const order = tile => tile.category === 'honor'
-                        ? 27 + ['east','south','west','north','white','green','red'].indexOf(tile.honor)
-                        : ['man','pin','sou'].indexOf(tile.suit) * 9 + tile.rank - 1;
                       return window.onlineUiTest.onlineGameController.view.seats.find(seat=>seat.seat===2)
-                        .revealedHand.slice().sort((a,b) => order(a.tile)-order(b.tile) || Number(a.tile.isRed)-Number(b.tile.isRed) || a.id.localeCompare(b.id))
-                        .map(publicTile=>tileLabel(publicTile.tile));
+                        .revealedHand.map(publicTile=>tileLabel(publicTile.tile));
                     }''')
                     assert hand['order'] == expected_labels, (ENGINE, scenario, hand, expected_labels)
         assert not errors, f'{ENGINE} online public-hand browser errors: {errors}'

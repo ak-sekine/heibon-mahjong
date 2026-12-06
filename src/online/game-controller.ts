@@ -502,6 +502,7 @@ export class OnlineGameController {
       seatNode.className = `seat ${position === 'bottom' ? 'seat-bottom' : position === 'right' ? 'seat-right' : position === 'left' ? 'seat-left' : 'seat-top'}`;
       handNode.className = 'concealed-hand';
       const visible = seat.revealedHand;
+      const isWinningHand = view.result?.winners?.some(winner => winner.winnerId === seat.seat) ?? false;
       handNode.hidden = position === 'bottom' && !visible;
       this.playerHand.hidden = position === 'bottom' && Boolean(visible);
       meldNode.className = 'open-melds';
@@ -520,7 +521,7 @@ export class OnlineGameController {
         }
         continue;
       }
-      const tiles = visible ? sortPublicHandForDisplay(visible) : Array.from({ length: seat.concealedCount }, () => null);
+      const tiles = visible && isWinningHand ? sortPublicHandForDisplay(visible) : visible ?? Array.from({ length: seat.concealedCount }, () => null);
       handNode.setAttribute('aria-label', t('accessibility.hand.named', { player: onlinePlayerName(view, seat.seat), hand: visible ? t('accessibility.hand.visible') : t('accessibility.hand.hidden'), count: tiles.length }));
       for (const tile of tiles) {
         if (!tile) {
