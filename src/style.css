@@ -540,6 +540,12 @@ header > div { min-width:0; }
 }
 .table .seat-top .open-melds { flex-direction:row-reverse; }
 .table .seat .open-meld { transform:none; margin:0; padding:0; }
+/* Face tiles in the opposite seat's melds follow that seat's river. Keep the
+   meld group, called/added sideways tiles, and concealed backs unchanged. */
+.table .seat-top .open-meld > span:not(.called-tile):not(.added-kan-tile):not(.concealed-kan-back) > .tile-svg {
+  transform:rotate(180deg);
+  transform-origin:center;
+}
 .table .seat .open-meld > span { width:var(--meld-tile-width); height:var(--meld-tile-height); }
 .table .seat .open-meld .tile-svg { width:var(--meld-tile-width); height:var(--meld-tile-height); }
 .table .seat .open-meld .called-tile,.table .seat .open-meld .added-kan-tile { width:var(--meld-tile-height); height:var(--meld-tile-width); }
