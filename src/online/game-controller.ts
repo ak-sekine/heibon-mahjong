@@ -522,9 +522,11 @@ export class OnlineGameController {
         continue;
       }
       const isExhaustiveDrawTenpai = view.result?.reason === 'draw' && Boolean(view.result.tenpai?.[seat.seat]);
-      const tiles = visible && (isWinningHand || isExhaustiveDrawTenpai)
-        ? sortPublicHandForDisplay(visible, { redTieBreak: false })
-        : visible ?? Array.from({ length: seat.concealedCount }, () => null);
+      const tiles = visible && isWinningHand
+        ? sortPublicHandForDisplay(visible)
+        : visible && isExhaustiveDrawTenpai
+          ? sortPublicHandForDisplay(visible, { redTieBreak: false })
+          : visible ?? Array.from({ length: seat.concealedCount }, () => null);
       handNode.setAttribute('aria-label', t('accessibility.hand.named', { player: onlinePlayerName(view, seat.seat), hand: visible ? t('accessibility.hand.visible') : t('accessibility.hand.hidden'), count: tiles.length }));
       for (const tile of tiles) {
         if (!tile) {

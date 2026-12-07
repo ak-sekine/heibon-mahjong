@@ -701,12 +701,12 @@ MOCK = r"""
         const tile = (id, suit, rank, isRed = false) => ({ id, tile: { category: 'suited', suit, rank, isRed } });
         revealedHandOverride = [
           tile('issue77-pin-4', 'pin', 4),
-          tile('issue77-man-5-red', 'man', 5, true),
+          tile('issue77-man-5-a', 'man', 5, true),
           tile('issue77-east', 'honor', undefined),
           tile('issue77-sou-9', 'sou', 9),
           tile('issue77-man-2', 'man', 2),
           tile('issue77-pin-2', 'pin', 2),
-          tile('issue77-man-5', 'man', 5),
+          tile('issue77-man-5-z', 'man', 5),
           tile('issue77-sou-1', 'sou', 1),
           tile('issue77-man-1', 'man', 1),
           tile('issue77-pin-4-copy', 'pin', 4),
