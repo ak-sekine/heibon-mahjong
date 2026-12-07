@@ -3308,7 +3308,23 @@ with sync_playwright() as p:
         draw_selector = f"[data-online-hand='{draw_position}'] .public-hand-tile svg"
         draw_order = page.locator(draw_selector).evaluate_all("tiles => tiles.map(tile => tile.getAttribute('aria-label'))")
         expected_draw_order = ['1萬', '2萬', '赤5萬', '5萬', '9萬', '2筒', '4筒', '4筒', '9筒', '1索', '3索', '9索', '東', '南']
-        assert draw_order == expected_draw_order, (scenario, draw_position, draw_order)
+        if draw_order != expected_draw_order:
+          draw_diagnostics = page.evaluate('''() => ({
+            view: (() => {
+              const view = window.onlineUiTest.onlineGameController.view;
+              return {viewerSeat: view?.viewerSeat, gameRevision: view?.gameRevision, status: view?.status,
+                phase: view?.phase, result: view?.result, seats: view?.seats?.map(seat => ({seat: seat.seat,
+                  control: seat.control, revealedIds: seat.revealedHand?.map(tile => tile.id) ?? []}))};
+            })(),
+            hands: Object.fromEntries([...document.querySelectorAll('[data-online-hand]')].map(hand => [hand.dataset.onlineHand, {
+              exists: true, innerHTML: hand.innerHTML, faceCount: hand.querySelectorAll('.public-hand-tile').length,
+              svgCount: hand.querySelectorAll('svg').length, backCount: hand.querySelectorAll('.tile-back').length,
+              children: [...hand.children].map(child => ({tag: child.tagName, className: child.className,
+                childTags: [...child.children].map(node => node.tagName)})),
+            }])),
+            diagnostics: Object.fromEntries(Object.keys(localStorage).filter(key => key.includes('diagnostics')).map(key => [key, localStorage.getItem(key)])),
+          })''')
+          raise AssertionError((scenario, draw_position, draw_order, draw_diagnostics, errors, console_errors))
         assert page.locator('#online-match .public-hand-tile').count() == len(expected_draw_order), (scenario, 'unexpected other public faces')
       if scenario in ('draw', 'kyuushu'):
         overview = page.evaluate('''() => {
