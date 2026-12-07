@@ -3201,7 +3201,7 @@ with sync_playwright() as p:
       ('opponent-ron', 1, ['ロン和了！', '和了者：テストホスト', '放銃者：CPU1', '支払い', '局終了後の持ち点']),
       ('opponent-tsumo', 1, ['ツモ和了！', '和了者：CPU2', '局終了後の持ち点']),
       ('self-ron', 0, ['ロン和了！', '和了者：テストホスト', '放銃者：テスト参加者', '局終了後の持ち点']),
-      ('draw', 1, ['荒牌流局', 'CPU2：テンパイ', '供託：1本を次局へ持ち越し', '局終了後の持ち点']),
+      ('draw', 1, ['荒牌流局', 'CPU1：テンパイ', '供託：1本を次局へ持ち越し', '局終了後の持ち点']),
       ('kyuushu', 0, ['途中流局（九種九牌）', '宣言者：CPU1', '局終了後の持ち点']),
       ('match-ended', 1, ['南4局 1本場', '半荘戦終了', '1位 テストホスト', '局終了後の持ち点']),
     ]
@@ -3303,7 +3303,7 @@ with sync_playwright() as p:
         }''')
         assert view_snapshot['viewerSeat'] in (0, 1, 2, 3), (scenario, 'missing viewer seat', view_snapshot)
         target = next(seat for seat in view_snapshot['seats'] if seat['seat'] == 2)
-        assert target['control'] == 'cpu' and view_snapshot['tenpai'][2] and len(target['revealedIds']) == 14, (scenario, 'fixture view did not reveal CPU2 hand', view_snapshot)
+        assert target['control'] == 'cpu' and view_snapshot['tenpai'][2] and len(target['revealedIds']) == 14, (scenario, 'fixture view did not reveal CPU1 hand', view_snapshot)
         draw_position = ['bottom', 'right', 'top', 'left'][(2 - view_snapshot['viewerSeat']) % 4]
         draw_selector = f"[data-online-hand='{draw_position}'] .public-hand-tile svg"
         draw_order = page.locator(draw_selector).evaluate_all("tiles => tiles.map(tile => tile.getAttribute('aria-label'))")
