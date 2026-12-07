@@ -3282,6 +3282,8 @@ with sync_playwright() as p:
       }''')
       assert orientation['badFaces'] == orientation['badBacks'] == orientation['badOwnTiles'] == 0, f'{scenario}: public tile orientation: {orientation}'
       assert orientation['unrotatedMelds'] and orientation['unrotatedRivers'], f'{scenario}: meld or river rotation changed: {orientation}'
+      if scenario == 'draw':
+        assert len(orientation['topMetrics']) == 1, f'{scenario}: expected one visible CPU tenpai hand: {orientation}'
       for hand in orientation['topMetrics']:
         assert hand['count'] == 14 if scenario == 'kyuushu' else hand['count'] > 0, f'{scenario}: top hand missing tiles: {hand}'
         assert max(hand['sizeDeltas'], default=0) < .2, f'{scenario}: public tile dimensions changed: {hand}'
@@ -3296,7 +3298,7 @@ with sync_playwright() as p:
           }''')
           assert hand['order'] == expected_labels, f'{scenario}: visible hand order changed: {hand}, expected {expected_labels}'
         if scenario == 'draw':
-          expected_labels = ['1萬', '2萬', '5萬', '赤5萬', '9萬', '2筒', '4筒', '4筒', '9筒', '1索', '3索', '9索', '東', '南']
+          expected_labels = ['1萬', '2萬', '赤5萬', '5萬', '9萬', '2筒', '4筒', '4筒', '9筒', '1索', '3索', '9索', '東', '南']
           assert hand['order'] == expected_labels, f'{scenario}: visible hand order changed: {hand}, expected {expected_labels}'
       if scenario in ('draw', 'kyuushu'):
         overview = page.evaluate('''() => {
@@ -3331,6 +3333,10 @@ with sync_playwright() as p:
       assert page.locator('#result-dialog').evaluate('element => element.open'), f'{scenario}: actual online result button click did not open the shared dialog'
       result_text = page.locator('#online-result-content').inner_text()
       assert all(label in result_text for label in expected), f'{scenario}: expected result detail was missing: {expected}; got {result_text}'
+      if scenario == 'draw':
+        result_order = page.locator('#online-result-content ol.winning-hand').evaluate(
+          "hand => [...hand.querySelectorAll('li svg')].map(tile => tile.getAttribute('aria-label'))")
+        assert result_order == ['1萬', '2萬', '赤5萬', '5萬', '9萬', '2筒', '4筒', '4筒', '9筒', '1索', '3索', '9索', '東', '南'], (scenario, result_order)
       online_totals = page.evaluate('''() => window.onlineUiTest.onlineGameController.view.result.winners.map(winner => ({
         yakumanCount: winner.yakumanCount, han: winner.han,
       }))''')
