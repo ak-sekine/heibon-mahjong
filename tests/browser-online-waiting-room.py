@@ -698,11 +698,13 @@ MOCK = r"""
       let winners = [];
       if (kind === 'draw') {
         tenpai = [false, false, true, false];
-        const tile = (id, suit, rank, isRed = false) => ({ id, tile: { category: 'suited', suit, rank, isRed } });
+        const tile = (id, suit, rank, isRed = false) => suit === 'honor'
+          ? { id, tile: { category: 'honor', honor: rank, isRed: false } }
+          : { id, tile: { category: 'suited', suit, rank, isRed } };
         revealedHandOverride = [
           tile('issue77-pin-4', 'pin', 4),
           tile('issue77-man-5-a', 'man', 5, true),
-          tile('issue77-east', 'honor', undefined),
+          tile('issue77-east', 'honor', 'east'),
           tile('issue77-sou-9', 'sou', 9),
           tile('issue77-man-2', 'man', 2),
           tile('issue77-pin-2', 'pin', 2),
@@ -710,13 +712,11 @@ MOCK = r"""
           tile('issue77-sou-1', 'sou', 1),
           tile('issue77-man-1', 'man', 1),
           tile('issue77-pin-4-copy', 'pin', 4),
-          tile('issue77-east-copy', 'honor', undefined),
+          tile('issue77-east-copy', 'honor', 'south'),
           tile('issue77-sou-3', 'sou', 3),
           tile('issue77-pin-9', 'pin', 9),
           tile('issue77-man-9', 'man', 9),
-        ].map((entry, index) => entry.tile.category === 'honor'
-          ? { id: entry.id, tile: { category: 'honor', honor: index === 2 ? 'east' : 'south', isRed: false } }
-          : entry);
+        ];
         payments = [1, 2, 3].map(payerId => ({ payerId, recipientId: 0, basePoints: 0, honbaPoints: 0, notenPoints: 1000, points: 1000 }));
       } else {
         const payment = method === 'ron' ? 3900 : 1000;
@@ -3308,23 +3308,7 @@ with sync_playwright() as p:
         draw_selector = f"[data-online-hand='{draw_position}'] .public-hand-tile svg"
         draw_order = page.locator(draw_selector).evaluate_all("tiles => tiles.map(tile => tile.getAttribute('aria-label'))")
         expected_draw_order = ['1萬', '2萬', '赤5萬', '5萬', '9萬', '2筒', '4筒', '4筒', '9筒', '1索', '3索', '9索', '東', '南']
-        if draw_order != expected_draw_order:
-          draw_diagnostics = page.evaluate('''() => ({
-            view: (() => {
-              const view = window.onlineUiTest.onlineGameController.view;
-              return {viewerSeat: view?.viewerSeat, gameRevision: view?.gameRevision, status: view?.status,
-                phase: view?.phase, result: view?.result, seats: view?.seats?.map(seat => ({seat: seat.seat,
-                  control: seat.control, revealedIds: seat.revealedHand?.map(tile => tile.id) ?? []}))};
-            })(),
-            hands: Object.fromEntries([...document.querySelectorAll('[data-online-hand]')].map(hand => [hand.dataset.onlineHand, {
-              exists: true, innerHTML: hand.innerHTML, faceCount: hand.querySelectorAll('.public-hand-tile').length,
-              svgCount: hand.querySelectorAll('svg').length, backCount: hand.querySelectorAll('.tile-back').length,
-              children: [...hand.children].map(child => ({tag: child.tagName, className: child.className,
-                childTags: [...child.children].map(node => node.tagName)})),
-            }])),
-            diagnostics: Object.fromEntries(Object.keys(localStorage).filter(key => key.includes('diagnostics')).map(key => [key, localStorage.getItem(key)])),
-          })''')
-          raise AssertionError((scenario, draw_position, draw_order, draw_diagnostics, errors, console_errors))
+        assert draw_order == expected_draw_order, (scenario, draw_position, draw_order)
         assert page.locator('#online-match .public-hand-tile').count() == len(expected_draw_order), (scenario, 'unexpected other public faces')
       if scenario in ('draw', 'kyuushu'):
         overview = page.evaluate('''() => {
