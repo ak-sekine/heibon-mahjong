@@ -689,14 +689,14 @@ MOCK = r"""
       const matchEnded = kind === 'match-ended';
       roundNumber = matchEnded ? 4 : 1;
       gameStatus = matchEnded ? 'match-ended' : 'round-ended';
-      phase = kind === 'draw' ? 'wall-exhausted' : 'won';
+      phase = kind === 'draw' || kind === 'draw-right' ? 'wall-exhausted' : 'won';
       decision = null;
       viewerOverride = viewerSeat;
       const before = [25000, 25000, 25000, 25000];
       let payments = [];
       let tenpai = null;
       let winners = [];
-      if (kind === 'draw') {
+      if (kind === 'draw' || kind === 'draw-right') {
         tenpai = [false, false, true, false];
         const tile = (id, suit, rank, isRed = false) => suit === 'honor'
           ? { id, tile: { category: 'honor', honor: rank, isRed: false } }
@@ -745,7 +745,7 @@ MOCK = r"""
       const after = [...before];
       for (const payment of payments) { after[payment.payerId] -= payment.points; after[payment.recipientId] += payment.points; }
       const honba = 1;
-      roundResult = { reason: kind === 'draw' ? 'draw' : method, roundWind: matchEnded && state.format === 'tonnan' ? 'south' : 'east', roundNumber, dealerId: 0, honba, before, after,
+      roundResult = { reason: kind === 'draw' || kind === 'draw-right' ? 'draw' : method, roundWind: matchEnded && state.format === 'tonnan' ? 'south' : 'east', roundNumber, dealerId: 0, honba, before, after,
         deltas: after.map((points, seat) => points - before[seat]), payments, deposits: null, tenpai, winners,
         matchEnded, next: matchEnded ? null : { roundNumber: roundNumber + 1, dealerId: 1, honba: 0 } };
       gameRevision++;
@@ -3201,7 +3201,8 @@ with sync_playwright() as p:
       ('opponent-ron', 1, ['ロン和了！', '和了者：テストホスト', '放銃者：CPU1', '支払い', '局終了後の持ち点']),
       ('opponent-tsumo', 1, ['ツモ和了！', '和了者：CPU2', '局終了後の持ち点']),
       ('self-ron', 0, ['ロン和了！', '和了者：テストホスト', '放銃者：テスト参加者', '局終了後の持ち点']),
-      ('draw', 1, ['荒牌流局', 'CPU1：テンパイ', '供託：1本を次局へ持ち越し', '局終了後の持ち点']),
+      ('draw', 0, ['荒牌流局', 'CPU1：テンパイ', '供託：1本を次局へ持ち越し', '局終了後の持ち点']),
+      ('draw-right', 1, ['荒牌流局', 'CPU1：テンパイ', '供託：1本を次局へ持ち越し', '局終了後の持ち点']),
       ('kyuushu', 0, ['途中流局（九種九牌）', '宣言者：CPU1', '局終了後の持ち点']),
       ('match-ended', 1, ['南4局 1本場', '半荘戦終了', '1位 テストホスト', '局終了後の持ち点']),
     ]
@@ -3211,8 +3212,8 @@ with sync_playwright() as p:
       if scenario_index:
         page.evaluate('args => window.onlineMock.setResultScenario(args.scenario, args.viewer)', {'scenario': scenario, 'viewer': viewer})
       expected_status = 'match-ended' if scenario == 'match-ended' else 'round-ended'
-      expected_reason = 'draw' if scenario == 'draw' else 'kyuushu-kyuuhai' if scenario == 'kyuushu' else 'ron' if scenario.endswith('ron') else 'tsumo'
-      expected_winner = None if scenario in ('draw', 'kyuushu') else 3 if scenario == 'opponent-tsumo' else 0
+      expected_reason = 'draw' if scenario in ('draw', 'draw-right') else 'kyuushu-kyuuhai' if scenario == 'kyuushu' else 'ron' if scenario.endswith('ron') else 'tsumo'
+      expected_winner = None if scenario in ('draw', 'draw-right', 'kyuushu') else 3 if scenario == 'opponent-tsumo' else 0
       wait_for(f"""(() => {{
         const view = window.onlineUiTest.onlineGameController.view;
         return view?.status === '{expected_status}' && view.result?.reason === '{expected_reason}' &&
@@ -3295,7 +3296,7 @@ with sync_playwright() as p:
               .revealedHand.map(publicTile=>tileLabel(publicTile.tile));
           }''')
           assert hand['order'] == expected_labels, f'{scenario}: visible hand order changed: {hand}, expected {expected_labels}'
-      if scenario == 'draw':
+      if scenario in ('draw', 'draw-right'):
         view_snapshot = page.evaluate('''() => {
           const view = window.onlineUiTest.onlineGameController.view;
           return {viewerSeat: view?.viewerSeat, gameRevision: view?.gameRevision, tenpai: view?.result?.tenpai,
@@ -3308,9 +3309,10 @@ with sync_playwright() as p:
         draw_selector = f"[data-online-hand='{draw_position}'] .public-hand-tile svg"
         draw_order = page.locator(draw_selector).evaluate_all("tiles => tiles.map(tile => tile.getAttribute('aria-label'))")
         expected_draw_order = ['1萬', '2萬', '赤5萬', '5萬', '9萬', '2筒', '4筒', '4筒', '9筒', '1索', '3索', '9索', '東', '南']
-        assert draw_order == expected_draw_order, (scenario, draw_position, draw_order)
+        expected_table_order = list(reversed(expected_draw_order)) if draw_position == 'top' else expected_draw_order
+        assert draw_order == expected_table_order, (scenario, draw_position, draw_order, expected_table_order)
         assert page.locator('#online-match .public-hand-tile').count() == len(expected_draw_order), (scenario, 'unexpected other public faces')
-      if scenario in ('draw', 'kyuushu'):
+      if scenario in ('draw', 'draw-right', 'kyuushu'):
         overview = page.evaluate('''() => {
           const view=window.onlineUiTest.onlineGameController.view, result=view.result;
           const text=selector=>[...document.querySelector(selector).querySelectorAll('h2,p')].map(node=>node.innerText);
@@ -3343,7 +3345,7 @@ with sync_playwright() as p:
       assert page.locator('#result-dialog').evaluate('element => element.open'), f'{scenario}: actual online result button click did not open the shared dialog'
       result_text = page.locator('#online-result-content').inner_text()
       assert all(label in result_text for label in expected), f'{scenario}: expected result detail was missing: {expected}; got {result_text}'
-      if scenario == 'draw':
+      if scenario in ('draw', 'draw-right'):
         result_order = page.locator('#online-result-content ol.winning-hand').evaluate(
           "hand => [...hand.querySelectorAll('li svg')].map(tile => tile.getAttribute('aria-label'))")
         assert result_order == expected_draw_order, (scenario, result_order)
@@ -3355,7 +3357,7 @@ with sync_playwright() as p:
           total['yakumanCount'], f'{total["yakumanCount"]}倍役満') if total['yakumanCount'] else f'{total["han"]}翻')
         assert f'合計：{label}' in result_text, f'{scenario}: missing total label {label}: {result_text}'
       assert '役合計：' not in result_text and '役満：' not in result_text, f'{scenario}: legacy total label remains: {result_text}'
-      assert page.locator('#online-result-content .result-dora').count() == (0 if scenario in ('draw', 'kyuushu') else 2), f'{scenario}: public dora rows did not match the result'
+      assert page.locator('#online-result-content .result-dora').count() == (0 if scenario in ('draw', 'draw-right', 'kyuushu') else 2), f'{scenario}: public dora rows did not match the result'
       assert page.locator('#result-new-game').count() == 0, f'{scenario}: an offline new-game action remained in the round result dialog'
       assert page.evaluate('''() => {
         const dialog = document.querySelector('#result-dialog').getBoundingClientRect();
