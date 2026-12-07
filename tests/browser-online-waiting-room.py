@@ -697,7 +697,7 @@ MOCK = r"""
       let tenpai = null;
       let winners = [];
       if (kind === 'draw') {
-        tenpai = [true, false, false, false];
+        tenpai = [false, false, true, false];
         const tile = (id, suit, rank, isRed = false) => ({ id, tile: { category: 'suited', suit, rank, isRed } });
         revealedHandOverride = [
           tile('issue77-pin-4', 'pin', 4),
@@ -2728,7 +2728,7 @@ with sync_playwright() as p:
                 (tile.closest('.seat-top')?'180deg':'none'));
               const badBacks=backs.filter(tile=>getComputedStyle(tile).rotate!=='none');
               const badOwnTiles=ownTiles.filter(tile=>getComputedStyle(tile).rotate!=='none');
-              const hands=[...document.querySelectorAll('#online-table .seat-top .concealed-hand')]
+          const hands=[...document.querySelectorAll('#online-table .concealed-hand')]
                 .filter(hand=>hand.querySelector('.public-hand-tile'));
               const reference=document.querySelector('#online-table .tile-back');
               const dimensions=e=>{const s=getComputedStyle(e);return [parseFloat(s.width),parseFloat(s.height)];};
@@ -2739,7 +2739,7 @@ with sync_playwright() as p:
                   ?Math.max(...dimensions(tile).map((value,index)=>Math.abs(value-referenceSize[index]))):Infinity);
                 const rects=tiles.map(tile=>tile.getBoundingClientRect());
                 const gaps=rects.slice(1).map((rect,index)=>rect.left-rects[index].right);
-                return {seat:hand.dataset.playerId,count:tiles.length,sizeDeltas,gaps,
+                return {seat:hand.dataset.playerId,position:hand.closest('.seat')?.className ?? '',count:tiles.length,sizeDeltas,gaps,
                   order:tiles.map(tile=>tile.querySelector('svg')?.getAttribute('aria-label'))};
               });
               const unrotatedMelds=[...document.querySelectorAll('#online-table .open-meld,#online-table .open-meld .tile-svg')]
@@ -3283,7 +3283,7 @@ with sync_playwright() as p:
       assert orientation['badFaces'] == orientation['badBacks'] == orientation['badOwnTiles'] == 0, f'{scenario}: public tile orientation: {orientation}'
       assert orientation['unrotatedMelds'] and orientation['unrotatedRivers'], f'{scenario}: meld or river rotation changed: {orientation}'
       if scenario == 'draw':
-        assert len(orientation['topMetrics']) == 1, f'{scenario}: expected one visible CPU tenpai hand: {orientation}'
+        assert [hand['seat'] for hand in orientation['topMetrics']] == ['2'], f'{scenario}: expected CPU1 seat 2 visible hand: {orientation}'
       for hand in orientation['topMetrics']:
         assert hand['count'] == 14 if scenario == 'kyuushu' else hand['count'] > 0, f'{scenario}: top hand missing tiles: {hand}'
         assert max(hand['sizeDeltas'], default=0) < .2, f'{scenario}: public tile dimensions changed: {hand}'
@@ -3298,6 +3298,7 @@ with sync_playwright() as p:
           }''')
           assert hand['order'] == expected_labels, f'{scenario}: visible hand order changed: {hand}, expected {expected_labels}'
         if scenario == 'draw':
+          assert hand['seat'] == '2', f'{scenario}: unexpected public hand seat: {hand}'
           expected_labels = ['1萬', '2萬', '赤5萬', '5萬', '9萬', '2筒', '4筒', '4筒', '9筒', '1索', '3索', '9索', '東', '南']
           assert hand['order'] == expected_labels, f'{scenario}: visible hand order changed: {hand}, expected {expected_labels}'
       if scenario in ('draw', 'kyuushu'):
