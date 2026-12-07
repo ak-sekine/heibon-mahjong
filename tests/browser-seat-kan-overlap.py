@@ -186,6 +186,13 @@ with sync_playwright() as p:
                     ? q(`.seat[data-player-id="2"] .open-meld[data-meld-type="${types[0]}"]`) : null;
                   const topVerticalFaces = topMeld ? [...topMeld.querySelectorAll(':scope > span:not(.called-tile):not(.added-kan-tile):not(.concealed-kan-back) > .tile-svg')] : [];
                   const topMeldFacesFacingRiver = !topMeld || topVerticalFaces.length === topMeld.querySelectorAll(':scope > span:not(.called-tile):not(.added-kan-tile):not(.concealed-kan-back)').length && topVerticalFaces.length > 0 && topVerticalFaces.every(face=>getComputedStyle(face).transform === 'matrix(-1, 0, 0, -1, 0, 0)');
+                  const topMeldHorizontalAlignment = player!==2 ? true : [...document.querySelectorAll('.seat-top .open-meld')].every(group=>{
+                    const vertical=[...group.querySelectorAll(':scope > span:not(.called-tile):not(.added-kan-tile):not(.concealed-kan-back) > .tile-svg')].map(rect);
+                    const called=group.querySelector(':scope > span.called-tile > .tile-svg');
+                    if(!called || !vertical.length) return true;
+                    const calledTop=rect(called).top;
+                    return vertical.every(tile=>Math.abs(tile.top-calledTop)<.2);
+                  });
                   const inside=[];
                   const collisions={tilePairs:[],sameRiver:[],anyRiver:[],center:[],neighbors:[],selfVsSide:[]};
                   const record=(list,a,b,extra={})=>{const x=overlap(rawRect(a),rawRect(b));if(x.x>0&&x.y>0)list.push({a:describe(a),b:describe(b),overlapX:+x.x.toFixed(4),overlapY:+x.y.toFixed(4),...extra});};
@@ -240,7 +247,7 @@ with sync_playwright() as p:
                     table,square:Math.abs(table.width-table.height)<.5,noHorizontalScroll:document.documentElement.scrollWidth<=innerWidth,
                     expectedTile:{width:+expected[0].toFixed(2),height:+expected[1].toFixed(2)},
                     maxTileSizeDelta:+Math.max(...dimensions).toFixed(2),allTileSizesMatchRiver:dimensions.every(d=>d<=.15),
-                    maxTileOrientationDelta:+Math.max(...orientationDeltas).toFixed(2),allTileOrientationsMatchRiver:orientationDeltas.every(d=>d<=.15),topMeldFacesFacingRiver,
+                    maxTileOrientationDelta:+Math.max(...orientationDeltas).toFixed(2),allTileOrientationsMatchRiver:orientationDeltas.every(d=>d<=.15),topMeldFacesFacingRiver,topMeldHorizontalAlignment,
                     handSizeOK:handCount===14-3*types.length,handMeldDirection:directionOK,handMeldGapOK:gapOK,handMeldGap:hasMeld?+gap.toFixed(2):null,
                     riverTileBCR:riverSize,handBackBCR:handBack?rect(handBack):null,
                     meldTileBCR:meldTile?rect(meldTile):null,calledTileBCR:calledTile?rect(calledTile):null,
@@ -263,7 +270,7 @@ with sync_playwright() as p:
                     kakanMeldBCR:kakanMeld?rect(kakanMeld):null
                   };
                 }''', {'player':player,'types':types,'direction':direction,'baseline':baseline})
-                checks=['square','noHorizontalScroll','allTileSizesMatchRiver','allTileOrientationsMatchRiver','topMeldFacesFacingRiver','handSizeOK','handMeldDirection','handMeldGapOK','meldOrder','meldVisualOrder','meldCompositionCorrect','tableContainment','ownRiverClear','allRiversClear','seatTilesClear','neighborSeatsClear','centerClear','selfVsCpu1Cpu3Clear','hiddenCpuIdsProtected','selfHandSizeUnchanged','doraSizeUnchanged']
+                checks=['square','noHorizontalScroll','allTileSizesMatchRiver','allTileOrientationsMatchRiver','topMeldFacesFacingRiver','topMeldHorizontalAlignment','handSizeOK','handMeldDirection','handMeldGapOK','meldOrder','meldVisualOrder','meldCompositionCorrect','tableContainment','ownRiverClear','allRiversClear','seatTilesClear','neighborSeatsClear','centerClear','selfVsCpu1Cpu3Clear','hiddenCpuIdsProtected','selfHandSizeUnchanged','doraSizeUnchanged']
                 assert result['riverTileCount']==18, f'{width}px player {player} {scene}: expected 18 close river tiles: {result}'
                 assert all(result[name] for name in checks), f'{width}px player {player} {scene}: {result}'
                 assert result['unexpectedOverlapCount']==0, f'{width}px player {player} {scene}: unexpected face overlap: {result}'

@@ -546,6 +546,7 @@ header > div { min-width:0; }
   transform:rotate(180deg);
   transform-origin:center;
 }
+.table .seat-top .open-meld { align-items:flex-start; }
 .table .seat .open-meld > span { width:var(--meld-tile-width); height:var(--meld-tile-height); }
 .table .seat .open-meld .tile-svg { width:var(--meld-tile-width); height:var(--meld-tile-height); }
 .table .seat .open-meld .called-tile,.table .seat .open-meld .added-kan-tile { width:var(--meld-tile-height); height:var(--meld-tile-width); }
