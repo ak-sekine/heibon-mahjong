@@ -105,6 +105,8 @@ MOCK = r"""
       } : {}),
       ...(roundResult?.reason === 'kyuushu-kyuuhai' && roundResult.abortiveDrawPlayerId === seat
         ? { revealedHand: [...hands[seat], ...(drawnTiles[seat] ? [drawnTiles[seat]] : [])] } : {}),
+      ...(roundResult?.reason === 'draw' && roundResult.tenpai?.[seat]
+        ? { revealedHand: revealedHandOverride ?? [...hands[seat], ...(drawnTiles[seat] ? [drawnTiles[seat]] : [])] } : {}),
       river: rivers[seat],
       melds: [],
     }));
@@ -696,6 +698,25 @@ MOCK = r"""
       let winners = [];
       if (kind === 'draw') {
         tenpai = [true, false, false, false];
+        const tile = (id, suit, rank, isRed = false) => ({ id, tile: { category: 'suited', suit, rank, isRed } });
+        revealedHandOverride = [
+          tile('issue77-pin-4', 'pin', 4),
+          tile('issue77-man-5-red', 'man', 5, true),
+          tile('issue77-east', 'honor', undefined),
+          tile('issue77-sou-9', 'sou', 9),
+          tile('issue77-man-2', 'man', 2),
+          tile('issue77-pin-2', 'pin', 2),
+          tile('issue77-man-5', 'man', 5),
+          tile('issue77-sou-1', 'sou', 1),
+          tile('issue77-man-1', 'man', 1),
+          tile('issue77-pin-4-copy', 'pin', 4),
+          tile('issue77-east-copy', 'honor', undefined),
+          tile('issue77-sou-3', 'sou', 3),
+          tile('issue77-pin-9', 'pin', 9),
+          tile('issue77-man-9', 'man', 9),
+        ].map((entry, index) => entry.tile.category === 'honor'
+          ? { id: entry.id, tile: { category: 'honor', honor: index === 2 ? 'east' : 'south', isRed: false } }
+          : entry);
         payments = [1, 2, 3].map(payerId => ({ payerId, recipientId: 0, basePoints: 0, honbaPoints: 0, notenPoints: 1000, points: 1000 }));
       } else {
         const payment = method === 'ron' ? 3900 : 1000;
@@ -3273,6 +3294,9 @@ with sync_playwright() as p:
             return window.onlineUiTest.onlineGameController.view.seats.find(seat=>seat.seat===2)
               .revealedHand.map(publicTile=>tileLabel(publicTile.tile));
           }''')
+          assert hand['order'] == expected_labels, f'{scenario}: visible hand order changed: {hand}, expected {expected_labels}'
+        if scenario == 'draw':
+          expected_labels = ['1萬', '2萬', '5萬', '赤5萬', '9萬', '2筒', '4筒', '4筒', '9筒', '1索', '3索', '9索', '東', '南']
           assert hand['order'] == expected_labels, f'{scenario}: visible hand order changed: {hand}, expected {expected_labels}'
       if scenario in ('draw', 'kyuushu'):
         overview = page.evaluate('''() => {
