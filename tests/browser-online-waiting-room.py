@@ -3311,6 +3311,31 @@ with sync_playwright() as p:
         expected_draw_order = ['1萬', '2萬', '赤5萬', '5萬', '9萬', '2筒', '4筒', '4筒', '9筒', '1索', '3索', '9索', '東', '南']
         expected_table_order = list(reversed(expected_draw_order)) if draw_position == 'top' else expected_draw_order
         assert draw_order == expected_table_order, (scenario, draw_position, draw_order, expected_table_order)
+        draw_geometry = page.locator(draw_selector).evaluate_all('''tiles => {
+          const hand = tiles[0]?.parentElement;
+          const seat = hand?.parentElement;
+          const labels = tiles.map(tile => tile.getAttribute('aria-label'));
+          const byScreenX = [...tiles]
+            .map(tile => ({label: tile.getAttribute('aria-label'), left: tile.getBoundingClientRect().left,
+              right: tile.getBoundingClientRect().right}))
+            .sort((a, b) => a.left - b.left || a.right - b.right)
+            .map(tile => tile.label);
+          return {
+            labels, byScreenX,
+            handTag: hand?.tagName ?? null,
+            handClass: hand?.className ?? null,
+            handDirection: hand ? getComputedStyle(hand).flexDirection : null,
+            seatClass: seat?.className ?? null,
+            seatDirection: seat ? getComputedStyle(seat).flexDirection : null,
+            parentChain: hand ? [hand.parentElement?.id ?? null, hand.parentElement?.className ?? null,
+              hand.parentElement?.parentElement?.id ?? null, hand.parentElement?.parentElement?.className ?? null] : [],
+          };
+        }''')
+        expected_screen_order = expected_table_order
+        assert draw_geometry['byScreenX'] == expected_screen_order, (
+          scenario, draw_position, 'screen coordinate order mismatch', draw_geometry,
+          expected_screen_order)
+        assert draw_geometry['handDirection'] == 'row', (scenario, draw_position, draw_geometry)
         assert page.locator('#online-match .public-hand-tile').count() == len(expected_draw_order), (scenario, 'unexpected other public faces')
       if scenario in ('draw', 'draw-right', 'kyuushu'):
         overview = page.evaluate('''() => {
