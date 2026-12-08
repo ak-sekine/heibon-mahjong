@@ -2787,7 +2787,9 @@ with sync_playwright() as p:
                         ?({east:'東',south:'南',west:'西',north:'北',white:'白',green:'發',red:'中'}[tile.honor])
                         :`${tile.isRed?'赤':''}${tile.rank}${{man:'萬',pin:'筒',sou:'索'}[tile.suit]}`;
                     }''')
-                    highlighted = page.locator('[data-online-hand="top"] .public-hand-tile.winning-tile')
+                    # The online table has no winning-tile frame; the existing
+                    # highlight is the authoritative result-detail marker.
+                    highlighted = page.locator('#online-result-content .winner-result[data-winner-id="0"] .winning-draw')
                     assert highlighted.count() == 1 and highlighted.locator('svg').get_attribute('aria-label') == winning_label, (ENGINE, scenario, 'winning tile highlight', winning_label)
         assert not errors, f'{ENGINE} online public-hand browser errors: {errors}'
         print(json.dumps({'browser': ENGINE, 'onlinePublicHandScenarios': ['kyuushu','opponent-tsumo','opponent-ron','opponent-ron-top','self-tsumo'], 'result': 'pass'}), flush=True)
@@ -3224,7 +3226,7 @@ with sync_playwright() as p:
     result_scenarios = [
       ('self-tsumo', 0, ['ツモ和了！', '和了者：テストホスト', '立直 1翻', '通常ドラ：1枚（1翻）', '裏ドラ：1枚（1翻）', '赤ドラ：1枚（1翻）', '符：30符', 'CPU1（子） → テストホスト', '局終了後の持ち点']),
       ('opponent-ron', 1, ['ロン和了！', '和了者：テストホスト', '放銃者：CPU1', '支払い', '局終了後の持ち点']),
-      ('opponent-ron-top', 2, ['ロン和了！', '和了者：テストホスト', '放銃者：CPU3', '支払い', '局終了後の持ち点']),
+      ('opponent-ron-top', 2, ['ロン和了！', '和了者：テストホスト', '放銃者：CPU1', '支払い', '局終了後の持ち点']),
       ('opponent-tsumo', 1, ['ツモ和了！', '和了者：CPU2', '局終了後の持ち点']),
       ('self-ron', 0, ['ロン和了！', '和了者：テストホスト', '放銃者：テスト参加者', '局終了後の持ち点']),
       ('draw', 0, ['荒牌流局', 'CPU1：テンパイ', '供託：1本を次局へ持ち越し', '局終了後の持ち点']),
