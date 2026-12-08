@@ -623,7 +623,12 @@ with sync_playwright() as p:
                         if meta['tenpai'][player['id']]:
                             assert seat.locator('.revealed-tile').count() == player['handCount'], (width, scenario, player)
                             faces = seat.locator('.revealed-tile svg').evaluate_all('(tiles) => tiles.map(tile => tile.getAttribute("aria-label"))')
-                            assert faces == player['handLabels'], (width, scenario, player['id'], faces, player['handLabels'])
+                            assert faces == (list(reversed(player['handLabels'])) if player['id'] == 2 else player['handLabels']), (width, scenario, player['id'], faces, player['handLabels'])
+                            if player['id'] == 2:
+                                screen_faces = seat.locator('.revealed-tile svg').evaluate_all('''tiles => [...tiles]
+                                  .map(tile => ({label: tile.getAttribute('aria-label'), left: tile.getBoundingClientRect().left}))
+                                  .sort((a, b) => a.left - b.left).map(tile => tile.label)''')
+                                assert screen_faces == list(reversed(player['handLabels'])), (width, scenario, 'opposite CPU screen order', screen_faces, player['handLabels'])
                         else:
                             assert seat.locator('.tile-back').count() == player['handCount'] and seat.locator('svg').count() == 0, (width, scenario, player)
                         for tile_id in player['handIds'] + ([player['drawnId']] if player['drawnId'] else []):

@@ -125,7 +125,7 @@ export function renderTable(game: GameState, points?: readonly number[], settlem
       const backHand = document.querySelector<HTMLElement>(`.concealed-hand[data-player-id="${displayId}"]`);
       if (backHand) {
         if (settlement?.reason === 'kyuushu-kyuuhai' && game.abortiveDrawPlayerId === id) {
-          renderPublicCpuDrawHand(backHand, player, seatNames, displayId === 2);
+          renderPublicCpuDrawHand(backHand, player, seatNames);
         } else if (winningResult && player.control === 'cpu') renderPublicCpuHand(backHand, game, winningResult, seatNames);
         else if (player.control === 'cpu' && settlement?.reason === 'draw' && settlement.tenpai?.[id]) {
           renderPublicCpuDrawHand(backHand, player, seatNames, displayId === 2);
