@@ -684,7 +684,7 @@ MOCK = r"""
         return;
       }
       const winnerId = kind === 'opponent-tsumo' ? 3 : 0;
-      const method = kind.endsWith('ron') ? 'ron' : 'tsumo';
+      const method = kind.endsWith('ron') || kind === 'opponent-ron-top' ? 'ron' : 'tsumo';
       const discarderId = method === 'ron' ? (kind === 'self-ron' ? 1 : 2) : undefined;
       const matchEnded = kind === 'match-ended';
       roundNumber = matchEnded ? 4 : 1;
@@ -2718,6 +2718,8 @@ with sync_playwright() as p:
             wait_for(f"""(() => {{
               const view=window.onlineUiTest.onlineGameController.view;
               return view?.status==='round-ended' && view.result?.reason &&
+                ({'view.result.winners?.[0]?.winnerId === 0' if scenario == 'opponent-ron-top' else 'true'}) &&
+                ({'view.result.reason === \'ron\'' if scenario == 'opponent-ron-top' else 'true'}) &&
                 document.querySelector('#online-show-result')?.hidden===false;
             }})()""")
             orientation = page.evaluate('''() => {
@@ -2776,7 +2778,17 @@ with sync_playwright() as p:
                         .slice().sort((a,b)=>key(a.tile)-key(b.tile)||a.id.localeCompare(b.id)).map(publicTile=>tileLabel(publicTile.tile));
                     }''')
                     assert hand['order'] == list(reversed(expected_labels)), (ENGINE, scenario, hand, expected_labels)
-                    assert page.locator('[data-online-hand="top"] .public-hand-tile.winning-tile').count() == 1, (ENGINE, scenario, 'winning tile highlight')
+                    screen_order = page.locator('[data-online-hand="top"] .public-hand-tile').evaluate_all(
+                        "tiles => tiles.slice().sort((a,b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left).map(tile => tile.querySelector('svg')?.getAttribute('aria-label'))")
+                    assert screen_order == list(reversed(expected_labels)), (ENGINE, scenario, screen_order, expected_labels)
+                    winning_label = page.evaluate('''() => {
+                      const tile=window.onlineUiTest.onlineGameController.view.result.winners[0].winningTile.tile;
+                      return tile.category==='honor'
+                        ?({east:'東',south:'南',west:'西',north:'北',white:'白',green:'發',red:'中'}[tile.honor])
+                        :`${tile.isRed?'赤':''}${tile.rank}${{man:'萬',pin:'筒',sou:'索'}[tile.suit]}`;
+                    }''')
+                    highlighted = page.locator('[data-online-hand="top"] .public-hand-tile.winning-tile')
+                    assert highlighted.count() == 1 and highlighted.locator('svg').get_attribute('aria-label') == winning_label, (ENGINE, scenario, 'winning tile highlight', winning_label)
         assert not errors, f'{ENGINE} online public-hand browser errors: {errors}'
         print(json.dumps({'browser': ENGINE, 'onlinePublicHandScenarios': ['kyuushu','opponent-tsumo','opponent-ron','opponent-ron-top','self-tsumo'], 'result': 'pass'}), flush=True)
         browser.close()
