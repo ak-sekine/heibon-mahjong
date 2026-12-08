@@ -523,7 +523,7 @@ export class OnlineGameController {
       }
       const isExhaustiveDrawTenpai = view.result?.reason === 'draw' && Boolean(view.result.tenpai?.[seat.seat]);
       const tiles = visible && isWinningHand
-        ? sortPublicHandForDisplay(visible)
+        ? sortPublicHandForDisplay(visible, { reverse: position === 'top' && view.result?.reason === 'ron' })
         : visible && isExhaustiveDrawTenpai
           ? sortPublicHandForDisplay(visible, { redTieBreak: false, reverse: position === 'top' })
           : visible ?? Array.from({ length: seat.concealedCount }, () => null);

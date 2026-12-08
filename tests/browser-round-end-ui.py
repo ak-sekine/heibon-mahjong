@@ -494,7 +494,9 @@ with sync_playwright() as p:
                 }
                 const label = tile => tile.category === 'honor' ? ({east:'東',south:'南',west:'西',north:'北',white:'白',green:'發',red:'中'})[tile.honor]
                   : `${tile.isRed?'赤':''}${tile.rank}${({man:'萬',pin:'筒',sou:'索'})[tile.suit]}`;
-                return {id:win.winnerId, expected:expected.map(tile => label(tile.tile)),
+                const expectedLabels = expected.map(tile => label(tile.tile));
+                if (win.winMethod === 'ron' && win.winnerId === 2) expectedLabels.reverse();
+                return {id:win.winnerId, expected:expectedLabels,
                   actual:nodes.map(node => node.querySelector('svg').getAttribute('aria-label')),
                   geometry:measured,negativeControls,
                   winningCount:nodes.filter(node => node.classList.contains('winning-tile')).length};

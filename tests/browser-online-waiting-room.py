@@ -2712,7 +2712,7 @@ with sync_playwright() as p:
         page.locator('#view-table').click()
         assert not page.locator('#result-dialog').is_visible()
 
-        for scenario, viewer in [('kyuushu', 0), ('opponent-tsumo', 1), ('opponent-ron', 1), ('self-tsumo', 0)]:
+        for scenario, viewer in [('kyuushu', 0), ('opponent-tsumo', 1), ('opponent-ron', 1), ('opponent-ron-top', 2), ('self-tsumo', 0)]:
             page.evaluate('args => window.onlineMock.setResultScenario(args.scenario, args.viewer)',
                           {'scenario': scenario, 'viewer': viewer})
             wait_for(f"""(() => {{
@@ -2764,8 +2764,21 @@ with sync_playwright() as p:
                         .revealedHand.map(publicTile=>tileLabel(publicTile.tile));
                     }''')
                     assert hand['order'] == expected_labels, (ENGINE, scenario, hand, expected_labels)
+                if scenario == 'opponent-ron-top':
+                    expected_labels = page.evaluate('''() => {
+                      const tileLabel=tile=>tile.category==='honor'
+                        ?({east:'東',south:'南',west:'西',north:'北',white:'白',green:'發',red:'中'}[tile.honor])
+                        :`${tile.isRed?'赤':''}${tile.rank}${{man:'萬',pin:'筒',sou:'索'}[tile.suit]}`;
+                      const view=window.onlineUiTest.onlineGameController.view;
+                      const winner=view.result.winners[0].winnerId;
+                      const key=tile=>tile.category==='honor' ? 27+['east','south','west','north','white','green','red'].indexOf(tile.honor) : ['man','pin','sou'].indexOf(tile.suit)*9+tile.rank-1;
+                      return view.seats.find(seat=>seat.seat===winner).revealedHand
+                        .slice().sort((a,b)=>key(a.tile)-key(b.tile)||a.id.localeCompare(b.id)).map(publicTile=>tileLabel(publicTile.tile));
+                    }''')
+                    assert hand['order'] == list(reversed(expected_labels)), (ENGINE, scenario, hand, expected_labels)
+                    assert page.locator('[data-online-hand="top"] .public-hand-tile.winning-tile').count() == 1, (ENGINE, scenario, 'winning tile highlight')
         assert not errors, f'{ENGINE} online public-hand browser errors: {errors}'
-        print(json.dumps({'browser': ENGINE, 'onlinePublicHandScenarios': ['kyuushu','opponent-tsumo','opponent-ron','self-tsumo'], 'result': 'pass'}), flush=True)
+        print(json.dumps({'browser': ENGINE, 'onlinePublicHandScenarios': ['kyuushu','opponent-tsumo','opponent-ron','opponent-ron-top','self-tsumo'], 'result': 'pass'}), flush=True)
         browser.close()
         raise SystemExit(0)
     page.evaluate("window.onlineMock.showDeclarations([{seat: 0, kind: 'riichi'}, {seat: 2, kind: 'ron'}])")
@@ -3199,6 +3212,7 @@ with sync_playwright() as p:
     result_scenarios = [
       ('self-tsumo', 0, ['ツモ和了！', '和了者：テストホスト', '立直 1翻', '通常ドラ：1枚（1翻）', '裏ドラ：1枚（1翻）', '赤ドラ：1枚（1翻）', '符：30符', 'CPU1（子） → テストホスト', '局終了後の持ち点']),
       ('opponent-ron', 1, ['ロン和了！', '和了者：テストホスト', '放銃者：CPU1', '支払い', '局終了後の持ち点']),
+      ('opponent-ron-top', 2, ['ロン和了！', '和了者：テストホスト', '放銃者：CPU3', '支払い', '局終了後の持ち点']),
       ('opponent-tsumo', 1, ['ツモ和了！', '和了者：CPU2', '局終了後の持ち点']),
       ('self-ron', 0, ['ロン和了！', '和了者：テストホスト', '放銃者：テスト参加者', '局終了後の持ち点']),
       ('draw', 0, ['荒牌流局', 'CPU1：テンパイ', '供託：1本を次局へ持ち越し', '局終了後の持ち点']),
@@ -3212,7 +3226,7 @@ with sync_playwright() as p:
       if scenario_index:
         page.evaluate('args => window.onlineMock.setResultScenario(args.scenario, args.viewer)', {'scenario': scenario, 'viewer': viewer})
       expected_status = 'match-ended' if scenario == 'match-ended' else 'round-ended'
-      expected_reason = 'draw' if scenario in ('draw', 'draw-right') else 'kyuushu-kyuuhai' if scenario == 'kyuushu' else 'ron' if scenario.endswith('ron') else 'tsumo'
+      expected_reason = 'draw' if scenario in ('draw', 'draw-right') else 'kyuushu-kyuuhai' if scenario == 'kyuushu' else 'ron' if scenario.endswith('ron') or scenario == 'opponent-ron-top' else 'tsumo'
       expected_winner = None if scenario in ('draw', 'draw-right', 'kyuushu') else 3 if scenario == 'opponent-tsumo' else 0
       wait_for(f"""(() => {{
         const view = window.onlineUiTest.onlineGameController.view;

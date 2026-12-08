@@ -126,7 +126,10 @@ export function renderTable(game: GameState, points?: readonly number[], settlem
       if (backHand) {
         if (settlement?.reason === 'kyuushu-kyuuhai' && game.abortiveDrawPlayerId === id) {
           renderPublicCpuDrawHand(backHand, player, seatNames);
-        } else if (winningResult && player.control === 'cpu') renderPublicCpuHand(backHand, game, winningResult, seatNames);
+        } else if (winningResult && player.control === 'cpu') renderPublicCpuHand(
+          backHand, game, winningResult, seatNames,
+          displayId === 2 && winningResult.winMethod === 'ron',
+        );
         else if (player.control === 'cpu' && settlement?.reason === 'draw' && settlement.tenpai?.[id]) {
           renderPublicCpuDrawHand(backHand, player, seatNames, displayId === 2);
         } else {
@@ -257,14 +260,16 @@ function winningPhysicalTile(game: GameState, result: TsumoResult | RonCandidate
 }
 
 /** Sort a display-only copy; ron remains in the river and tsumo in drawnTile. */
-function sortedWinningTiles(game: GameState, result: TsumoResult | RonCandidate): PhysicalTile[] {
-  return [...game.players[result.winnerId].hand, winningPhysicalTile(game, result)]
-    .sort((a, b) => tileOrder(a.tile) - tileOrder(b.tile) || a.id.localeCompare(b.id));
+function sortedWinningTiles(game: GameState, result: TsumoResult | RonCandidate, reverse = false): PhysicalTile[] {
+  return sortPublicHandForDisplay(
+    [...game.players[result.winnerId].hand, winningPhysicalTile(game, result)],
+    { redTieBreak: false, reverse },
+  );
 }
 
-function renderPublicCpuHand(container: HTMLElement, game: GameState, result: TsumoResult | RonCandidate, seatNames: readonly string[]): void {
+function renderPublicCpuHand(container: HTMLElement, game: GameState, result: TsumoResult | RonCandidate, seatNames: readonly string[], reverse = false): void {
   const player = game.players[result.winnerId];
-  renderRevealedCpuHand(container, player, sortedWinningTiles(game, result), seatNames, result.winningTileId);
+  renderRevealedCpuHand(container, player, sortedWinningTiles(game, result, reverse), seatNames, result.winningTileId);
 }
 
 function renderPublicCpuDrawHand(container: HTMLElement, player: PlayerState, seatNames: readonly string[], reverse = false): void {
