@@ -66,6 +66,8 @@ test('Issue 56: online revealed hands use one display order without mutating the
   const original = mixed.map(tile => tile.id);
   const sorted = sortPublicHandForDisplay(mixed);
   assert.deepEqual(sorted.map(tile => tile.id), ['man-2', 'man-5', 'man-5-red', 'pin-4', 'pin-4-copy', 'honor-east']);
+  assert.deepEqual(sortPublicHandForDisplay(mixed, { reverse: true }).map(tile => tile.id),
+    ['honor-east', 'pin-4-copy', 'pin-4', 'man-5-red', 'man-5', 'man-2']);
   assert.deepEqual(mixed.map(tile => tile.id), original);
   assert.equal(new Set(sorted.map(tile => tile.id)).size, mixed.length);
 });

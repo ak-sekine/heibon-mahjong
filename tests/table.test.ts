@@ -468,6 +468,7 @@ test('confirmed draw publishes only tenpai CPU hands, summarizes settlement and 
               : 27 + ['east', 'south', 'west', 'north', 'white', 'green', 'red'].indexOf(tile.honor);
             return order(a.tile) - order(b.tile) || a.id.localeCompare(b.id);
           });
+          if (id === 2) sorted.reverse();
           assert.deepEqual(tiles.map(tile => tile.children[0].innerHTML), sorted.map(tile => tileSvgMarkup(tile.tile)));
         }
       }

@@ -20,6 +20,7 @@ import { yakuDisplayName } from './yaku-names.ts';
 import { yakumanMultiplierName, winTotalLabel } from './yakuman-display-name.ts';
 import { pendingDiscardTarget } from './pending-discard.ts';
 import { riichiRiverReference } from './riichi-river-reference.ts';
+import { sortPublicHandForDisplay } from './public-hand-order.ts';
 export { yakuDisplayName } from './yaku-names.ts';
 
 const windName = (wind: SeatWind): string => t(`wind.${wind}`);
@@ -124,10 +125,10 @@ export function renderTable(game: GameState, points?: readonly number[], settlem
       const backHand = document.querySelector<HTMLElement>(`.concealed-hand[data-player-id="${displayId}"]`);
       if (backHand) {
         if (settlement?.reason === 'kyuushu-kyuuhai' && game.abortiveDrawPlayerId === id) {
-          renderPublicCpuDrawHand(backHand, player, seatNames);
+          renderPublicCpuDrawHand(backHand, player, seatNames, displayId === 2);
         } else if (winningResult && player.control === 'cpu') renderPublicCpuHand(backHand, game, winningResult, seatNames);
         else if (player.control === 'cpu' && settlement?.reason === 'draw' && settlement.tenpai?.[id]) {
-          renderPublicCpuDrawHand(backHand, player, seatNames);
+          renderPublicCpuDrawHand(backHand, player, seatNames, displayId === 2);
         } else {
           backHand.setAttribute('aria-label', t('accessibility.hiddenHand', { name: seatNames[id], count }));
           backHand.replaceChildren(...Array.from({length:count},()=>{
@@ -266,9 +267,9 @@ function renderPublicCpuHand(container: HTMLElement, game: GameState, result: Ts
   renderRevealedCpuHand(container, player, sortedWinningTiles(game, result), seatNames, result.winningTileId);
 }
 
-function renderPublicCpuDrawHand(container: HTMLElement, player: PlayerState, seatNames: readonly string[]): void {
-  const tiles = [...player.hand, ...(player.drawnTile ? [player.drawnTile] : [])]
-    .sort((a, b) => tileOrder(a.tile) - tileOrder(b.tile) || a.id.localeCompare(b.id));
+function renderPublicCpuDrawHand(container: HTMLElement, player: PlayerState, seatNames: readonly string[], reverse = false): void {
+  const tiles = sortPublicHandForDisplay(
+    [...player.hand, ...(player.drawnTile ? [player.drawnTile] : [])], { reverse });
   renderRevealedCpuHand(container, player, tiles, seatNames);
 }
 

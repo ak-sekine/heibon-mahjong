@@ -525,7 +525,7 @@ export class OnlineGameController {
       const tiles = visible && isWinningHand
         ? sortPublicHandForDisplay(visible)
         : visible && isExhaustiveDrawTenpai
-          ? (position === 'top' ? sortPublicHandForDisplay(visible, { redTieBreak: false }).reverse() : sortPublicHandForDisplay(visible, { redTieBreak: false }))
+          ? sortPublicHandForDisplay(visible, { redTieBreak: false, reverse: position === 'top' })
           : visible ?? Array.from({ length: seat.concealedCount }, () => null);
       handNode.setAttribute('aria-label', t('accessibility.hand.named', { player: onlinePlayerName(view, seat.seat), hand: visible ? t('accessibility.hand.visible') : t('accessibility.hand.hidden'), count: tiles.length }));
       for (const tile of tiles) {
