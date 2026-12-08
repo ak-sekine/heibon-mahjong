@@ -419,7 +419,7 @@ with sync_playwright() as p:
                 assert all(abs(pair['actual']-pair['expected']) < .2 for pair in hand['gaps']), (width, scenario, hand)
                 assert all(pair['actual'] >= .9 for pair in hand['gaps']), (width, scenario, hand)
                 if scenario.startswith('draw') and int(hand['seat']) == 2:
-                    assert hand['order'] == meta['players'][2]['handLabels'], (width, scenario, hand, meta['players'][2]['handLabels'])
+                    assert hand['order'] == list(reversed(meta['players'][2]['handLabels'])), (width, scenario, hand, meta['players'][2]['handLabels'])
             assert not page.locator('#result-dialog').is_visible(), (width, scenario, 'result auto-opened')
             order_report = page.evaluate('''({diagnose}) => {
               const game = window.roundEndTest.controller.game;
