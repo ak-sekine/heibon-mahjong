@@ -494,9 +494,10 @@ with sync_playwright() as p:
                 }
                 const label = tile => tile.category === 'honor' ? ({east:'東',south:'南',west:'西',north:'北',white:'白',green:'發',red:'中'})[tile.honor]
                   : `${tile.isRed?'赤':''}${tile.rank}${({man:'萬',pin:'筒',sou:'索'})[tile.suit]}`;
-                const expectedLabels = expected.map(tile => label(tile.tile));
-                if (win.winMethod === 'ron' && win.winnerId === 2) expectedLabels.reverse();
-                return {id:win.winnerId, expected:expectedLabels,
+                const expectedDetail = expected.map(tile => label(tile.tile));
+                const expectedTable = [...expectedDetail];
+                if (win.winMethod === 'ron' && win.winnerId === 2) expectedTable.reverse();
+                return {id:win.winnerId, expectedDetail, expectedTable,
                   actual:nodes.map(node => node.querySelector('svg').getAttribute('aria-label')),
                   geometry:measured,negativeControls,
                   winningCount:nodes.filter(node => node.classList.contains('winning-tile')).length};
@@ -506,7 +507,7 @@ with sync_playwright() as p:
                 if hand_order['negativeControls'] is not None:
                     print('::notice title=Issue 53 hand geometry::' + json.dumps({'browser': ENGINE, 'width': width,
                         'scenario': scenario, **hand_order}), flush=True)
-                assert hand_order['actual'] == hand_order['expected'], (width, scenario, hand_order)
+                assert hand_order['actual'] == hand_order['expectedTable'], (width, scenario, hand_order)
                 assert hand_order['geometry']['valid'] and hand_order['winningCount'] == 1, (width, scenario, hand_order)
                 if hand_order['negativeControls'] is not None:
                     assert not hand_order['geometry']['legacyMonotonic'], (width, scenario, 'old viewport-X predicate should fail on the rotated seat', hand_order)
@@ -678,7 +679,7 @@ with sync_playwright() as p:
             assert page.locator('#result-dialog').is_visible(), (width, scenario, 'detail did not open')
             for hand_order in order_report:
                 detail = page.locator(f'.winner-result[data-winner-id="{hand_order["id"]}"] .winning-hand')
-                assert detail.locator('svg').evaluate_all('nodes => nodes.map(node => node.getAttribute("aria-label"))') == hand_order['expected'], (width, scenario, hand_order)
+                assert detail.locator('svg').evaluate_all('nodes => nodes.map(node => node.getAttribute("aria-label"))') == hand_order['expectedDetail'], (width, scenario, hand_order)
                 assert detail.locator('li').evaluate_all('nodes => nodes.every((node,i) => { const box=node.getBoundingClientRect(); return box.width>0 && (!i || box.left>=nodes[i-1].getBoundingClientRect().right-0.1); })'), (width, scenario, 'detail visual order')
 
             if meta['reason'] == 'draw':
