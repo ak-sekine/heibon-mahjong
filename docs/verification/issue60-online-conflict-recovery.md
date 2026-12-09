@@ -30,6 +30,12 @@ behavior was changed.
   duplicate request IDs, and already-answered decisions. The new contract test
   checks that each rejection has Japanese and English client mappings and that
   the pending-release/resync paths remain present.
+- The `ACTION_SYNC_ONLY` browser fixture now injects one stale room revision
+  during Ready and one expired decision response. It verifies the Ready button
+  can be used again after the refreshed room state, the expired decision is
+  shown as unavailable, pending controls are released, and the same decision
+  request is not sent again. Chromium and WebKit execution is delegated to the
+  existing required Browser UI CI matrix.
 - Chromium/WebKit browser verification and iPhone Safari verification are not
   performed in this candidate; the existing required CI remains the acceptance
   gate.

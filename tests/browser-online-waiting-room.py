@@ -147,6 +147,7 @@ MOCK = r"""
   let omitNextActionRateLimitRequestId = false;
   let rateLimitNextSync = false;
   let staleNextGameSync = false;
+  let staleNextDecision = false;
   let suppressNextGameBroadcast = false;
   let gameStateSyncRequests = 0;
   let stateBeforeNextGameResult = false;
@@ -169,6 +170,7 @@ MOCK = r"""
   const gameActions = [];
   const gameActionRequests = [];
   let rejectNextFinalize = false;
+  let staleNextRoomAction = false;
   let tickets = 0;
   let nextSocketSeat = 0;
   let copied = '';
@@ -316,6 +318,14 @@ MOCK = r"""
         if (message.type === 'pass-ron') { phase = 'awaiting-call'; decision = null; }
         else if (message.type === 'pass-call' || message.type === 'declare-call') { phase = 'awaiting-discard'; turnPlayerId = this.seat; decision = null; }
         else { phase = 'won'; gameStatus = 'round-ended'; decision = null; }
+        if (staleNextDecision) {
+          staleNextDecision = false;
+          phase = 'awaiting-discard'; turnPlayerId = this.seat; decision = null;
+          gameRevision++;
+          gameResult(this, message, false, 'stale_decision');
+          broadcastGame('game-state');
+          return;
+        }
         gameRevision++;
         gameResult(this, message, true);
         broadcastGame('game-state');
@@ -343,6 +353,13 @@ MOCK = r"""
         result(this, message, true);
         broadcast();
       } else if (message.type === 'set-ready') {
+        if (staleNextRoomAction) {
+          staleNextRoomAction = false;
+          state.revision++;
+          result(this, message, false, 'revision_conflict');
+          broadcast();
+          return;
+        }
         if (!canSetReady(message)) return result(this, message, false, 'room_finalized');
         state.seats[0].ready = message.ready;
         state.revision++;
@@ -786,6 +803,7 @@ MOCK = r"""
     },
     forceDisconnect() { sockets.filter(socket => socket.readyState === MockWebSocket.OPEN).at(-1)?.forceDisconnect(); },
     rejectNextFinalize() { rejectNextFinalize = true; },
+    staleNextRoomAction() { staleNextRoomAction = true; },
     dropNextGameResult() { dropNextGameResult = true; },
     releaseHeldGameResult() {
       if (!heldGameResult) throw new Error('no held game result is waiting');
@@ -797,6 +815,7 @@ MOCK = r"""
     rateLimitNextGameActionLegacy() { rateLimitNextAction = true; omitNextActionRateLimitRequestId = true; },
     rateLimitNextGameSync() { rateLimitNextSync = true; },
     staleNextGameSync() { staleNextGameSync = true; },
+    staleNextDecision() { staleNextDecision = true; },
     suppressNextGameBroadcast() { suppressNextGameBroadcast = true; },
     sendStaleGameStates(count) {
       sockets.filter(socket => socket.readyState === MockWebSocket.OPEN).forEach(socket => {
@@ -1597,7 +1616,13 @@ with sync_playwright() as p:
         page.locator('#online-create').click()
         wait_for("!document.querySelector('#online-ready').hidden")
         page.evaluate('window.onlineMock.addGuest(); window.onlineMock.setGuestReady(true)')
+        page.evaluate('window.onlineMock.staleNextRoomAction()')
         page.locator('#online-ready').click()
+        wait_for("document.querySelector('#online-error').textContent.includes('ルーム状態が更新されました')")
+        assert page.locator('#online-ready').is_enabled(), 'a room revision conflict left Ready disabled'
+        assert not page.evaluate('window.onlineMock.snapshot().room.seats[0].ready'), 'a rejected Ready changed the room'
+        page.locator('#online-ready').click()
+        wait_for("window.onlineMock.snapshot().room.seats[0].ready === true")
         wait_for("!document.querySelector('#online-finalize').disabled")
         page.locator('#online-finalize').click()
         wait_for("!document.querySelector('#online-start-game').hidden")
@@ -3078,6 +3103,14 @@ with sync_playwright() as p:
     wait_for("document.querySelector('#online-call-controls').hidden === true")
     assert page.evaluate('window.onlineMock.gameActions.length') == multi_actions_before + 1
     assert page.locator('#online-candidate-options button[data-action-choice="call"]').count() == 0
+
+    # An expired decision releases the wait, syncs the fresh state, and is not resent.
+    page.evaluate('window.onlineMock.showCall(); window.onlineMock.staleNextDecision()')
+    wait_for("document.querySelector('#online-call-controls').hidden === false")
+    stale_decision_requests_before = page.evaluate('window.onlineMock.gameActionRequests.length')
+    page.locator('#online-pass-call').click()
+    wait_for("document.querySelector('#online-call-controls').hidden && document.querySelector('#online-error').textContent.includes('この判断はすでに選べません')")
+    assert page.evaluate('(before) => window.onlineMock.gameActionRequests.length - before', stale_decision_requests_before) == 1, 'a stale decision was automatically resent'
 
     page.evaluate('window.onlineMock.showCallCandidates()')
     page.locator('#online-call-chi').click()

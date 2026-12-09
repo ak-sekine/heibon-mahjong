@@ -454,7 +454,7 @@ export const enMessages = {
   "errors.socket.invalid_kyuushu_kyuuhai": "You cannot declare Nine Terminals and Honors now.",
   "errors.socket.decision_pending": "Confirm your Ron or call decision before acting.",
   "errors.socket.stale_revision": "The game state changed. Check the screen and choose an action that is currently available.",
-  "errors.socket.stale_decision": "Another player changed the decision window. Check the latest choices.",
+  "errors.socket.stale_decision": "This decision is no longer available. Check the latest state.",
   "errors.socket.already_responded": "You have already answered this decision.",
   "errors.socket.not_eligible": "You are not eligible for this decision.",
   "errors.socket.game_in_progress": "The room cannot be closed during a match.",
