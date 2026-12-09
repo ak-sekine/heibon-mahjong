@@ -66,7 +66,7 @@ const socketErrorMessages = Object.fromEntries([
   'room_closed', 'unauthorized', 'already_started', 'game_not_started', 'game_not_playing',
   'round_not_ended', 'round_not_available', 'not_your_turn', 'invalid_action', 'invalid_option',
   'invalid_riichi', 'invalid_tsumo', 'invalid_kyuushu_kyuuhai', 'decision_pending',
-  'stale_decision', 'already_responded', 'not_eligible', 'game_in_progress',
+  'stale_revision', 'stale_decision', 'already_responded', 'not_eligible', 'game_in_progress',
 ].map(code => [code, `errors.socket.${code}` as NoArgMessageKey])) as Record<string, NoArgMessageKey>;
 const httpErrorKey = (code: string): NoArgMessageKey => code === 'network_error' ? 'online.http.network'
   : roomErrorMessages[code] ?? 'online.http.unknown';
