@@ -117,13 +117,17 @@ with sync_playwright() as playwright:
           const titleBox = title.getBoundingClientRect();
           const questionBox = question.getBoundingClientRect();
           const titleStyle = getComputedStyle(title);
+          const titleRange = document.createRange();
+          titleRange.selectNodeContents(title);
+          const titleRangeRect = titleRange.getBoundingClientRect();
           return {titleBox: {left:titleBox.left, right:titleBox.right, top:titleBox.top, bottom:titleBox.bottom},
             questionBox: {left:questionBox.left, right:questionBox.right, top:questionBox.top, bottom:questionBox.bottom},
             titleWhiteSpace:titleStyle.whiteSpace,
-            titleLines: Math.round(titleBox.height / parseFloat(titleStyle.lineHeight || titleStyle.fontSize)),
+            titleRangeRect: {left:titleRangeRect.left, right:titleRangeRect.right, top:titleRangeRect.top, bottom:titleRangeRect.bottom},
+            titleFits: title.scrollWidth <= title.clientWidth && titleRangeRect.left >= titleBox.left - 1 && titleRangeRect.right <= titleBox.right + 1 && titleRangeRect.top >= titleBox.top - 1 && titleRangeRect.bottom <= titleBox.bottom + 1,
             noHorizontalOverflow: dialog.scrollWidth <= dialog.clientWidth && document.documentElement.scrollWidth <= innerWidth};
         }''')
-        assert layout['titleWhiteSpace'] == 'nowrap' and layout['titleLines'] == 1, (width, height, layout)
+        assert layout['titleWhiteSpace'] == 'nowrap' and layout['titleFits'], (width, height, layout)
         assert layout['titleBox']['left'] <= layout['questionBox']['left'] + 1, (width, height, layout)
         assert layout['questionBox']['top'] >= layout['titleBox']['bottom'] - 1, (width, height, layout)
         assert layout['questionBox']['right'] <= width + 1 and layout['noHorizontalOverflow'], (width, height, layout)
