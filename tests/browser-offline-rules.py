@@ -110,10 +110,32 @@ with sync_playwright() as playwright:
         assert page.locator('#local-table').is_visible()
         assert_same_state()
 
+    def assert_new_game_header_layout(width, height):
+        layout = page.locator('#new-game-dialog').evaluate('''dialog => {
+          const title = dialog.querySelector('#new-game-title');
+          const question = dialog.querySelector('#new-game-question');
+          const titleBox = title.getBoundingClientRect();
+          const questionBox = question.getBoundingClientRect();
+          const titleStyle = getComputedStyle(title);
+          return {titleBox: {left:titleBox.left, right:titleBox.right, top:titleBox.top, bottom:titleBox.bottom},
+            questionBox: {left:questionBox.left, right:questionBox.right, top:questionBox.top, bottom:questionBox.bottom},
+            titleWhiteSpace:titleStyle.whiteSpace,
+            titleLines: Math.round(titleBox.height / parseFloat(titleStyle.lineHeight || titleStyle.fontSize)),
+            noHorizontalOverflow: dialog.scrollWidth <= dialog.clientWidth && document.documentElement.scrollWidth <= innerWidth};
+        }''')
+        assert layout['titleWhiteSpace'] == 'nowrap' and layout['titleLines'] == 1, (width, height, layout)
+        assert layout['titleBox']['left'] <= layout['questionBox']['left'] + 1, (width, height, layout)
+        assert layout['questionBox']['top'] >= layout['titleBox']['bottom'] - 1, (width, height, layout)
+        assert layout['questionBox']['right'] <= width + 1 and layout['noHorizontalOverflow'], (width, height, layout)
+
     for fmt, label in [('tonpu', '東風戦'), ('tonnan', '半荘戦（東南戦）')]:
         page.locator('#main-menu-toggle').click()
         page.locator('#new-game').click()
         assert page.locator('#new-game-dialog #new-game-rules-editor').is_visible()
+        for header_width, header_height in [(320, 480), (375, 667), (390, 844)]:
+            page.set_viewport_size({'width': header_width, 'height': header_height})
+            assert_new_game_header_layout(header_width, header_height)
+        page.set_viewport_size({'width': 390, 'height': 844})
         assert page.locator('#rule-settings-dialog').count() == 0, 'standalone rules dialog remained available'
         assert page.locator('#new-game-dialog #new-game-rules').count() == 0, 'offline creation still requires a rules navigation button'
         default_rule_values = {
