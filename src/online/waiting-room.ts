@@ -50,6 +50,11 @@ const SESSION_KEY = environmentStorageKey('heibon-mahjong-online-session');
 // Worker sends the action result immediately before its game-state broadcast.
 // Allow the following WebSocket frame to arrive before asking for a snapshot.
 const GAME_STATE_CONFIRMATION_GRACE_MS = 250;
+// A read-only game-state request detects a transport that stays OPEN without
+// making normal WebSocket close/error events observable. It is only used while
+// the game is visible and active; action/sync paths keep priority over it.
+const GAME_CONNECTION_PROBE_INTERVAL_MS = 10_000;
+const GAME_CONNECTION_PROBE_TIMEOUT_MS = 5_000;
 const ROOM_CODE_PATTERN = /^[A-HJ-NP-Z2-9]{6}$/u;
 const SEAT_NAME_KEYS = ['wind.east', 'wind.south', 'wind.west', 'wind.north'] as const;
 const roomErrorMessages = Object.fromEntries([
@@ -131,6 +136,8 @@ export class OnlineWaitingRoom {
   private stateSyncPending = false;
   private gameStateSyncTimer: number | null = null;
   private gameStateSyncPending = false;
+  private gameConnectionProbeTimer: number | null = null;
+  private gameConnectionProbePending = false;
   private gameActionStateTimer: number | null = null;
   private gameActionRetryAt = 0;
   private reconnectAttempt = 0;
@@ -211,6 +218,7 @@ export class OnlineWaitingRoom {
       else {
         this.clearReconnectTimer();
         this.clearStateSyncTimer();
+        this.clearGameConnectionProbeTimer();
       }
     });
     window.addEventListener('pagehide', () => {
@@ -219,6 +227,7 @@ export class OnlineWaitingRoom {
       this.clearStableConnectionTimer();
       this.clearStateSyncTimer();
       this.clearGameStateSyncTimer();
+      this.clearGameConnectionProbeTimer();
       this.clearPendingActionTimer();
       this.clearPendingGameActionTimer();
       this.connectGeneration++;
@@ -612,6 +621,8 @@ export class OnlineWaitingRoom {
         this.clearStableConnectionTimer();
         this.clearStateSyncTimer();
         this.clearGameStateSyncTimer();
+        this.clearGameConnectionProbeTimer();
+        this.gameConnectionProbePending = false;
         this.clearGameActionStateTimer();
         this.gameStateSyncPending = false;
         this.socket = null;
@@ -715,6 +726,11 @@ export class OnlineWaitingRoom {
       diagnosticLog.record('INFO', message.type === 'game-state' ? 'game_state_updated' : message.type, { gameRevision });
       if (message.type === 'game-state') {
         this.clearGameStateSyncTimer();
+        if (this.gameConnectionProbePending) {
+          this.gameConnectionProbePending = false;
+          diagnosticLog.record('INFO', 'game_connection_probe_succeeded', { source: 'periodic_probe', gameRevision });
+        }
+        this.clearGameConnectionProbeTimer();
         if (this.gameStateSyncPending) diagnosticLog.record('INFO', 'game_state_sync_response_received', { gameRevision });
         this.gameStateSyncPending = false;
       }
@@ -750,6 +766,7 @@ export class OnlineWaitingRoom {
         }
       }
       this.renderControls();
+      if (this.gameActive && !this.gameTerminated) this.scheduleGameConnectionProbe();
       return;
     }
     if (message.type === 'seat-taken-over') {
@@ -1075,6 +1092,8 @@ export class OnlineWaitingRoom {
     if (pending) pending.syncAttempts++;
     this.gameStateSyncPending = true;
     this.clearGameStateSyncTimer();
+    this.clearGameConnectionProbeTimer();
+    this.gameConnectionProbePending = false;
     this.gameStateSyncTimer = window.setTimeout(() => {
       this.gameStateSyncTimer = null;
       if (!this.isCurrentSocket(socket, generation) || !this.gameStateSyncPending) return;
@@ -1301,6 +1320,8 @@ export class OnlineWaitingRoom {
     this.clearStableConnectionTimer();
     this.clearStateSyncTimer();
     this.clearGameStateSyncTimer();
+    this.clearGameConnectionProbeTimer();
+    this.gameConnectionProbePending = false;
     this.clearGameActionStateTimer();
     this.gameStateSyncPending = false;
     this.clearPendingActionTimer();
@@ -1327,6 +1348,51 @@ export class OnlineWaitingRoom {
 
   private isSocketOpen(): boolean {
     return this.socket?.readyState === WebSocket.OPEN;
+  }
+
+  private scheduleGameConnectionProbe(): void {
+    this.clearGameConnectionProbeTimer();
+    if (!this.gameActive || this.gameTerminated || document.visibilityState === 'hidden' ||
+        !this.session || !this.isSocketOpen() || !navigator.onLine || this.gameConnectionProbePending ||
+        this.pendingAction || this.pendingGameAction || this.stateSyncPending || this.gameStateSyncPending) return;
+    const socket = this.socket;
+    const generation = this.connectGeneration;
+    this.gameConnectionProbeTimer = window.setTimeout(() => {
+      this.gameConnectionProbeTimer = null;
+      if (!this.isCurrentSocket(socket!, generation) || !this.gameActive || this.gameTerminated ||
+          document.visibilityState === 'hidden' || this.pendingAction || this.pendingGameAction ||
+          this.stateSyncPending || this.gameStateSyncPending) {
+        this.scheduleGameConnectionProbe();
+        return;
+      }
+      this.gameConnectionProbePending = true;
+      diagnosticLog.record('INFO', 'game_connection_probe_sent', { source: 'periodic_probe' });
+      try {
+        socket!.send(JSON.stringify({ type: 'request-game-state' }));
+      } catch {
+        this.gameConnectionProbePending = false;
+        this.closeSocket();
+        this.renderControls();
+        this.scheduleReconnect();
+        return;
+      }
+      this.gameConnectionProbeTimer = window.setTimeout(() => {
+        this.gameConnectionProbeTimer = null;
+        if (!this.gameConnectionProbePending || !this.isCurrentSocket(socket!, generation)) return;
+        this.gameConnectionProbePending = false;
+        diagnosticLog.record('ERROR', 'game_connection_probe_timeout', {
+          source: 'periodic_probe', durationMs: GAME_CONNECTION_PROBE_TIMEOUT_MS,
+        });
+        this.closeSocket();
+        this.renderControls();
+        this.scheduleReconnect();
+      }, GAME_CONNECTION_PROBE_TIMEOUT_MS);
+    }, GAME_CONNECTION_PROBE_INTERVAL_MS);
+  }
+
+  private clearGameConnectionProbeTimer(): void {
+    if (this.gameConnectionProbeTimer !== null) window.clearTimeout(this.gameConnectionProbeTimer);
+    this.gameConnectionProbeTimer = null;
   }
 
   private scheduleReconnect(retryAfterMs?: number): void {

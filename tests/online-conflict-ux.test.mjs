@@ -27,3 +27,14 @@ test('game revision and decision conflicts release pending state and resync', ()
   assert.match(waitingRoom, /this\.clearGameActionStateTimer\(\);/);
   assert.match(waitingRoom, /this\.requestGameState\(code\);/);
 });
+
+test('active visible games probe an OPEN socket without blocking actions or readiness', () => {
+  assert.match(waitingRoom, /GAME_CONNECTION_PROBE_INTERVAL_MS = 10_000/);
+  assert.match(waitingRoom, /GAME_CONNECTION_PROBE_TIMEOUT_MS = 5_000/);
+  assert.match(waitingRoom, /!this\.gameActive \|\| this\.gameTerminated \|\| document\.visibilityState === 'hidden'/);
+  assert.match(waitingRoom, /this\.pendingAction \|\| this\.pendingGameAction \|\| this\.stateSyncPending \|\| this\.gameStateSyncPending/);
+  assert.match(waitingRoom, /socket!\.send\(JSON\.stringify\(\{ type: 'request-game-state' \}\)\)/);
+  assert.match(waitingRoom, /game_connection_probe_timeout/);
+  assert.match(waitingRoom, /this\.closeSocket\(\);[\s\S]*this\.scheduleReconnect\(\);/);
+  assert.doesNotMatch(waitingRoom, /game_connection_probe_sent'[\s\S]{0,300}game-connection-state/);
+});
