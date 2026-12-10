@@ -36,6 +36,7 @@ EXPECTED_GROUP_ONE_IDS = {
         'browser-offline-rules-chromium',
         'browser-online-waiting-room-chromium-online-next-round-only-1',
         'browser-online-waiting-room-chromium-online-rematch-multi-client-only-1',
+        'browser-online-waiting-room-chromium-online-open-socket-probe-only-1',
         'browser-riichi-discard-layout-chromium',
         'browser-action-controls-chromium',
         'browser-call-decision-dialog-chromium',
@@ -59,13 +60,13 @@ EXPECTED_GROUP_ONE_IDS = {
 
 
 class BrowserRegressionSelectionTests(unittest.TestCase):
-    def test_manifest_classifies_84_required_and_two_manual_geometry_baselines(self):
+    def test_manifest_classifies_86_required_and_two_manual_geometry_baselines(self):
         required = [item for item in SUITE if item['classification'] == 'required']
         manual = [item for item in SUITE if item['classification'] == 'manual']
 
-        self.assertEqual(len(SUITE), 86)
-        self.assertEqual(len({item['id'] for item in SUITE}), 86)
-        self.assertEqual(len(required), 84)
+        self.assertEqual(len(SUITE), 88)
+        self.assertEqual(len({item['id'] for item in SUITE}), 88)
+        self.assertEqual(len(required), 86)
         self.assertEqual(len(manual), 2)
         self.assertTrue(all(item['group'] in (1, 2) for item in required))
         self.assertTrue(all(item['group'] is None for item in manual))
@@ -89,8 +90,8 @@ class BrowserRegressionSelectionTests(unittest.TestCase):
         geometry_script = select_scenarios(['browser-candidate-geometry.py'], 'both')
         required_indexes = {index for index, item in enumerate(SUITE) if item['classification'] == 'required'}
 
-        self.assertEqual(len(chromium), 47)
-        self.assertEqual(len(webkit), 37)
+        self.assertEqual(len(chromium), 48)
+        self.assertEqual(len(webkit), 38)
         self.assertEqual(set(chromium).intersection(webkit), set())
         self.assertEqual(set(chromium).union(webkit), set(all_engines))
         self.assertEqual(set(all_engines), required_indexes)
@@ -116,8 +117,8 @@ class BrowserRegressionSelectionTests(unittest.TestCase):
             (browser, group): select_scenarios(browser=browser, group=group)
             for browser in ('chromium', 'webkit') for group in (1, 2)
         }
-        self.assertEqual([len(groups[('chromium', 1)]), len(groups[('chromium', 2)])], [16, 31])
-        self.assertEqual([len(groups[('webkit', 1)]), len(groups[('webkit', 2)])], [10, 27])
+        self.assertEqual([len(groups[('chromium', 1)]), len(groups[('chromium', 2)])], [17, 31])
+        self.assertEqual([len(groups[('webkit', 1)]), len(groups[('webkit', 2)])], [10, 28])
         for browser in ('chromium', 'webkit'):
             first, second = groups[(browser, 1)], groups[(browser, 2)]
             self.assertFalse(set(first) & set(second))
@@ -222,8 +223,8 @@ class BrowserRegressionSelectionTests(unittest.TestCase):
                 return None
 
         for engine, group, expected_count in [
-            ('chromium', 1, 16), ('chromium', 2, 31),
-            ('webkit', 1, 10), ('webkit', 2, 27),
+            ('chromium', 1, 17), ('chromium', 2, 31),
+            ('webkit', 1, 10), ('webkit', 2, 28),
         ]:
             with self.subTest(engine=engine, group=group), tempfile.TemporaryDirectory() as directory:
                 report = Path(directory) / 'timings.csv'
@@ -318,7 +319,7 @@ class BrowserRegressionSelectionTests(unittest.TestCase):
         )
 
         self.assertEqual(full.returncode, 0, full.stderr)
-        self.assertEqual(len(full.stdout.splitlines()), 84)
+        self.assertEqual(len(full.stdout.splitlines()), 86)
         self.assertNotIn('candidate-baseline', full.stdout)
         self.assertEqual(geometry.returncode, 0, geometry.stderr)
         self.assertEqual(
