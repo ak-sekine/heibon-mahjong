@@ -38,3 +38,10 @@ test('active visible games probe an OPEN socket without blocking actions or read
   assert.match(waitingRoom, /this\.closeSocket\(\);[\s\S]*this\.scheduleReconnect\(\);/);
   assert.doesNotMatch(waitingRoom, /game_connection_probe_sent'[\s\S]{0,300}game-connection-state/);
 });
+
+test('probe pending state is cancelled on hide, terminal state, and competing operations', () => {
+  assert.match(waitingRoom, /this\.cancelGameConnectionProbe\(\);[\s\S]*document\.visibilityState === 'hidden'/);
+  assert.match(waitingRoom, /if \(this\.gameTerminated\) this\.cancelGameConnectionProbe\(\);/);
+  assert.match(waitingRoom, /if \(this\.pendingAction \|\| this\.pendingGameAction\) return;\n    this\.cancelGameConnectionProbe\(\);/);
+  assert.match(waitingRoom, /private cancelGameConnectionProbe\(\): void/);
+});

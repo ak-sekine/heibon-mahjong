@@ -20,6 +20,7 @@ RESULT_BUTTON_FONTS_ONLY = os.environ.get('HEIBON_ONLINE_RESULT_BUTTON_FONTS_ONL
 REMATCH_MULTI_CLIENT_ONLY = os.environ.get('HEIBON_ONLINE_REMATCH_MULTI_CLIENT_ONLY') == '1'
 MIXED_LANG_ONLY = os.environ.get('HEIBON_ONLINE_MIXED_LANG_ONLY') == '1'
 ACTION_SYNC_ONLY = os.environ.get('HEIBON_ONLINE_ACTION_SYNC_ONLY') == '1'
+OPEN_SOCKET_PROBE_ONLY = os.environ.get('HEIBON_ONLINE_OPEN_SOCKET_PROBE_ONLY') == '1'
 OUT.mkdir(parents=True, exist_ok=True)
 
 def assert_common_button_colors(page, selector):
@@ -150,6 +151,10 @@ MOCK = r"""
   let staleNextDecision = false;
   let suppressNextGameBroadcast = false;
   let gameStateSyncRequests = 0;
+  let delayedGameStateResponseMs = 0;
+  let holdNextGameStateResponse = false;
+  let heldGameStateResponse = null;
+  let closedSocketCount = 0;
   let stateBeforeNextGameResult = false;
   let holdNextGameResult = false;
   let heldGameResult = null;
@@ -255,7 +260,15 @@ MOCK = r"""
             staleNextGameSync = false;
             view.gameRevision = Math.max(0, gameRevision - 2);
           }
-          send(this, { type: 'game-state', view });
+          const response = () => send(this, { type: 'game-state', view });
+          if (holdNextGameStateResponse) {
+            holdNextGameStateResponse = false;
+            heldGameStateResponse = response;
+          } else if (delayedGameStateResponseMs > 0) {
+            const delay = delayedGameStateResponseMs;
+            delayedGameStateResponseMs = 0;
+            setTimeout(response, delay);
+          } else response();
         }
         return;
       }
@@ -457,6 +470,7 @@ MOCK = r"""
     finish(code, reason) {
       if (this.readyState >= MockWebSocket.CLOSING) return;
       this.readyState = MockWebSocket.CLOSED;
+      closedSocketCount++;
       const event = new Event('close');
       Object.defineProperties(event, { code: { value: code }, reason: { value: reason } });
       this.dispatchEvent(event);
@@ -802,6 +816,15 @@ MOCK = r"""
         hands: JSON.parse(JSON.stringify(hands)), drawnTiles: JSON.parse(JSON.stringify(drawnTiles)) };
     },
     forceDisconnect() { sockets.filter(socket => socket.readyState === MockWebSocket.OPEN).at(-1)?.forceDisconnect(); },
+    delayNextGameStateResponse(ms) { delayedGameStateResponseMs = ms; },
+    holdNextGameStateResponse() { holdNextGameStateResponse = true; },
+    releaseHeldGameStateResponse() {
+      if (!heldGameStateResponse) throw new Error('no held game-state response is waiting');
+      const response = heldGameStateResponse;
+      heldGameStateResponse = null;
+      response();
+    },
+    get closedSocketCount() { return closedSocketCount; },
     rejectNextFinalize() { rejectNextFinalize = true; },
     staleNextRoomAction() { staleNextRoomAction = true; },
     dropNextGameResult() { dropNextGameResult = true; },
@@ -945,7 +968,15 @@ with sync_playwright() as p:
             response.text(),
             '(_ms, signal) => new Promise(resolve => signal.addEventListener("abort", resolve, {once:true}))',
         )
-        route.fulfill(response=response, body=source + '\nwindow.onlineUiTest = { controller, onlineGameController, resultDialog };\n')
+        route.fulfill(response=response, body=source + '''
+window.onlineConnectionEvents = [];
+const originalOnlineGameReceive = onlineGameController.receive.bind(onlineGameController);
+onlineGameController.receive = message => {
+  if (message.type === 'game-connection-state') window.onlineConnectionEvents.push({ ready: message.ready === true, messageKey: message.messageKey ?? null });
+  return originalOnlineGameReceive(message);
+};
+window.onlineUiTest = { controller, onlineGameController, resultDialog };
+''')
 
     page.route('**/src/main.ts', expose_app)
     page.goto(BASE_URL)
@@ -1609,6 +1640,77 @@ with sync_playwright() as p:
         if page.locator('#main-menu-items').is_hidden():
             page.locator('#main-menu-toggle').click()
         page.locator(selector).click()
+
+    if OPEN_SOCKET_PROBE_ONLY:
+        select_menu_item('#online-create-open')
+        page.locator('#online-create-name').fill('待機プローブテスト')
+        page.locator('#online-create').click()
+        wait_for("!document.querySelector('#online-ready').hidden")
+        page.evaluate('window.onlineMock.addGuest(); window.onlineMock.setGuestReady(true)')
+        page.locator('#online-ready').click()
+        wait_for("window.onlineMock.snapshot().room.seats[0].ready === true")
+        wait_for("!document.querySelector('#online-finalize').disabled")
+        page.locator('#online-finalize').click()
+        wait_for("!document.querySelector('#online-start-game').hidden")
+        page.locator('#online-start-game').click()
+        wait_for("document.querySelector('#online-match').hidden === false")
+        wait_for_own_turn()
+
+        baseline_revision = page.evaluate('window.onlineMock.snapshot().gameRevision')
+        baseline_closed = page.evaluate('window.onlineMock.closedSocketCount')
+        baseline_syncs = page.evaluate('window.onlineMock.gameStateSyncRequests')
+        baseline_events = page.evaluate('window.onlineConnectionEvents.length')
+        page.wait_for_function(
+            'before => window.onlineMock.gameStateSyncRequests > before',
+            arg=baseline_syncs, timeout=16000,
+        )
+        assert page.evaluate('window.onlineUiTest.onlineGameController.gameConnectionReady') is True, \
+            'a normal probe made the game connection unready'
+        assert page.evaluate('window.onlineMock.snapshot().gameRevision') == baseline_revision, \
+            'a normal probe changed the game revision'
+        assert page.evaluate('window.onlineMock.closedSocketCount') == baseline_closed, \
+            'a normal probe replaced the healthy socket'
+        assert not any(not event['ready'] for event in page.evaluate('events => events.slice(before)', baseline_events)), \
+            'a normal probe emitted a transient ready=false state'
+
+        # A response delayed for four seconds is still within the five-second
+        # probe deadline and must not cause a reconnect.
+        page.evaluate('window.onlineMock.delayNextGameStateResponse(4000)')
+        delayed_before = page.evaluate('window.onlineMock.gameStateSyncRequests')
+        page.wait_for_function('before => window.onlineMock.gameStateSyncRequests > before', arg=delayed_before, timeout=16000)
+        page.wait_for_timeout(4500)
+        assert page.evaluate('window.onlineMock.closedSocketCount') == baseline_closed, \
+            'a sub-timeout probe response caused a reconnect'
+        assert page.evaluate('window.onlineUiTest.onlineGameController.gameConnectionReady') is True, \
+            'a sub-timeout probe response left the game unready'
+
+        # Leave the same OPEN socket silent. The deadline must close that old
+        # socket, create a new one, and restore the exact game view.
+        page.evaluate('window.onlineMock.holdNextGameStateResponse()')
+        silent_before_tickets = page.evaluate('window.onlineMock.ticketRequests')
+        silent_before_closed = page.evaluate('window.onlineMock.closedSocketCount')
+        page.wait_for_function('before => window.onlineMock.gameStateSyncRequests > before', arg=delayed_before + 1, timeout=16000)
+        page.wait_for_function('before => window.onlineMock.closedSocketCount > before', arg=silent_before_closed, timeout=12000)
+        page.wait_for_function('before => window.onlineMock.ticketRequests > before', arg=silent_before_tickets, timeout=12000)
+        wait_for_synced_own_turn(timeout=12000)
+        assert page.evaluate('window.onlineMock.snapshot().gameRevision') == baseline_revision, \
+            'probe recovery did not restore the same game revision'
+
+        # The recovered turn remains usable and the probe did not create or
+        # replay a game action.
+        actions_before = page.evaluate('window.onlineMock.gameActionRequests.length')
+        page.locator('#online-player-hand button[data-tile-id]:not([disabled])').first.click()
+        page.locator('#online-discard').click()
+        wait_for("window.onlineUiTest.onlineGameController.actionPending === false", timeout=5000)
+        actions = page.evaluate('window.onlineMock.gameActionRequests')
+        assert len(actions) == actions_before + 1, 'probe recovery changed the game operation send count'
+        assert actions[-1]['type'] == 'discard', 'probe recovery sent a non-discard operation'
+        assert page.evaluate('window.onlineMock.snapshot().rivers[0].length') == 1, \
+            'probe recovery did not apply exactly one resumed discard'
+        assert not errors and not console_errors, f'{ENGINE} open-socket probe errors: {errors} {console_errors}'
+        browser.close()
+        print(json.dumps({'browser': ENGINE, 'scenario': 'OPEN socket probe timeout and recovery', 'result': 'pass'}, ensure_ascii=False))
+        raise SystemExit(0)
 
     if ACTION_SYNC_ONLY:
         select_menu_item('#online-create-open')

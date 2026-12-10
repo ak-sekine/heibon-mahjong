@@ -60,6 +60,8 @@ SUITE = [
     run('tests/browser-online-waiting-room.py', 'webkit', HEIBON_ONLINE_RULES_ONLY='1', classification='required', group=1),
     run('tests/browser-online-waiting-room.py', HEIBON_ONLINE_ACTION_SYNC_ONLY='1', classification='required', group=2),
     run('tests/browser-online-waiting-room.py', 'webkit', HEIBON_ONLINE_ACTION_SYNC_ONLY='1', classification='required', group=2),
+    run('tests/browser-online-waiting-room.py', HEIBON_ONLINE_OPEN_SOCKET_PROBE_ONLY='1', classification='required', group=1),
+    run('tests/browser-online-waiting-room.py', 'webkit', HEIBON_ONLINE_OPEN_SOCKET_PROBE_ONLY='1', classification='required', group=2),
     run('tests/browser-riichi-discard-layout.py', classification='required', group=1),
     run('tests/browser-action-controls.py', classification='required', group=1),
     run('tests/browser-action-panel.py', classification='required', group=2),

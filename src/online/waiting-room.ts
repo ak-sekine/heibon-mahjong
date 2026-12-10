@@ -218,7 +218,7 @@ export class OnlineWaitingRoom {
       else {
         this.clearReconnectTimer();
         this.clearStateSyncTimer();
-        this.clearGameConnectionProbeTimer();
+        this.cancelGameConnectionProbe();
       }
     });
     window.addEventListener('pagehide', () => {
@@ -227,7 +227,7 @@ export class OnlineWaitingRoom {
       this.clearStableConnectionTimer();
       this.clearStateSyncTimer();
       this.clearGameStateSyncTimer();
-      this.clearGameConnectionProbeTimer();
+      this.cancelGameConnectionProbe();
       this.clearPendingActionTimer();
       this.clearPendingGameActionTimer();
       this.connectGeneration++;
@@ -621,8 +621,7 @@ export class OnlineWaitingRoom {
         this.clearStableConnectionTimer();
         this.clearStateSyncTimer();
         this.clearGameStateSyncTimer();
-        this.clearGameConnectionProbeTimer();
-        this.gameConnectionProbePending = false;
+        this.cancelGameConnectionProbe();
         this.clearGameActionStateTimer();
         this.gameStateSyncPending = false;
         this.socket = null;
@@ -693,6 +692,7 @@ export class OnlineWaitingRoom {
       if (roomState.rematchWaiting) {
         this.gameActive = false;
         this.gameTerminated = true;
+        this.cancelGameConnectionProbe();
         this.onGameMessage({ type: 'online-rematch-preparing' });
         this.renderControls();
         if (!this.dialog.open) this.dialog.showModal();
@@ -709,6 +709,9 @@ export class OnlineWaitingRoom {
         ? (message.view as Record<string, unknown>).status : undefined;
       this.gameTerminated = message.type === 'game-aborted' || message.type === 'match-ended' ||
         viewStatus === 'aborted' || viewStatus === 'match-ended';
+      if (this.gameTerminated || message.type === 'round-ended' || message.type === 'game-error') {
+        this.cancelGameConnectionProbe();
+      }
       const gameView = message.view && typeof message.view === 'object' ? message.view as Record<string, unknown> : null;
       const gameRevision = Number.isSafeInteger(gameView?.gameRevision) ? gameView?.gameRevision as number : undefined;
       const gameRoomCode = typeof gameView?.roomCode === 'string' ? gameView.roomCode : null;
@@ -766,7 +769,9 @@ export class OnlineWaitingRoom {
         }
       }
       this.renderControls();
-      if (this.gameActive && !this.gameTerminated) this.scheduleGameConnectionProbe();
+      if ((message.type === 'game-started' || message.type === 'game-state') && this.gameActive && !this.gameTerminated) {
+        this.scheduleGameConnectionProbe();
+      }
       return;
     }
     if (message.type === 'seat-taken-over') {
@@ -941,6 +946,7 @@ export class OnlineWaitingRoom {
       return;
     }
     if (this.pendingAction || this.pendingGameAction) return;
+    this.cancelGameConnectionProbe();
     this.setError();
     const pending: PendingAction = {
       requestId: crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
@@ -968,6 +974,7 @@ export class OnlineWaitingRoom {
       return false;
     }
     if (this.pendingAction || this.pendingGameAction) return false;
+    this.cancelGameConnectionProbe();
     this.setError();
     const pending: PendingGameAction = {
       requestId,
@@ -1068,6 +1075,7 @@ export class OnlineWaitingRoom {
   }
 
   private requestGameState(source: string): void {
+    this.cancelGameConnectionProbe();
     if (this.gameStateSyncPending) {
       diagnosticLog.record('INFO', 'game_state_sync_already_pending', { source });
       return;
@@ -1092,8 +1100,6 @@ export class OnlineWaitingRoom {
     if (pending) pending.syncAttempts++;
     this.gameStateSyncPending = true;
     this.clearGameStateSyncTimer();
-    this.clearGameConnectionProbeTimer();
-    this.gameConnectionProbePending = false;
     this.gameStateSyncTimer = window.setTimeout(() => {
       this.gameStateSyncTimer = null;
       if (!this.isCurrentSocket(socket, generation) || !this.gameStateSyncPending) return;
@@ -1320,8 +1326,7 @@ export class OnlineWaitingRoom {
     this.clearStableConnectionTimer();
     this.clearStateSyncTimer();
     this.clearGameStateSyncTimer();
-    this.clearGameConnectionProbeTimer();
-    this.gameConnectionProbePending = false;
+    this.cancelGameConnectionProbe();
     this.clearGameActionStateTimer();
     this.gameStateSyncPending = false;
     this.clearPendingActionTimer();
@@ -1339,6 +1344,7 @@ export class OnlineWaitingRoom {
     this.clearStableConnectionTimer();
     this.clearStateSyncTimer();
     this.clearGameStateSyncTimer();
+    this.cancelGameConnectionProbe();
     this.clearGameActionStateTimer();
     this.gameStateSyncPending = false;
     const socket = this.socket;
@@ -1393,6 +1399,11 @@ export class OnlineWaitingRoom {
   private clearGameConnectionProbeTimer(): void {
     if (this.gameConnectionProbeTimer !== null) window.clearTimeout(this.gameConnectionProbeTimer);
     this.gameConnectionProbeTimer = null;
+  }
+
+  private cancelGameConnectionProbe(): void {
+    this.clearGameConnectionProbeTimer();
+    this.gameConnectionProbePending = false;
   }
 
   private scheduleReconnect(retryAfterMs?: number): void {
