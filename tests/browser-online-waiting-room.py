@@ -20,6 +20,7 @@ RESULT_BUTTON_FONTS_ONLY = os.environ.get('HEIBON_ONLINE_RESULT_BUTTON_FONTS_ONL
 REMATCH_MULTI_CLIENT_ONLY = os.environ.get('HEIBON_ONLINE_REMATCH_MULTI_CLIENT_ONLY') == '1'
 MIXED_LANG_ONLY = os.environ.get('HEIBON_ONLINE_MIXED_LANG_ONLY') == '1'
 ACTION_SYNC_ONLY = os.environ.get('HEIBON_ONLINE_ACTION_SYNC_ONLY') == '1'
+OPEN_STALL_ONLY = os.environ.get('HEIBON_ONLINE_OPEN_STALL_ONLY') == '1'
 OUT.mkdir(parents=True, exist_ok=True)
 
 def assert_common_button_colors(page, selector):
@@ -147,6 +148,7 @@ MOCK = r"""
   let omitNextActionRateLimitRequestId = false;
   let rateLimitNextSync = false;
   let staleNextGameSync = false;
+  let stallServerResponses = false;
   let staleNextDecision = false;
   let suppressNextGameBroadcast = false;
   let gameStateSyncRequests = 0;
@@ -248,6 +250,7 @@ MOCK = r"""
       }
       if (message.type === 'request-game-state') {
         gameStateSyncRequests++;
+        if (stallServerResponses) return;
         if (rateLimitNextSync) { rateLimitNextSync = false; send(this, { type: 'error', code: 'rate_limited', retryAfterMs: 1000 }); return; }
         if (gameStarted) {
           const view = makeView(this.seat);
@@ -802,6 +805,8 @@ MOCK = r"""
         hands: JSON.parse(JSON.stringify(hands)), drawnTiles: JSON.parse(JSON.stringify(drawnTiles)) };
     },
     forceDisconnect() { sockets.filter(socket => socket.readyState === MockWebSocket.OPEN).at(-1)?.forceDisconnect(); },
+    stallServerResponses() { stallServerResponses = true; },
+    resumeServerResponses() { stallServerResponses = false; },
     rejectNextFinalize() { rejectNextFinalize = true; },
     staleNextRoomAction() { staleNextRoomAction = true; },
     dropNextGameResult() { dropNextGameResult = true; },
@@ -1752,6 +1757,32 @@ with sync_playwright() as p:
         assert not errors and not console_errors, f'{ENGINE} action synchronization errors: {errors} {console_errors}'
         browser.close()
         print(json.dumps({'browser': ENGINE, 'scenario': 'online action wait, rejection, replay, sync failure and reconnect', 'result': 'pass'}, ensure_ascii=False))
+        raise SystemExit(0)
+
+    if OPEN_STALL_ONLY:
+        select_menu_item('#online-create-open')
+        page.locator('#online-create-name').fill('応答監視テスト')
+        page.locator('#online-create').click()
+        wait_for("!document.querySelector('#online-ready').hidden")
+        page.evaluate('window.onlineMock.addGuest(); window.onlineMock.setGuestReady(true)')
+        page.locator('#online-ready').click()
+        wait_for("window.onlineMock.snapshot().room.seats[0].ready === true")
+        page.locator('#online-finalize').click()
+        wait_for("!document.querySelector('#online-start-game').hidden")
+        page.locator('#online-start-game').click()
+        wait_for("document.querySelector('#online-match').hidden === false")
+        wait_for("window.onlineUiTest.onlineGameController.gameConnectionReady === true")
+        before_revision = page.evaluate('window.onlineMock.snapshot().gameRevision')
+        before_actions = page.evaluate('window.onlineMock.gameActionRequests.length')
+        page.evaluate('window.onlineMock.stallServerResponses()')
+        page.wait_for_function("window.onlineMock.gameStateSyncRequests > 0", timeout=25000)
+        page.wait_for_function("window.onlineUiTest.onlineGameController.gameConnectionReady === false || !document.querySelector('#online-reconnect').hidden", timeout=5000)
+        assert page.evaluate('window.onlineMock.snapshot().gameRevision') == before_revision
+        assert page.evaluate('window.onlineMock.gameActionRequests.length') == before_actions
+        page.evaluate('window.onlineMock.resumeServerResponses()')
+        page.wait_for_function("window.onlineUiTest.onlineGameController.gameConnectionReady === true", timeout=15000)
+        assert page.evaluate('window.onlineMock.snapshot().gameRevision') == before_revision
+        print(json.dumps({'browser': ENGINE, 'scenario': 'open-socket-server-silent-response-watchdog', 'result': 'pass'}, ensure_ascii=False))
         raise SystemExit(0)
 
     def assert_online_dialog_header(dialog_selector, close_selector, width):

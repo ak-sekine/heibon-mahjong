@@ -50,6 +50,10 @@ const SESSION_KEY = environmentStorageKey('heibon-mahjong-online-session');
 // Worker sends the action result immediately before its game-state broadcast.
 // Allow the following WebSocket frame to arrive before asking for a snapshot.
 const GAME_STATE_CONFIRMATION_GRACE_MS = 250;
+// A game-state request is read-only and lets an OPEN-but-silent socket use the
+// existing sync timeout/reconnect path.  It is intentionally active only while
+// the online game view is visible.
+const GAME_RESPONSE_WATCHDOG_INTERVAL_MS = 10_000;
 const ROOM_CODE_PATTERN = /^[A-HJ-NP-Z2-9]{6}$/u;
 const SEAT_NAME_KEYS = ['wind.east', 'wind.south', 'wind.west', 'wind.north'] as const;
 const roomErrorMessages = Object.fromEntries([
@@ -130,6 +134,7 @@ export class OnlineWaitingRoom {
   private stateSyncTimer: number | null = null;
   private stateSyncPending = false;
   private gameStateSyncTimer: number | null = null;
+  private gameResponseWatchdogTimer: number | null = null;
   private gameStateSyncPending = false;
   private gameActionStateTimer: number | null = null;
   private gameActionRetryAt = 0;
@@ -211,6 +216,7 @@ export class OnlineWaitingRoom {
       else {
         this.clearReconnectTimer();
         this.clearStateSyncTimer();
+        this.clearGameResponseWatchdogTimer();
       }
     });
     window.addEventListener('pagehide', () => {
@@ -219,6 +225,7 @@ export class OnlineWaitingRoom {
       this.clearStableConnectionTimer();
       this.clearStateSyncTimer();
       this.clearGameStateSyncTimer();
+      this.clearGameResponseWatchdogTimer();
       this.clearPendingActionTimer();
       this.clearPendingGameActionTimer();
       this.connectGeneration++;
@@ -503,6 +510,7 @@ export class OnlineWaitingRoom {
     this.clearGameActionStateTimer();
     this.pendingGameAction = null;
     this.clearGameStateSyncTimer();
+    this.clearGameResponseWatchdogTimer();
     this.gameStateSyncPending = false;
     this.automaticReconnectAllowed = true;
     this.dialogWasClosedByUser = false;
@@ -602,6 +610,7 @@ export class OnlineWaitingRoom {
         if (this.pendingGameAction?.resultReceived) {
           if (this.pendingGameAction.syncAttempts < 2) this.armPendingGameStateConfirmation(this.pendingGameAction, 'reconnected_action_confirmation');
         } else if (this.pendingGameAction && this.pendingGameActionTimer === null) this.armPendingGameActionTimer();
+        this.armGameResponseWatchdog();
       });
       socket.addEventListener('message', event => {
         if (!this.isCurrentSocket(socket, generation) || typeof event.data !== 'string') return;
@@ -612,6 +621,7 @@ export class OnlineWaitingRoom {
         this.clearStableConnectionTimer();
         this.clearStateSyncTimer();
         this.clearGameStateSyncTimer();
+        this.clearGameResponseWatchdogTimer();
         this.clearGameActionStateTimer();
         this.gameStateSyncPending = false;
         this.socket = null;
@@ -749,6 +759,7 @@ export class OnlineWaitingRoom {
           this.sendPendingGameAction(socket, generation);
         }
       }
+      this.armGameResponseWatchdog();
       this.renderControls();
       return;
     }
@@ -1098,6 +1109,23 @@ export class OnlineWaitingRoom {
     }
   }
 
+  private armGameResponseWatchdog(): void {
+    this.clearGameResponseWatchdogTimer();
+    if (document.visibilityState === 'hidden' || !this.gameActive || this.gameTerminated ||
+        this.pendingGameAction || this.gameStateSyncPending) return;
+    if (!this.socket || this.socket.readyState !== WebSocket.OPEN) return;
+    this.gameResponseWatchdogTimer = window.setTimeout(() => {
+      this.gameResponseWatchdogTimer = null;
+      if (document.visibilityState === 'hidden' || !this.gameActive || this.gameTerminated ||
+          this.pendingGameAction || this.gameStateSyncPending) {
+        this.armGameResponseWatchdog();
+        return;
+      }
+      diagnosticLog.record('WARN', 'game_response_watchdog_probe', { intervalMs: GAME_RESPONSE_WATCHDOG_INTERVAL_MS });
+      this.requestGameState('response_watchdog');
+    }, GAME_RESPONSE_WATCHDOG_INTERVAL_MS);
+  }
+
   private reconnectAfterStaleGameState(): void {
     this.onGameMessage({ type: 'game-connection-state', ready: false, messageKey: 'online.game.staleState' });
     this.setConnectionKey('online.connection.stale_game');
@@ -1400,6 +1428,11 @@ export class OnlineWaitingRoom {
   private clearGameStateSyncTimer(): void {
     if (this.gameStateSyncTimer !== null) window.clearTimeout(this.gameStateSyncTimer);
     this.gameStateSyncTimer = null;
+  }
+
+  private clearGameResponseWatchdogTimer(): void {
+    if (this.gameResponseWatchdogTimer !== null) window.clearTimeout(this.gameResponseWatchdogTimer);
+    this.gameResponseWatchdogTimer = null;
   }
 
   private clearGameActionStateTimer(): void {
