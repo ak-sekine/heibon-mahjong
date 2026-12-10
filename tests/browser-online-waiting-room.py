@@ -1644,6 +1644,7 @@ window.onlineUiTest = { controller, onlineGameController, resultDialog };
     if OPEN_SOCKET_PROBE_ONLY:
         select_menu_item('#online-create-open')
         page.locator('#online-create-name').fill('待機プローブテスト')
+        wait_for("!document.querySelector('#online-create').disabled")
         page.locator('#online-create').click()
         wait_for("!document.querySelector('#online-ready').hidden")
         page.evaluate('window.onlineMock.addGuest(); window.onlineMock.setGuestReady(true)')
@@ -1670,7 +1671,9 @@ window.onlineUiTest = { controller, onlineGameController, resultDialog };
             'a normal probe changed the game revision'
         assert page.evaluate('window.onlineMock.closedSocketCount') == baseline_closed, \
             'a normal probe replaced the healthy socket'
-        assert not any(not event['ready'] for event in page.evaluate('events => events.slice(before)', baseline_events)), \
+        assert not any(not event['ready'] for event in page.evaluate('({events, before}) => events.slice(before)', {
+            'events': page.evaluate('window.onlineConnectionEvents'), 'before': baseline_events,
+        })), \
             'a normal probe emitted a transient ready=false state'
 
         # A response delayed for four seconds is still within the five-second
