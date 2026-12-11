@@ -31,6 +31,9 @@ parser.add_argument('--baseline', action='store_true', default=os.environ.get('H
 parser.add_argument('--viewport', action='append', help='Limit to one or more WxH viewport sizes.')
 parser.add_argument('--mode', choices=['online', 'local'], help='Limit to one game mode.')
 parser.add_argument('--scenario', choices=[scenario[0] for scenario in SCENARIOS], help='Limit to one candidate scenario.')
+parser.add_argument('--diagnose-chi-reopen', action='store_true',
+                    default=os.environ.get('HEIBON_DIAGNOSE_CHI_REOPEN') == '1',
+                    help='Extend the existing chi reopen observer to the selected 1366x768 case.')
 args = parser.parse_args()
 if not args.viewport:
     args.viewport = [os.environ['HEIBON_CANDIDATE_VIEWPORT']] if os.environ.get('HEIBON_CANDIDATE_VIEWPORT') else None
@@ -193,6 +196,8 @@ CHI_REOPEN_OBSERVER = r'''(() => {
     const chi = part('call-chi');
     const back = part('candidate-back');
     const started = performance.now();
+    const nodeIds = new WeakMap();
+    let nextNodeId = 1;
     const history = [];
     let stage = 'initial-chi';
     let dropped = 0;
@@ -209,9 +214,23 @@ CHI_REOPEN_OBSERVER = r'''(() => {
       return root.contains(element) ? 'other-operation-area' : 'outside-operation-area';
     };
     const shown = element => !element.closest('[hidden]');
+    const id = element => {
+      if (!nodeIds.has(element)) nodeIds.set(element, nextNodeId++);
+      return nodeIds.get(element);
+    };
     const dom = () => ({
       candidates: list.querySelectorAll('button').length,
       enabledCandidates: list.querySelectorAll('button:enabled').length,
+      candidateNodeIds: [...list.querySelectorAll('button')].map(node => ({
+        id: id(node), connected: node.isConnected, enabled: !node.disabled,
+        actionType: node.dataset.diagnosticActionType ?? null,
+      })),
+      panelNodeId: id(panel), chiNodeId: id(chi), backNodeId: id(back),
+      handlerSurface: {
+        rootOnClickProperty: typeof root.onclick,
+        candidateOnClickProperty: typeof list.querySelector('button')?.onclick,
+        rootClickPath: 'action-panel-root-click',
+      },
       candidatePanelShown: shown(panel),
       callControlsShown: shown(callControls),
       chiShown: shown(chi),
@@ -225,6 +244,7 @@ CHI_REOPEN_OBSERVER = r'''(() => {
         revision: view?.gameRevision ?? null,
         decisionPresent: Boolean(decision),
         decisionActive: Boolean(decision && !decision.answered && decision.expiresAt > Date.now()),
+        decisionRemainingMs: decision?.expiresAt == null ? null : Math.max(0, decision.expiresAt - Date.now()),
         decisionAnswered: decision?.answered ?? null,
         actionPending: Boolean(fixture.online.decisionPending),
         callOptions: view?.self?.callOptions.length ?? 0,
@@ -287,7 +307,8 @@ def capture_chi_diagnostics(page, record, error=None):
     except Exception as error:
         diagnostic['observationError'] = type(error).__name__
     if 'errorType' in diagnostic:
-        name = screenshot_filename(ENGINE, 1440, 900, 'online', 'chi', 'diagnostic-failure', report['pass'])
+        width, height = map(int, record['viewport'].split('x'))
+        name = screenshot_filename(ENGINE, width, height, 'online', 'chi', 'diagnostic-failure', report['pass'])
         try:
             # The table and candidate tile faces can show the player's hand.
             page.screenshot(path=str(OUT / name), timeout=5000, mask=[
@@ -931,7 +952,9 @@ try:
                 errors = []
                 page.on('pageerror', lambda error: errors.append(str(error)))
                 page.add_init_script(VISUAL_VIEWPORT)
-                if (width, height) == (1440, 900) and True in selected_modes and not args.baseline:
+                if ((width, height) == (1440, 900) or
+                    (args.diagnose_chi_reopen and (width, height) == (1366, 768))) and \
+                   True in selected_modes and not args.baseline:
                     page.add_init_script(CHI_REOPEN_OBSERVER)
 
                 def expose_main(route):

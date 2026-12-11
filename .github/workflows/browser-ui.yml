@@ -386,6 +386,7 @@ jobs:
           HEIBON_CANDIDATE_VIEWPORT: ${{ github.event_name == 'workflow_dispatch' && inputs.targeted_candidate_geometry && inputs.candidate_geometry_viewport || '' }}
           HEIBON_CANDIDATE_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.targeted_candidate_geometry && inputs.candidate_geometry_mode || '' }}
           HEIBON_CANDIDATE_SCENARIO: ${{ github.event_name == 'workflow_dispatch' && inputs.targeted_candidate_geometry && inputs.candidate_geometry_scenario || '' }}
+          HEIBON_DIAGNOSE_CHI_REOPEN: ${{ github.event_name == 'workflow_dispatch' && inputs.targeted_candidate_geometry && inputs.candidate_geometry_viewport == '1366x768' && inputs.candidate_geometry_mode == 'online' && inputs.candidate_geometry_scenario == 'chi' && '1' || '' }}
           HEIBON_DIAGNOSTIC_BROWSER: ${{ inputs.diagnostic_browser }}
           HEIBON_DIAGNOSTIC_ROUND_END_VIEWPORT: ${{ github.event_name == 'workflow_dispatch' && inputs.diagnostic_mode == 'scenarios' && inputs.diagnostic_browser == 'webkit' && inputs.diagnostic_scenarios == 'browser-round-end-ui-webkit' && inputs.diagnostic_round_end_viewport || '' }}
         run: |
