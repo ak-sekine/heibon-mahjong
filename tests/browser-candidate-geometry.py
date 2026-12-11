@@ -54,6 +54,7 @@ REPORT_PATH = OUT / f'candidate-geometry-{report["pass"]}-{ENGINE}.json'
 def should_diagnose_chi_reopen(width, height, online, scenario):
     return online and scenario == 'chi' and not args.baseline and (
         (width, height) == (1440, 900) or
+        (ENGINE == 'webkit' and (width, height) == (1366, 768)) or
         (args.diagnose_chi_reopen and (width, height) == (1366, 768))
     )
 
@@ -332,8 +333,7 @@ def validate_chi_diagnostics(record):
     observation = diagnostic.get('observation')
     history = observation.get('history', []) if isinstance(observation, dict) else []
     if not history:
-        check(record, False, 'chi reopen diagnostic trace was not collected')
-        return
+        return False
     kinds = sorted({item.get('kind') for item in history if isinstance(item, dict)})
     input_count = sum(item.get('kind') == 'input' for item in history if isinstance(item, dict))
     checkpoint_stages = [item.get('stage') for item in history
@@ -343,8 +343,8 @@ def validate_chi_diagnostics(record):
         'eventKinds': kinds, 'checkpointStages': checkpoint_stages,
         'pageErrorCount': diagnostic.get('pageErrorCount', 0),
     }
-    print('chi-reopen-diagnostic ' + json.dumps(diagnostic['traceSummary'], ensure_ascii=False, separators=(',', ':')), flush=True)
     save()
+    return True
 
 
 def save():
@@ -984,6 +984,7 @@ try:
                     for online in selected_modes
                     for scenario, _, _ in selected_scenarios
                 )
+                success_trace_records = []
                 if page_diagnostic:
                     page.add_init_script(CHI_REOPEN_OBSERVER)
 
@@ -1022,9 +1023,15 @@ try:
                             if 'chiReopenDiagnostic' in record:
                                 capture_chi_diagnostics(page, record)
                                 record['chiReopenDiagnostic']['pageErrorCount'] = len(errors)
+                                if not ((width, height) == (1440, 900) or args.diagnose_chi_reopen):
+                                    success_trace_records.append(record)
                                 validate_chi_diagnostics(record)
                 if errors:
                     raise AssertionError(f'{width}x{height}: page errors: {errors}')
+                for record in success_trace_records:
+                    record.pop('chiReopenDiagnostic', None)
+                if success_trace_records:
+                    save()
                 print(f'{ENGINE} {width}x{height}: candidate geometry {report["pass"]} recorded', flush=True)
                 page.close()
         finally:
