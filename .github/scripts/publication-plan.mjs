@@ -30,6 +30,7 @@ const pipelinePaths = new Set([
 // Rename detection is disabled so both the old and new paths are classified.
 export function pathImpact(file, environment = 'production') {
   if (!['production', 'development'].includes(environment) || typeof file !== 'string' || !file || file.startsWith('/') || file.split('/').includes('..')) return 'unknown';
+  if (file === 'googled32e3a4b8c023b61.html') return environment === 'production' ? 'pages' : 'none';
   if ((file.startsWith('docs/') && /\.(?:md|png|json|jsonl|txt|csv|log)$/.test(file)) || /^[^/]+\.md$/.test(file) || file.startsWith('tests/') || pipelinePaths.has(file)) return 'none';
   if (file === 'wrangler.jsonc') return environment === 'production' ? 'worker' : 'none';
   if (file === 'wrangler.development.jsonc') return environment === 'development' ? 'worker' : 'none';

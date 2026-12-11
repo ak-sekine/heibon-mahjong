@@ -46,6 +46,8 @@ test('classifies product and tooling changes, including shared transitive import
   for (const [file, expected] of Object.entries({ 'src/style.css': 'pages', 'src/online/waiting-room.ts': 'pages', 'public/sw.js': 'pages', 'worker/room.ts': 'worker', 'src/analysis/score.ts': 'both', 'src/game/cpu.ts': 'both', 'src/online/protocol.ts': 'both', 'docs/a.md': 'none', 'tests/a.ts': 'none', 'package-lock.json': 'both', '.github/scripts/publication-plan.mjs': 'none', '.github/scripts/worker-independent.mjs': 'none', '.github/scripts/worker-online-confirm.mjs': 'none', '.github/scripts/pages-independent.mjs': 'none', '.github/scripts/pages-independent-recovery.mjs': 'none', '.github/scripts/pages-verified-artifact.mjs': 'none', '.github/scripts/validate-production-pages-layout.mjs': 'none', 'scripts/environments/artifacts.mjs': 'pages', 'scripts/legacy-dev-scope-migration.mjs': 'none', 'new-file': 'unknown' })) assert.equal(pathImpact(file), expected, file);
   assert.equal(pathImpact('wrangler.development.jsonc', 'production'), 'none');
   assert.equal(pathImpact('wrangler.development.jsonc', 'development'), 'worker');
+  assert.equal(pathImpact('googled32e3a4b8c023b61.html', 'production'), 'pages');
+  assert.equal(pathImpact('googled32e3a4b8c023b61.html', 'development'), 'none');
   assert.equal(pathImpact('worker/development.ts', 'production'), 'none');
   assert.equal(pathImpact('worker/development.ts', 'development'), 'worker');
   assert.equal(pathImpact('.github/scripts/unclassified.mjs'), 'unknown');
