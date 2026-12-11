@@ -147,6 +147,7 @@ MOCK = r"""
   let rateLimitNextAction = false;
   let omitNextActionRateLimitRequestId = false;
   let rateLimitNextSync = false;
+  let rateLimitNextRoomState = false;
   let staleNextGameSync = false;
   let staleNextDecision = false;
   let suppressNextGameBroadcast = false;
@@ -156,6 +157,9 @@ MOCK = r"""
   let heldGameStateResponse = null;
   let closedSocketCount = 0;
   let roomStateRequests = 0;
+  let delayedRoomStateResponseMs = 0;
+  let holdRoomStateResponses = false;
+  let heldRoomStateResponse = null;
   let stateBeforeNextGameResult = false;
   let holdNextGameResult = false;
   let heldGameResult = null;
@@ -250,7 +254,18 @@ MOCK = r"""
       }
       if (message.type === 'request-state') {
         roomStateRequests++;
-        send(this, { type: 'room-state', ...JSON.parse(JSON.stringify(state)) });
+        if (rateLimitNextRoomState) {
+          rateLimitNextRoomState = false;
+          send(this, { type: 'error', code: 'rate_limited', retryAfterMs: 1000 });
+          return;
+        }
+        const response = () => send(this, { type: 'room-state', ...JSON.parse(JSON.stringify(state)) });
+        if (holdRoomStateResponses) heldRoomStateResponse = response;
+        else if (delayedRoomStateResponseMs > 0) {
+          const delay = delayedRoomStateResponseMs;
+          delayedRoomStateResponseMs = 0;
+          setTimeout(response, delay);
+        } else response();
         return;
       }
       if (message.type === 'request-game-state') {
@@ -473,6 +488,8 @@ MOCK = r"""
       this.readyState = MockWebSocket.CLOSED;
       holdNextGameStateResponse = false;
       heldGameStateResponse = null;
+      holdRoomStateResponses = false;
+      heldRoomStateResponse = null;
       closedSocketCount++;
       const event = new Event('close');
       Object.defineProperties(event, { code: { value: code }, reason: { value: reason } });
@@ -820,7 +837,9 @@ MOCK = r"""
     },
     forceDisconnect() { sockets.filter(socket => socket.readyState === MockWebSocket.OPEN).at(-1)?.forceDisconnect(); },
     delayNextGameStateResponse(ms) { delayedGameStateResponseMs = ms; },
+    delayNextRoomStateResponse(ms) { delayedRoomStateResponseMs = ms; },
     holdNextGameStateResponse() { holdNextGameStateResponse = true; },
+    holdRoomStateResponses() { holdRoomStateResponses = true; },
     releaseHeldGameStateResponse() {
       if (!heldGameStateResponse) throw new Error('no held game-state response is waiting');
       const response = heldGameStateResponse;
@@ -830,7 +849,9 @@ MOCK = r"""
     },
     get closedSocketCount() { return closedSocketCount; },
     get heldGameStateResponse() { return Boolean(heldGameStateResponse); },
+    get heldRoomStateResponse() { return Boolean(heldRoomStateResponse); },
     get roomStateRequests() { return roomStateRequests; },
+    rateLimitNextRoomState() { rateLimitNextRoomState = true; },
     rejectNextFinalize() { rejectNextFinalize = true; },
     staleNextRoomAction() { staleNextRoomAction = true; },
     dropNextGameResult() { dropNextGameResult = true; },
@@ -1667,11 +1688,11 @@ window.onlineUiTest = { controller, onlineGameController, resultDialog, waitingR
 
         baseline_revision = page.evaluate('window.onlineMock.snapshot().gameRevision')
         baseline_closed = page.evaluate('window.onlineMock.closedSocketCount')
-        baseline_syncs = page.evaluate('window.onlineMock.gameStateSyncRequests')
+        baseline_room_states = page.evaluate('window.onlineMock.roomStateRequests')
         baseline_events = page.evaluate('window.onlineConnectionEvents.length')
         page.wait_for_function(
-            'before => window.onlineMock.gameStateSyncRequests > before',
-            arg=baseline_syncs, timeout=16000,
+            'before => window.onlineMock.roomStateRequests > before',
+            arg=baseline_room_states, timeout=16000,
         )
         assert page.evaluate('window.onlineUiTest.onlineGameController.gameConnectionReady') is True, \
             'a normal probe made the game connection unready'
@@ -1690,17 +1711,16 @@ window.onlineUiTest = { controller, onlineGameController, resultDialog, waitingR
         page.evaluate('window.__shortNextGameConnectionProbe = true')
         page.evaluate("window.onlineUiTest.waitingRoom.cancelGameConnectionProbe(); window.onlineUiTest.waitingRoom.socket.send(JSON.stringify({type: 'request-state'}))")
         page.wait_for_function('before => window.onlineMock.roomStateRequests > before', arg=room_states_before_hidden, timeout=5000)
-        resumed_probe_before = page.evaluate('window.onlineMock.gameStateSyncRequests')
-        page.wait_for_function('before => window.onlineMock.gameStateSyncRequests > before', arg=resumed_probe_before, timeout=16000)
+        resumed_probe_before = page.evaluate('window.onlineMock.roomStateRequests')
+        page.wait_for_function('before => window.onlineMock.roomStateRequests > before', arg=resumed_probe_before, timeout=5000)
         assert page.evaluate('window.onlineMock.closedSocketCount') == baseline_closed, \
             'visibility resume replaced a healthy socket'
 
         # An explicit probe error is not a transport failure. It should clear
         # only the probe and let the next normal interval retry on this socket.
-        page.evaluate('window.__shortNextGameConnectionProbe = true')
-        page.evaluate('window.onlineMock.rateLimitNextGameSync()')
-        probe_error_before = page.evaluate('window.onlineMock.gameStateSyncRequests')
-        page.wait_for_function('before => window.onlineMock.gameStateSyncRequests > before', arg=probe_error_before, timeout=16000)
+        page.evaluate('window.onlineUiTest.waitingRoom.cancelGameConnectionProbe(); window.__shortNextGameConnectionProbe = true; window.onlineUiTest.waitingRoom.resumeGameConnectionProbe(); window.onlineMock.rateLimitNextRoomState()')
+        probe_error_before = page.evaluate('window.onlineMock.roomStateRequests')
+        page.wait_for_function('before => window.onlineMock.roomStateRequests > before', arg=probe_error_before, timeout=5000)
         page.wait_for_timeout(500)
         assert page.evaluate('window.onlineMock.closedSocketCount') == baseline_closed, \
             'an explicit probe error caused a reconnect'
@@ -1709,10 +1729,9 @@ window.onlineUiTest = { controller, onlineGameController, resultDialog, waitingR
 
         # A response delayed for four seconds is still within the five-second
         # probe deadline and must not cause a reconnect.
-        page.evaluate('window.__shortNextGameConnectionProbe = true')
-        page.evaluate('window.onlineMock.delayNextGameStateResponse(4000)')
-        delayed_before = page.evaluate('window.onlineMock.gameStateSyncRequests')
-        page.wait_for_function('before => window.onlineMock.gameStateSyncRequests > before', arg=delayed_before, timeout=16000)
+        page.evaluate('window.onlineUiTest.waitingRoom.cancelGameConnectionProbe(); window.__shortNextGameConnectionProbe = true; window.onlineUiTest.waitingRoom.resumeGameConnectionProbe(); window.onlineMock.delayNextRoomStateResponse(4000)')
+        delayed_before = page.evaluate('window.onlineMock.roomStateRequests')
+        page.wait_for_function('before => window.onlineMock.roomStateRequests > before', arg=delayed_before, timeout=5000)
         page.wait_for_timeout(4500)
         assert page.evaluate('window.onlineMock.closedSocketCount') == baseline_closed, \
             'a sub-timeout probe response caused a reconnect'
@@ -1721,15 +1740,14 @@ window.onlineUiTest = { controller, onlineGameController, resultDialog, waitingR
 
         # Leave the same OPEN socket silent. The deadline must close that old
         # socket, create a new one, and restore the exact game view.
-        page.evaluate('window.__shortNextGameConnectionProbe = true')
-        page.evaluate('window.onlineMock.holdNextGameStateResponse()')
+        page.evaluate('window.onlineUiTest.waitingRoom.cancelGameConnectionProbe(); window.__shortNextGameConnectionProbe = true; window.onlineUiTest.waitingRoom.resumeGameConnectionProbe(); window.onlineMock.holdRoomStateResponses()')
         silent_before_tickets = page.evaluate('window.onlineMock.ticketRequests')
         silent_before_closed = page.evaluate('window.onlineMock.closedSocketCount')
-        page.wait_for_function('before => window.onlineMock.gameStateSyncRequests > before', arg=delayed_before + 1, timeout=5000)
+        page.wait_for_function('before => window.onlineMock.roomStateRequests > before', arg=delayed_before + 1, timeout=5000)
         try:
             page.wait_for_function('before => window.onlineMock.closedSocketCount > before', arg=silent_before_closed, timeout=12000)
         except PlaywrightTimeoutError as error:
-            debug = page.evaluate('({closed: window.onlineMock.closedSocketCount, probes: window.onlineMock.gameStateSyncRequests, held: window.onlineMock.heldGameStateResponse, pending: onlineUiTest.waitingRoom.gameConnectionProbePending, timer: onlineUiTest.waitingRoom.gameConnectionProbeTimer, socket: onlineUiTest.waitingRoom.socket?.readyState, generation: onlineUiTest.waitingRoom.connectGeneration})')
+            debug = page.evaluate('({closed: window.onlineMock.closedSocketCount, probes: window.onlineMock.roomStateRequests, held: window.onlineMock.heldRoomStateResponse, pending: onlineUiTest.waitingRoom.gameConnectionProbePending, timer: onlineUiTest.waitingRoom.gameConnectionProbeTimer, socket: onlineUiTest.waitingRoom.socket?.readyState, generation: onlineUiTest.waitingRoom.connectGeneration})')
             raise AssertionError(f'open socket probe did not time out: {debug}') from error
         page.wait_for_function('before => window.onlineMock.ticketRequests > before', arg=silent_before_tickets, timeout=12000)
         wait_for_synced_own_turn(timeout=12000)
@@ -1740,25 +1758,24 @@ window.onlineUiTest = { controller, onlineGameController, resultDialog, waitingR
         # release the operation or replay it. The operation result is held
         # until after the late response for this assertion.
         actions_before = page.evaluate('window.onlineMock.gameActionRequests.length')
-        page.evaluate('window.__shortNextGameConnectionProbe = true')
-        page.evaluate('window.onlineMock.delayNextGameStateResponse(4000); window.onlineMock.sendGameStateBeforeNextResult()')
-        operation_probe_before = page.evaluate('window.onlineMock.gameStateSyncRequests')
-        page.wait_for_function('before => window.onlineMock.gameStateSyncRequests > before', arg=operation_probe_before, timeout=16000)
+        page.evaluate('window.onlineUiTest.waitingRoom.cancelGameConnectionProbe(); window.__shortNextGameConnectionProbe = true; window.onlineUiTest.waitingRoom.resumeGameConnectionProbe(); window.onlineMock.delayNextRoomStateResponse(4000); window.onlineMock.sendGameStateBeforeNextResult()')
+        operation_probe_before = page.evaluate('window.onlineMock.roomStateRequests')
+        page.wait_for_function('before => window.onlineMock.roomStateRequests > before', arg=operation_probe_before, timeout=5000)
         page.locator('#online-player-hand button[data-tile-id]:not([disabled])').first.click()
         page.locator('#online-discard').click()
         wait_for("window.onlineUiTest.onlineGameController.actionPending === true", timeout=5000)
         page.wait_for_timeout(4500)
         assert page.evaluate('window.onlineUiTest.onlineGameController.actionPending') is True, \
             'a delayed probe response incorrectly confirmed an operation'
-        page.evaluate('window.onlineMock.releaseHeldGameResult()')
+        page.evaluate('window.__shortNextGameConnectionProbe = true; window.onlineMock.releaseHeldGameResult()')
         wait_for("window.onlineUiTest.onlineGameController.actionPending === false", timeout=5000)
         actions = page.evaluate('window.onlineMock.gameActionRequests')
         assert len(actions) == actions_before + 1, 'probe recovery changed the game operation send count'
         assert actions[-1]['type'] == 'discard', 'probe recovery sent a non-discard operation'
         assert page.evaluate('window.onlineMock.snapshot().rivers[0].length') == 1, \
             'probe recovery did not apply exactly one resumed discard'
-        released_probe_before = page.evaluate('window.onlineMock.gameStateSyncRequests')
-        page.wait_for_function('before => window.onlineMock.gameStateSyncRequests > before', arg=released_probe_before, timeout=16000)
+        released_probe_before = page.evaluate('window.onlineMock.roomStateRequests')
+        page.wait_for_function('before => window.onlineMock.roomStateRequests > before', arg=released_probe_before, timeout=5000)
         assert not errors and not console_errors, f'{ENGINE} open-socket probe errors: {errors} {console_errors}'
         browser.close()
         print(json.dumps({'browser': ENGINE, 'scenario': 'OPEN socket probe timeout and recovery', 'result': 'pass'}, ensure_ascii=False))

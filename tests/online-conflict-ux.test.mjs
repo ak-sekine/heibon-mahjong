@@ -33,7 +33,7 @@ test('active visible games probe an OPEN socket without blocking actions or read
   assert.match(waitingRoom, /GAME_CONNECTION_PROBE_TIMEOUT_MS = 5_000/);
   assert.match(waitingRoom, /!this\.gameActive \|\| this\.gameTerminated \|\| document\.visibilityState === 'hidden'/);
   assert.match(waitingRoom, /this\.pendingAction \|\| this\.pendingGameAction \|\| this\.stateSyncPending \|\| this\.gameStateSyncPending/);
-  assert.match(waitingRoom, /socket!\.send\(JSON\.stringify\(\{ type: 'request-game-state' \}\)\)/);
+  assert.match(waitingRoom, /socket!\.send\(JSON\.stringify\(\{ type: 'request-state' \}\)\)/);
   assert.match(waitingRoom, /game_connection_probe_timeout/);
   assert.match(waitingRoom, /this\.closeSocket\(\);[\s\S]*this\.scheduleReconnect\(\);/);
   assert.doesNotMatch(waitingRoom, /game_connection_probe_sent'[\s\S]{0,300}game-connection-state/);
@@ -42,9 +42,9 @@ test('active visible games probe an OPEN socket without blocking actions or read
 test('probe pending state is cancelled on hide, terminal state, and competing operations', () => {
   assert.match(waitingRoom, /this\.cancelGameConnectionProbe\(\);[\s\S]*document\.visibilityState === 'hidden'/);
   assert.match(waitingRoom, /this\.gameTerminated \|\| message\.type === 'round-ended' \|\| message\.type === 'game-error'[\s\S]*this\.cancelGameConnectionProbe\(\);/);
-  assert.match(waitingRoom, /if \(this\.pendingAction \|\| this\.pendingGameAction\) return;\n    this\.cancelGameConnectionProbeForReason\(true\);/);
+  assert.match(waitingRoom, /if \(this\.pendingAction \|\| this\.pendingGameAction\) return;\n    this\.cancelGameConnectionProbe\(\);/);
   assert.match(waitingRoom, /private cancelGameConnectionProbe\(\): void/);
   assert.match(waitingRoom, /private resumeGameConnectionProbe\(\): void/);
   assert.match(waitingRoom, /game_connection_probe_rejected/);
-  assert.match(waitingRoom, /ignoreCancelledGameConnectionProbeResponse/);
+  assert.doesNotMatch(waitingRoom, /ignoreCancelledGameConnectionProbeResponse/);
 });

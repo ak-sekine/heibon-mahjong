@@ -50,7 +50,7 @@ const SESSION_KEY = environmentStorageKey('heibon-mahjong-online-session');
 // Worker sends the action result immediately before its game-state broadcast.
 // Allow the following WebSocket frame to arrive before asking for a snapshot.
 const GAME_STATE_CONFIRMATION_GRACE_MS = 250;
-// A read-only game-state request detects a transport that stays OPEN without
+// A read-only room-state request detects a transport that stays OPEN without
 // making normal WebSocket close/error events observable. It is only used while
 // the game is visible and active; action/sync paths keep priority over it.
 const GAME_CONNECTION_PROBE_INTERVAL_MS = 10_000;
@@ -138,7 +138,6 @@ export class OnlineWaitingRoom {
   private gameStateSyncPending = false;
   private gameConnectionProbeTimer: number | null = null;
   private gameConnectionProbePending = false;
-  private ignoreCancelledGameConnectionProbeResponse = false;
   private gameActionStateTimer: number | null = null;
   private gameActionRetryAt = 0;
   private reconnectAttempt = 0;
@@ -685,6 +684,11 @@ export class OnlineWaitingRoom {
       const roomState = this.normalizeState(message);
       if (!roomState || roomState.roomCode !== this.session?.roomCode) return;
       this.clearStateSyncTimer();
+      if (this.gameConnectionProbePending) {
+        this.gameConnectionProbePending = false;
+        this.clearGameConnectionProbeTimer();
+        diagnosticLog.record('INFO', 'game_connection_probe_succeeded', { source: 'periodic_probe', revision: roomState.revision });
+      }
       if (this.stateSyncPending) diagnosticLog.record('INFO', 'room_state_sync_response_received', { revision: roomState.revision });
       this.stateSyncPending = false;
       diagnosticLog.record('INFO', 'room_state_updated', { revision: roomState.revision });
@@ -722,9 +726,7 @@ export class OnlineWaitingRoom {
         diagnosticLog.record('WARN', 'invalid_game_state_ignored', { messageType: message.type });
         return;
       }
-      const ignoredCancelledProbeResponse = message.type === 'game-state' && this.ignoreCancelledGameConnectionProbeResponse;
-      if (ignoredCancelledProbeResponse) this.ignoreCancelledGameConnectionProbeResponse = false;
-      const syncWasPending = message.type === 'game-state' && this.gameStateSyncPending && !ignoredCancelledProbeResponse;
+      const syncWasPending = message.type === 'game-state' && this.gameStateSyncPending;
       let stateRevisionAccepted = true;
       if (gameRevision !== undefined && gameRoomCode !== null) {
         if (message.type === 'game-started') this.gameRevisions.startMatch(gameRoomCode, gameRevision);
@@ -732,21 +734,13 @@ export class OnlineWaitingRoom {
       }
       diagnosticLog.record('INFO', message.type === 'game-state' ? 'game_state_updated' : message.type, { gameRevision });
       if (message.type === 'game-state') {
-        if (!ignoredCancelledProbeResponse) this.clearGameStateSyncTimer();
-        if (this.gameConnectionProbePending) {
-          this.gameConnectionProbePending = false;
-          diagnosticLog.record('INFO', 'game_connection_probe_succeeded', { source: 'periodic_probe', gameRevision });
-        }
-        if (!ignoredCancelledProbeResponse) {
-          this.clearGameConnectionProbeTimer();
-          if (this.gameStateSyncPending) diagnosticLog.record('INFO', 'game_state_sync_response_received', { gameRevision });
-          this.gameStateSyncPending = false;
-        }
+        this.clearGameStateSyncTimer();
+        if (this.gameStateSyncPending) diagnosticLog.record('INFO', 'game_state_sync_response_received', { gameRevision });
+        this.gameStateSyncPending = false;
       }
       if (message.type === 'game-state' && !stateRevisionAccepted) {
         diagnosticLog.record('WARN', 'stale_game_state_ignored', { gameRevision, latestGameRevision: this.gameRevisions.latest });
         if (syncWasPending) this.reconnectAfterStaleGameState();
-        else this.resumeGameConnectionProbe();
         return;
       }
       this.onGameMessage(message);
@@ -953,7 +947,7 @@ export class OnlineWaitingRoom {
       return;
     }
     if (this.pendingAction || this.pendingGameAction) return;
-    this.cancelGameConnectionProbeForReason(true);
+    this.cancelGameConnectionProbe();
     this.setError();
     const pending: PendingAction = {
       requestId: crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
@@ -981,7 +975,7 @@ export class OnlineWaitingRoom {
       return false;
     }
     if (this.pendingAction || this.pendingGameAction) return false;
-    this.cancelGameConnectionProbeForReason(true);
+    this.cancelGameConnectionProbe();
     this.setError();
     const pending: PendingGameAction = {
       requestId,
@@ -1391,7 +1385,7 @@ export class OnlineWaitingRoom {
       this.gameConnectionProbePending = true;
       diagnosticLog.record('INFO', 'game_connection_probe_sent', { source: 'periodic_probe' });
       try {
-        socket!.send(JSON.stringify({ type: 'request-game-state' }));
+        socket!.send(JSON.stringify({ type: 'request-state' }));
       } catch {
         this.gameConnectionProbePending = false;
         this.closeSocket();
@@ -1419,13 +1413,7 @@ export class OnlineWaitingRoom {
   }
 
   private cancelGameConnectionProbe(): void {
-    this.cancelGameConnectionProbeForReason(false);
-  }
-
-  private cancelGameConnectionProbeForReason(ignoreLateResponse: boolean): void {
     this.clearGameConnectionProbeTimer();
-    if (ignoreLateResponse && this.gameConnectionProbePending) this.ignoreCancelledGameConnectionProbeResponse = true;
-    else if (!ignoreLateResponse) this.ignoreCancelledGameConnectionProbeResponse = false;
     this.gameConnectionProbePending = false;
   }
 
