@@ -51,6 +51,13 @@ report = {'browser': ENGINE, 'pass': 'baseline' if args.baseline else 'current',
 REPORT_PATH = OUT / f'candidate-geometry-{report["pass"]}-{ENGINE}.json'
 
 
+def should_diagnose_chi_reopen(width, height, online, scenario):
+    return online and scenario == 'chi' and not args.baseline and (
+        (width, height) == (1440, 900) or
+        (args.diagnose_chi_reopen and (width, height) == (1366, 768))
+    )
+
+
 def screenshot_filename(engine, width, height, mode, scenario, stage, pass_name):
     pass_suffix = '-baseline' if pass_name == 'baseline' else ''
     return f'{engine}-{width}x{height}-{mode}-{scenario}-{stage}{pass_suffix}.png'
@@ -318,6 +325,26 @@ def capture_chi_diagnostics(page, record, error=None):
             diagnostic['screenshot'] = name
         except Exception as screenshot_error:
             diagnostic['screenshotError'] = type(screenshot_error).__name__
+
+
+def validate_chi_diagnostics(record):
+    diagnostic = record['chiReopenDiagnostic']
+    observation = diagnostic.get('observation')
+    history = observation.get('history', []) if isinstance(observation, dict) else []
+    if not history:
+        check(record, False, 'chi reopen diagnostic trace was not collected')
+        return
+    kinds = sorted({item.get('kind') for item in history if isinstance(item, dict)})
+    input_count = sum(item.get('kind') == 'input' for item in history if isinstance(item, dict))
+    checkpoint_stages = [item.get('stage') for item in history
+                         if isinstance(item, dict) and item.get('kind') == 'checkpoint']
+    diagnostic['traceSummary'] = {
+        'historyCount': len(history), 'inputCount': input_count,
+        'eventKinds': kinds, 'checkpointStages': checkpoint_stages,
+        'pageErrorCount': diagnostic.get('pageErrorCount', 0),
+    }
+    print('chi-reopen-diagnostic ' + json.dumps(diagnostic['traceSummary'], ensure_ascii=False, separators=(',', ':')), flush=True)
+    save()
 
 
 def save():
@@ -628,7 +655,7 @@ def verify_online_keyboard(page, record):
 
 def exercise(page, width, height, scenario, trigger, expected_count, online):
     record = {'viewport': f'{width}x{height}', 'mode': 'online' if online else 'local', 'scenario': scenario}
-    if online and (width, height, scenario) == (1440, 900, 'chi') and not args.baseline:
+    if should_diagnose_chi_reopen(width, height, online, scenario):
         record['chiReopenDiagnostic'] = {'stage': 'setup'}
     diagnostic = record.get('chiReopenDiagnostic')
     report['measurements'].append(record)
@@ -952,9 +979,12 @@ try:
                 errors = []
                 page.on('pageerror', lambda error: errors.append(str(error)))
                 page.add_init_script(VISUAL_VIEWPORT)
-                if ((width, height) == (1440, 900) or
-                    (args.diagnose_chi_reopen and (width, height) == (1366, 768))) and \
-                   True in selected_modes and not args.baseline:
+                page_diagnostic = any(
+                    should_diagnose_chi_reopen(width, height, online, scenario)
+                    for online in selected_modes
+                    for scenario, _, _ in selected_scenarios
+                )
+                if page_diagnostic:
                     page.add_init_script(CHI_REOPEN_OBSERVER)
 
                 def expose_main(route):
@@ -991,6 +1021,8 @@ try:
                             record = report['measurements'][-1]
                             if 'chiReopenDiagnostic' in record:
                                 capture_chi_diagnostics(page, record)
+                                record['chiReopenDiagnostic']['pageErrorCount'] = len(errors)
+                                validate_chi_diagnostics(record)
                 if errors:
                     raise AssertionError(f'{width}x{height}: page errors: {errors}')
                 print(f'{ENGINE} {width}x{height}: candidate geometry {report["pass"]} recorded', flush=True)
