@@ -7,6 +7,8 @@ import { jaMessages } from './src/i18n/ja.ts';
 // @ts-ignore Node built-ins are available to Vite config execution; this project does not install @types/node.
 import process from 'node:process';
 
+const SEARCH_CONSOLE_VERIFICATION_FILE = 'googled32e3a4b8c023b61.html';
+
 export default defineConfig(({ mode }) => {
   let gitSha = 'unknown';
   try { gitSha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { /* Unavailable in source archives and development sandboxes. */ }
@@ -37,6 +39,16 @@ export default defineConfig(({ mode }) => {
   return {
     base: isItchBuild ? './' : isDevelopmentPages ? (isDevelopmentRootBuild ? '/' : '/heibon-mahjong/dev/') : '/heibon-mahjong/',
     plugins: [{
+      name: 'production-search-console-verification',
+      generateBundle: function () {
+        if (isDevelopmentPages || isItchBuild) return;
+        this.emitFile({
+          type: 'asset',
+          fileName: SEARCH_CONSOLE_VERIFICATION_FILE,
+          source: readFileSync(new URL(`./${SEARCH_CONSOLE_VERIFICATION_FILE}`, import.meta.url)),
+        });
+      },
+    }, {
       name: 'development-pages-identity',
       transformIndexHtml: (html, context) => {
         if (!context.filename.endsWith('/index.html')) return html;
