@@ -42,6 +42,9 @@ test('active visible games probe an OPEN socket without blocking actions or read
 test('probe pending state is cancelled on hide, terminal state, and competing operations', () => {
   assert.match(waitingRoom, /this\.cancelGameConnectionProbe\(\);[\s\S]*document\.visibilityState === 'hidden'/);
   assert.match(waitingRoom, /this\.gameTerminated \|\| message\.type === 'round-ended' \|\| message\.type === 'game-error'[\s\S]*this\.cancelGameConnectionProbe\(\);/);
-  assert.match(waitingRoom, /if \(this\.pendingAction \|\| this\.pendingGameAction\) return;\n    this\.cancelGameConnectionProbe\(\);/);
+  assert.match(waitingRoom, /if \(this\.pendingAction \|\| this\.pendingGameAction\) return;\n    this\.cancelGameConnectionProbeForReason\(true\);/);
   assert.match(waitingRoom, /private cancelGameConnectionProbe\(\): void/);
+  assert.match(waitingRoom, /private resumeGameConnectionProbe\(\): void/);
+  assert.match(waitingRoom, /game_connection_probe_rejected/);
+  assert.match(waitingRoom, /ignoreCancelledGameConnectionProbeResponse/);
 });
